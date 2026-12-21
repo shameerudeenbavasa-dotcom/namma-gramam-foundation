@@ -10,14 +10,14 @@ export const OFFICIAL_ASSETS = {
   },
   // Hero photo with the lower-left branch removed; the branch is a separate layer so it can sway.
   hero: {
-    src: asset('ngf-hero-background-v2.png'),
+    src: asset('ngf-hero-background-v3.png'),
     width: 1024,
     height: 822,
   },
   heroBranch: {
-    src: asset('ngf-hero-branch.png'),
+    src: asset('ngf-hero-branch-v2.png'),
     width: 108,
-    height: 227,
+    height: 165,
   },
   beliefBackground: {
     src: asset('ngf-guiding-belief-bg.png'),

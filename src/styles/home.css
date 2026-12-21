@@ -224,33 +224,22 @@ section { scroll-margin-top: 86px; }
   left: calc((100cqw - var(--iw)) * var(--bx));
   top: calc((100cqh - var(--iw) * 822 / 1024) * var(--by));
 }
-/* Branch cut-out at x 0, y 535, 108x227 px of the photo; it pivots where it enters from the left edge (y 700). */
+/* Branch cut-out at x 0, y 535, 108x165 px of the photo. It pivots where it meets the field at the
+   left edge (y 692); the photo keeps the branch base below that, and the cut-out fades into it. */
 .hero-branch {
   position: absolute;
   left: 0;
   top: calc(535 / 822 * 100%);
   width: calc(108 / 1024 * 100%);
-  transform-origin: 0% 72.7%;
-  animation: branch-sway 7s ease-in-out infinite;
+  transform-origin: 0% 95%;
+  animation: branch-sway 5s ease-in-out infinite;
 }
 .hero-branch img {
   display: block;
   width: 100%;
   height: auto;
-  transform-origin: 0% 72.7%;
-  animation: branch-flutter 1.9s ease-in-out infinite;
-}
-@keyframes branch-sway {
-  0%, 100% { transform: rotate(0deg); }
-  18% { transform: rotate(-1.8deg); }
-  34% { transform: rotate(.5deg); }
-  52% { transform: rotate(-2.6deg) skewX(-.6deg); }
-  70% { transform: rotate(-.4deg); }
-  84% { transform: rotate(-1.4deg); }
-}
-@keyframes branch-flutter {
-  0%, 100% { transform: rotate(0deg) scaleY(1); }
-  50% { transform: rotate(-.7deg) scaleY(.992); }
+  transform-origin: 0% 95%;
+  animation: branch-flutter 1.4s ease-in-out infinite;
 }
 
 .hero::before {
@@ -1296,6 +1285,22 @@ section { scroll-margin-top: 86px; }
     grid-template-columns: 44px minmax(200px, 250px) 1fr;
   }
 }
+}
+
+/* A gusting wind: two pushes of different strength, a small rebound, then rest. */
+@keyframes branch-sway {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(-4.5deg); }
+  27% { transform: rotate(1.2deg); }
+  42% { transform: rotate(-2deg); }
+  58% { transform: rotate(-7deg) skewX(-1.5deg); }
+  72% { transform: rotate(1.8deg); }
+  86% { transform: rotate(-1.5deg); }
+}
+@keyframes branch-flutter {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  35% { transform: rotate(-1.6deg) scale(1.006, .99); }
+  65% { transform: rotate(1deg) scale(.996, 1.004); }
 }
 
 @keyframes leaf-fall-a {
