@@ -20,7 +20,7 @@ export function Footer() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.05 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-[#1E2548] text-[#F5F6FB] border-t border-[#151A36]"
+      className="bg-[#111418] text-[#FAFAF8] border-t border-[#1B1F26]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
@@ -30,8 +30,8 @@ export function Footer() {
               <BrandLogo size="sm" framed />
             </Link>
             <div className="pt-1 space-y-1.5">
-              <p className="text-base font-bold text-[#F5F6FB]">{c.brand.name}</p>
-              <p className="text-sm text-[#D3D9EC]">{c.brand.tagline}</p>
+              <p className="text-base font-bold text-[#FAFAF8]">{c.brand.name}</p>
+              <p className="text-sm text-[#D9D9D4]">{c.brand.tagline}</p>
               <p className="text-sm font-semibold text-[#B8C4EE]">
                 <TamilText>{ORGANISATION_DATA.identityPhraseTamil}</TamilText>
               </p>
@@ -80,7 +80,7 @@ export function Footer() {
               </a>
             </div>
 
-            <div className="flex items-start gap-2.5 text-[#D3D9EC]">
+            <div className="flex items-start gap-2.5 text-[#D9D9D4]">
               <MapPin className="w-4 h-4 mt-1 shrink-0 text-[#B8C4EE]" aria-hidden="true" />
               <address className="not-italic leading-relaxed">
                 <span className="block text-xs font-semibold uppercase tracking-wider text-[#B8C4EE] mb-0.5">

@@ -1,186 +1,543 @@
-import { ArrowRight, BookOpen, Eye, Handshake, HeartHandshake, Lightbulb, Target, UserPlus, Users } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
-import { LinkButton } from '../components/Button';
-import { Reveal } from '../components/Reveal';
-import { SectionHeading } from '../components/SectionHeading';
-import { TamilText } from '../components/TamilText';
+import { OFFICIAL_ASSETS } from '../assets/assetPaths';
 import { ORGANISATION_DATA } from '../data/organisation';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
-import { ApproachSteps } from '../sections/ApproachSteps';
-import { FlagshipInitiatives } from '../sections/FlagshipInitiatives';
-import { HeroSection } from '../sections/HeroSection';
-import { PillarCards } from '../sections/Pillars';
+import { contactLink } from '../i18n/routes';
+import '../styles/home.css';
 
-const WAY_ICONS = [UserPlus, Lightbulb, Handshake, HeartHandshake, Users];
+/**
+ * Home page. Design, layout and animations follow the team handover
+ * (Google Drive: "NGF Website – Team handover/ngf-website/index.html"):
+ * falling leaves and sun motes, word-by-word title rise, rotating phrase,
+ * scroll reveals, and the expanding pillar panels.
+ */
 
-export function HomePage() {
-  const { c } = useLanguage();
-  usePageTitle(c.pageTitles.home);
-  const h = c.home;
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+const PILLAR_IDS = ['education', 'livelihood', 'community'] as const;
+
+function Arrow() {
+  return (
+    <span className="arr" aria-hidden="true">
+      →
+    </span>
+  );
+}
+
+/** Adds `.in` to every `.reveal` inside the page once it scrolls into view (same rules as the handover main.js). */
+function useScrollReveal(root: RefObject<HTMLElement | null>, language: string) {
+  useEffect(() => {
+    const host = root.current;
+    if (!host) return;
+    const els = Array.from(host.querySelectorAll<HTMLElement>('.reveal:not(.in)'));
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+      els.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.01, rootMargin: '0px 0px 48px 0px' },
+    );
+    els.forEach((el) => io.observe(el));
+    const revealVisible = () => {
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      els.forEach((el) => {
+        if (!el.classList.contains('in') && el.getBoundingClientRect().top <= vh + 40) el.classList.add('in');
+      });
+    };
+    const raf = requestAnimationFrame(revealVisible);
+    window.addEventListener('scroll', revealVisible, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      window.removeEventListener('scroll', revealVisible);
+    };
+  }, [root, language]);
+}
+
+type RotItem = { id: number; text: string; state: 'is-entering' | 'is-active' | 'is-leaving' };
+
+/** The hero's rotating phrase: slides each phrase up and out, and eases the slot width to fit the next one. */
+function RotatingPhrase({ phrases }: { phrases: readonly string[] }) {
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const idxRef = useRef(0);
+  const idRef = useRef(0);
+  const [items, setItems] = useState<RotItem[]>([{ id: 0, text: phrases[0] ?? '', state: 'is-active' }]);
+  const [target, setTarget] = useState(phrases[0] ?? '');
+  const [width, setWidth] = useState<number>();
+
+  // Language changed: restart from the first phrase.
+  useEffect(() => {
+    idxRef.current = 0;
+    idRef.current += 1;
+    setItems([{ id: idRef.current, text: phrases[0] ?? '', state: 'is-active' }]);
+    setTarget(phrases[0] ?? '');
+  }, [phrases]);
+
+  // Measure the phrase that is (or is about to be) showing, so the slot width eases to fit it.
+  useLayoutEffect(() => {
+    let alive = true;
+    const measure = () => {
+      if (alive && probeRef.current) setWidth(Math.ceil(probeRef.current.getBoundingClientRect().width) + 2);
+    };
+    measure();
+    document.fonts?.ready.then(measure).catch(() => undefined);
+    window.addEventListener('resize', measure, { passive: true });
+    return () => {
+      alive = false;
+      window.removeEventListener('resize', measure);
+    };
+  }, [target]);
+
+  useEffect(() => {
+    if (prefersReducedMotion() || phrases.length < 2) return;
+    const timers: number[] = [];
+    const interval = window.setInterval(() => {
+      idxRef.current = (idxRef.current + 1) % phrases.length;
+      const next = phrases[idxRef.current];
+      idRef.current += 1;
+      const nextId = idRef.current;
+      setTarget(next);
+      setItems((prev) => [
+        ...prev.filter((p) => p.state !== 'is-leaving').map((p) => ({ ...p, state: 'is-leaving' as const })),
+        { id: nextId, text: next, state: 'is-entering' },
+      ]);
+      // Let the entering phrase paint at its start position, then transition it in.
+      timers.push(
+        window.setTimeout(() => {
+          requestAnimationFrame(() =>
+            setItems((prev) => prev.map((p) => (p.id === nextId ? { ...p, state: 'is-active' } : p))),
+          );
+        }, 20),
+      );
+      timers.push(window.setTimeout(() => setItems((prev) => prev.filter((p) => p.state !== 'is-leaving')), 560));
+    }, 2800);
+    return () => {
+      window.clearInterval(interval);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [phrases]);
 
   return (
-    <>
-      <HeroSection />
+    <span className="rot-slot" style={width ? { width } : undefined}>
+      {items.map((item) => (
+        <span key={item.id} className={`rot-word ${item.state}`}>
+          {item.text}
+        </span>
+      ))}
+      <span
+        ref={probeRef}
+        className="rot-word"
+        aria-hidden="true"
+        style={{ position: 'absolute', visibility: 'hidden', pointerEvents: 'none' }}
+      >
+        {target}
+      </span>
+    </span>
+  );
+}
 
-      {/* Who we are + vision & mission */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-b border-[#DFE2EE]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <Reveal className="lg:col-span-5 space-y-5">
-              <SectionHeading eyebrow={h.about.eyebrow} title={h.about.title} accentColor="red" />
-              <p className="inline-flex items-center px-3 py-1.5 rounded-md bg-[#EEF0F7] border border-[#586BB0]/25 text-xs font-semibold text-[#586BB0]">
-                {c.impact.details.rows[1][1]} · {c.impact.details.rows[3][1]}
-              </p>
-            </Reveal>
+const LEAF_A = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M19.5 3.5C11.8 4.2 6.2 9.4 4.5 18.8c-.1.5.4.9.9.7C14.1 17.1 19 11.4 19.5 3.5z" fill="currentColor" />
+    <path d="M5.2 18.6C9.5 13.5 14 9.2 18.8 4.6" stroke="rgba(255,255,255,.35)" strokeWidth="1" strokeLinecap="round" fill="none" />
+  </svg>
+);
+const LEAF_B = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M17.5 2.5C10 5 5.2 11.5 5 19.5c0 .5.5.8 1 .6 7.4-2.8 11.8-9.2 11.5-17.6z" fill="currentColor" />
+    <path d="M5.8 19.2c3.5-5 7.4-10 11.2-15.4" stroke="rgba(255,255,255,.32)" strokeWidth="1" strokeLinecap="round" fill="none" />
+  </svg>
+);
 
-            <Reveal delay={0.08} className="lg:col-span-7 space-y-6">
-              <p className="text-lg sm:text-xl text-[#1E2548] leading-relaxed font-medium">
-                {c.about.whoWeAre.paragraphs[0]}
-              </p>
-              <p className="text-base sm:text-[17px] text-[#4B5070] leading-relaxed">{c.about.whoWeAre.paragraphs[1]}</p>
+function HeroNature() {
+  return (
+    <div className="hero-nature" aria-hidden="true">
+      <span className="leaf l1">{LEAF_A}</span>
+      <span className="leaf l2 leaf-hide-sm">{LEAF_B}</span>
+      <span className="leaf l3 leaf-hide-sm">{LEAF_A}</span>
+      <span className="leaf l4">{LEAF_B}</span>
+      <span className="leaf l5 leaf-hide-sm">{LEAF_A}</span>
+      <span className="leaf l6">{LEAF_B}</span>
+      <span className="leaf l7">{LEAF_A}</span>
+      <span className="sun-mote m1" />
+      <span className="sun-mote m2" />
+      <span className="sun-mote m3 sun-hide-sm" />
+      <span className="sun-mote m4" />
+      <span className="sun-mote m5 sun-hide-sm" />
+      <span className="sun-mote m6" />
+    </div>
+  );
+}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-lg bg-white border border-[#DFE2EE] border-t-4 border-t-[#586BB0] p-5">
-                  <div className="flex items-center gap-2 text-[#586BB0]">
-                    <Eye className="w-5 h-5" aria-hidden="true" />
-                    <h3 className="text-base font-bold text-[#1E2548]">{c.about.vision.title}</h3>
-                  </div>
-                  <p className="mt-2 text-sm text-[#4B5070] leading-relaxed">{c.about.vision.text}</p>
-                </div>
-                <div className="rounded-lg bg-white border border-[#DFE2EE] border-t-4 border-t-[#CE272C] p-5">
-                  <div className="flex items-center gap-2 text-[#CE272C]">
-                    <Target className="w-5 h-5" aria-hidden="true" />
-                    <h3 className="text-base font-bold text-[#1E2548]">{c.about.mission.title}</h3>
-                  </div>
-                  <p className="mt-2 text-sm text-[#4B5070] leading-relaxed">{c.about.mission.text}</p>
-                </div>
-              </div>
+const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties;
+const stagger = (ms: number, extra?: CSSProperties) => ({ '--stagger': `${ms}ms`, ...extra }) as CSSProperties;
 
-              <Link
-                to="/about"
-                className="inline-flex items-center gap-2 text-sm font-bold text-[#586BB0] hover:text-[#435494] hover:gap-3 transition-all"
-              >
-                <span>{h.about.link}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </Reveal>
+export function HomePage() {
+  const { c, language } = useLanguage();
+  usePageTitle(c.pageTitles.home);
+  const h = c.home;
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [openPillar, setOpenPillar] = useState<Record<string, boolean>>({ education: true });
+
+  useScrollReveal(pageRef, language);
+
+  const { nok, nol } = c.initiatives.flagship;
+  const volunteerUrl = ORGANISATION_DATA.volunteerFormUrl;
+
+  return (
+    <div className="ngf-home" ref={pageRef}>
+      {/* ------------------------------------------------------------ Hero */}
+      <section className="hero" style={{ backgroundImage: `url(${OFFICIAL_ASSETS.hero.src})` }}>
+        <HeroNature />
+        <div className="wrap">
+          <p className="welcome fade" style={d(0.05)}>
+            {h.hero.welcome}
+          </p>
+          <h1 className="serif hero-title" aria-label={h.hero.aria} key={language}>
+            <span aria-hidden="true">
+              <span className="line-wrap">
+                {h.hero.words.map((word, i) => (
+                  <span key={`${word}-${i}`}>
+                    <span className="w">
+                      <span style={d(0.08 + i * 0.06)}>{word}</span>
+                    </span>{' '}
+                  </span>
+                ))}
+              </span>
+              <span className="hero-rot-line fade" style={d(0.42)}>
+                {h.hero.with ? <span className="hero-with">{h.hero.with}</span> : null}
+                <RotatingPhrase phrases={h.hero.phrases} />
+              </span>
+            </span>
+          </h1>
+          <p className="identity fade" style={d(0.5)}>
+            <span className="identity-en">
+              <span className="dot" aria-hidden="true" />
+              <span>Namma Oor, Namma Uyir</span>
+            </span>
+            <span className="id-sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="ta" lang="ta">
+              {ORGANISATION_DATA.identityPhraseTamil}
+            </span>
+          </p>
+          <p className="hero-desc fade" style={d(0.58)}>
+            {h.hero.desc}
+          </p>
+          <div className="hero-actions fade" style={d(0.66)}>
+            <Link className="btn btn-dark" to="/be-a-part-of-change#partner">
+              {h.hero.partnerCta}
+            </Link>
+            <Link className="btn btn-line" to="/be-a-part-of-change">
+              {h.hero.changeCta}
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* Guiding belief — editorial quote band */}
-      <section className="relative overflow-hidden bg-[#586BB0] text-white">
-        <div className="bg-editorial-grid absolute inset-0 opacity-20 pointer-events-none" aria-hidden="true" />
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center">
-          <Reveal>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/80">{c.about.belief.title}</p>
-            <blockquote className="mt-5 text-2xl sm:text-3xl lg:text-[2.3rem] font-bold leading-snug" style={{ fontFamily: 'var(--font-display)' }}>
-              <span className="text-[#FBEAEA]" aria-hidden="true">“</span>
-              {c.about.belief.paragraphs[0]}
-              <span className="text-[#FBEAEA]" aria-hidden="true">”</span>
-            </blockquote>
-            <p className="mt-5 text-base sm:text-lg text-white/85 max-w-3xl mx-auto">{c.about.belief.paragraphs[1]}</p>
-            <div className="mt-7 inline-flex items-center gap-3">
-              <span className="w-8 h-[2px] bg-[#CE272C]" aria-hidden="true" />
-              <TamilText className="text-lg font-bold">{ORGANISATION_DATA.identityPhraseTamil}</TamilText>
-              <span className="w-8 h-[2px] bg-[#CE272C]" aria-hidden="true" />
+      {/* ------------------------------------------------------------ About */}
+      <section className="sec">
+        <div className="wrap split">
+          <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <img
+              className="about-mark"
+              src={OFFICIAL_ASSETS.logo.src}
+              alt="Namma Gramam Foundation – Namma Oor, Namma Uyir"
+              width={OFFICIAL_ASSETS.logo.width}
+              height={OFFICIAL_ASSETS.logo.height}
+              loading="lazy"
+            />
+            <h2>{h.about.title}</h2>
+          </div>
+          <div className="reveal" style={stagger(80, { display: 'flex', flexDirection: 'column', gap: 28 })}>
+            <p className="lead">{c.about.whoWeAre.paragraphs[0]}</p>
+            <div className="vm-grid">
+              <div className="vm-item">
+                <p className="eyebrow eyebrow-blue">{c.about.vision.title}</p>
+                <p className="muted">{c.about.vision.text}</p>
+              </div>
+              <div className="vm-item">
+                <p className="eyebrow eyebrow-blue">{c.about.mission.title}</p>
+                <p className="muted">{c.about.mission.text}</p>
+              </div>
             </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Three strategic pillars */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#F5F6FB]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 sm:mb-12">
-            <SectionHeading eyebrow={h.pillars.eyebrow} title={h.pillars.title} subtitle={c.initiatives.header.lead} />
-            <Link
-              to="/initiatives"
-              className="inline-flex items-center gap-2 text-sm font-bold text-[#586BB0] hover:text-[#435494] shrink-0"
-            >
-              <span>{h.pillars.link}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <Link className="text-link" to="/about" style={{ alignSelf: 'flex-start' }}>
+              {h.about.link} <Arrow />
             </Link>
-          </Reveal>
-          <PillarCards />
+          </div>
         </div>
       </section>
 
-      {/* Six-step approach */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-y border-[#DFE2EE]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 sm:mb-12">
-            <SectionHeading eyebrow={h.approach.eyebrow} title={h.approach.title} subtitle={c.approach.header.lead} />
-            <Link
-              to="/approach"
-              className="inline-flex items-center gap-2 text-sm font-bold text-[#586BB0] hover:text-[#435494] shrink-0"
-            >
-              <span>{h.approach.link}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+      {/* ----------------------------------------------------- Guiding belief */}
+      <section className="sec belief-sec" style={{ backgroundImage: `url(${OFFICIAL_ASSETS.beliefBackground.src})` }}>
+        <div className="wrap center reveal" style={{ maxWidth: 960 }}>
+          <p className="eyebrow">{h.belief.eyebrow}</p>
+          <p className="quote">“{c.about.belief.paragraphs[0]}”</p>
+          <span className="rule" aria-hidden="true" />
+          <p className="muted" style={{ margin: 0, fontSize: 17, maxWidth: 640 }}>
+            {c.about.belief.paragraphs[1]}
+          </p>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ Pillars */}
+      <section className="sec pillars-sec">
+        <div className="wrap">
+          <div className="sec-head reveal">
+            <div>
+              <p className="eyebrow">{h.pillars.eyebrow}</p>
+              <h2>{h.pillars.title}</h2>
+            </div>
+            <Link className="text-link" to="/initiatives">
+              {h.pillars.link} <Arrow />
             </Link>
-          </Reveal>
-          <ApproachSteps />
-        </div>
-      </section>
-
-      {/* Flagship initiatives */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#F5F6FB]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="mb-10 sm:mb-12">
-            <SectionHeading eyebrow={c.initiatives.flagship.eyebrow} title={c.initiatives.flagship.title} accentColor="red" />
-          </Reveal>
-          <FlagshipInitiatives />
-        </div>
-      </section>
-
-      {/* Be a part of change */}
-      <section className="py-16 sm:py-20 bg-[#1E2548] text-[#F5F6FB]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="rounded-lg bg-[#151A36] border border-white/10 p-7 sm:p-10 lg:p-14">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <div className="lg:col-span-7 space-y-5">
-                <div className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#B8C4EE]">
-                  <BookOpen className="w-4 h-4 text-[#CE272C]" aria-hidden="true" />
-                  <span>{h.change.eyebrow}</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl lg:text-[2.35rem] font-bold leading-tight">{h.change.title}</h2>
-                <p className="text-base sm:text-lg text-[#D3D9EC] leading-relaxed">{c.change.header.lead}</p>
-                <ul className="flex flex-wrap gap-2 pt-1">
-                  {c.change.ways.map((way, i) => {
-                    const Icon = WAY_ICONS[i] ?? Users;
-                    return (
-                      <li key={way.id}>
-                        <Link
-                          to={`/be-a-part-of-change#${way.id}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/8 border border-white/15 text-xs sm:text-[13px] font-medium text-[#EEF0F7] hover:bg-[#586BB0] hover:border-[#586BB0] hover:text-white transition-colors"
-                        >
-                          <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                          {way.label}
+          </div>
+          <div className="pillars-bridge reveal">
+            <p className="pillars-concept">{h.pillars.concept}</p>
+            <div className="pillars-thread" aria-hidden="true">
+              <span>01</span>
+              <i />
+              <span>02</span>
+              <i />
+              <span>03</span>
+            </div>
+          </div>
+          <div className="pillars-stage">
+            {PILLAR_IDS.map((id, i) => {
+              const pillar = c.pillars.find((p) => p.id === id);
+              if (!pillar) return null;
+              const img = OFFICIAL_ASSETS.pillars[id];
+              const open = !!openPillar[id];
+              const bodyId = `pillar-body-${i + 1}`;
+              return (
+                <article key={id} className={`pillar-panel pillar-panel--${i + 1} img-reveal reveal`} style={stagger(i * 100)}>
+                  <div className="pillar-visual">
+                    <img src={img.src} alt={pillar.imageAlt} width={img.width} height={img.height} loading="lazy" />
+                    <div className="pillar-scrim" aria-hidden="true" />
+                    <div className="pillar-meta">
+                      <span className="pillar-big-num">{pillar.number}</span>
+                      <span className="pillar-badge">{h.pillars.badge}</span>
+                    </div>
+                    <div className="pillar-headline">
+                      <span className="pillar-accent" aria-hidden="true" />
+                      <h3>{pillar.title}</h3>
+                    </div>
+                  </div>
+                  <div className="pillar-details">
+                    <button
+                      type="button"
+                      className="pillar-toggle"
+                      aria-expanded={open}
+                      aria-controls={bodyId}
+                      onClick={() => setOpenPillar((prev) => ({ ...prev, [id]: !prev[id] }))}
+                    >
+                      <span>{h.pillars.toggle}</span>
+                      <span className="pillar-toggle-icon" aria-hidden="true" />
+                    </button>
+                    <div id={bodyId} className={`pillar-body${open ? ' open' : ''}`}>
+                      <div className="pillar-body-inner">
+                        <p className="pillar-intro">{pillar.intro}</p>
+                        <ul className="pillar-list">
+                          {pillar.focusAreas.map((area) => (
+                            <li key={area}>{area}</li>
+                          ))}
+                        </ul>
+                        <Link className="pillar-link" to={`/initiatives#${id}`}>
+                          {h.pillars.viewFull} <Arrow />
                         </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-              <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3.5">
-                <LinkButton to="/be-a-part-of-change" variant="light" size="lg" className="w-full sm:w-auto lg:min-w-[260px]">
-                  <span>{h.change.cta}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </LinkButton>
-                <LinkButton
-                  to="/contact"
-                  variant="secondary"
-                  size="lg"
-                  className="w-full sm:w-auto lg:min-w-[260px] border-white/30 text-[#F5F6FB] hover:border-white hover:bg-white/10"
-                >
-                  <span>{c.nav.contact}</span>
-                </LinkButton>
-              </div>
-            </div>
-          </Reveal>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
-    </>
+
+      {/* ----------------------------------------------------------- Approach */}
+      <section className="sec sec-tight-top">
+        <div className="wrap split split-wide-right">
+          <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <p className="eyebrow">{h.approach.eyebrow}</p>
+            <h2>{h.approach.title}</h2>
+            <p className="muted" style={{ margin: 0 }}>
+              {h.approach.sub}
+            </p>
+            <Link className="text-link" to="/approach" style={{ alignSelf: 'flex-start' }}>
+              {h.approach.link} <Arrow />
+            </Link>
+          </div>
+          <div className="reveal" style={stagger(80)}>
+            <ol className="steps">
+              {c.approach.steps.map((step, i) => (
+                <li key={step.number}>
+                  <span className="n" style={i === c.approach.steps.length - 1 ? { color: 'var(--red)' } : undefined}>
+                    {step.number}
+                  </span>
+                  <span className="t">{step.title}</span>
+                  <span className="d">{step.summary}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* -------------------------------------------------------- Initiatives */}
+      <section className="sec sec-alt">
+        <div className="wrap">
+          <div className="sec-head reveal">
+            <div>
+              <p className="eyebrow">{h.work.eyebrow}</p>
+              <h2>{h.work.title}</h2>
+            </div>
+            <Link className="text-link" to="/initiatives#flagship">
+              {h.work.link} <Arrow />
+            </Link>
+          </div>
+          <div className="initiatives-grid">
+            <article className="card shadow interactive nok-card reveal">
+              <div className="nok-media img-reveal reveal">
+                <img
+                  src={OFFICIAL_ASSETS.storytelling.src}
+                  alt=""
+                  width={OFFICIAL_ASSETS.storytelling.width}
+                  height={OFFICIAL_ASSETS.storytelling.height}
+                  loading="lazy"
+                />
+                <span className="nok-caption">{h.work.nokCaption}</span>
+              </div>
+              <div className="nok-body">
+                <span className="tag live">{h.work.nokTag}</span>
+                <h3 style={{ fontSize: 27 }}>
+                  {nok.name}{' '}
+                  <span className="muted" style={{ fontSize: 19 }}>
+                    ({nok.code})
+                  </span>
+                </h3>
+                <p className="muted" style={{ margin: 0, fontSize: 15 }}>
+                  {h.work.nokDesc}
+                </p>
+                <Link className="text-link" to="/stories#namma-oor-kathai">
+                  {h.work.nokLink} <Arrow />
+                </Link>
+              </div>
+            </article>
+            <article className="card dashed reveal" style={stagger(100, { justifyContent: 'center', gap: 14 })}>
+              <span className="tag plan">{h.work.nolTag}</span>
+              <h3 style={{ fontSize: 27 }}>
+                {nol.name}{' '}
+                <span className="muted" style={{ fontSize: 19 }}>
+                  ({nol.code})
+                </span>
+              </h3>
+              <p className="muted" style={{ margin: 0, fontSize: 15 }}>
+                {h.work.nolDesc}
+              </p>
+              <p style={{ margin: 0, fontSize: 14, color: 'var(--soft)', fontStyle: 'italic' }}>{h.work.nolNote}</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------- Partnerships */}
+      <section className="sec">
+        <div className="wrap split" style={{ alignItems: 'flex-start' }}>
+          <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <p className="eyebrow">{h.partners.eyebrow}</p>
+            <h2>
+              {h.partners.titleStart} <em style={{ color: 'var(--blue)' }}>{h.partners.titleEm}</em>
+            </h2>
+            <p className="muted" style={{ margin: 0, fontSize: 17 }}>
+              {h.partners.intro}
+            </p>
+            <Link className="btn btn-dark" style={{ alignSelf: 'flex-start' }} to={contactLink('partnership')}>
+              {h.partners.button}
+            </Link>
+          </div>
+          <div className="reveal" style={stagger(80)}>
+            <ul className="rows">
+              {c.change.partner.partners.map((partner) => (
+                <li key={partner}>
+                  <Link to={contactLink('partnership')}>
+                    <span>{partner}</span>
+                    <span className="row-arrow" aria-hidden="true">
+                      ↗
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* -------------------------------------------------- Ways to contribute */}
+      <section className="sec sec-tight-top">
+        <div className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+          <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <p className="eyebrow">{h.ways.eyebrow}</p>
+            <h2>{h.ways.title}</h2>
+          </div>
+          <div className="g5">
+            {h.ways.items.map((way, i) => (
+              <Link
+                key={way.id}
+                to={`/be-a-part-of-change#${way.id}`}
+                className="card sm interactive reveal"
+                style={stagger(i * 65, { textDecoration: 'none', color: 'var(--ink)' })}
+              >
+                <h3>{way.title}</h3>
+                <p>{way.text}</p>
+              </Link>
+            ))}
+          </div>
+          {volunteerUrl ? (
+            <a className="btn btn-line" style={{ alignSelf: 'flex-start' }} href={volunteerUrl} target="_blank" rel="noopener noreferrer">
+              {h.ways.button}
+            </a>
+          ) : (
+            <Link className="btn btn-line" style={{ alignSelf: 'flex-start' }} to="/be-a-part-of-change#volunteer">
+              {h.ways.button}
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {/* ---------------------------------------------------------------- CTA */}
+      <section className="cta">
+        <div className="center reveal">
+          <h2 className="serif">
+            {h.cta.headingStart} <em style={{ color: 'var(--blue)' }}>{h.cta.headingEm}</em>
+          </h2>
+          <p className="muted" style={{ margin: 0, fontSize: 17 }}>
+            {h.cta.sub}
+          </p>
+          <div
+            style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px 20px', alignItems: 'center', maxWidth: '100%' }}
+          >
+            <Link className="btn btn-dark" to="/contact">
+              {h.cta.button}
+            </Link>
+            <a className="break" href={`mailto:${ORGANISATION_DATA.contact.email}`} style={{ fontWeight: 500 }}>
+              {ORGANISATION_DATA.contact.email}
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

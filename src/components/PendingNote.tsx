@@ -15,8 +15,8 @@ export function PendingNote({ children, tone = 'light', className = '' }: Pendin
       className={[
         'flex items-start gap-2.5 rounded-md border-2 border-dashed p-4 text-sm leading-relaxed',
         isDark
-          ? 'border-white/25 bg-white/5 text-[#D3D9EC]'
-          : 'border-[#586BB0]/35 bg-[#EEF0F7]/70 text-[#1E2548]',
+          ? 'border-white/25 bg-white/5 text-[#D9D9D4]'
+          : 'border-[#586BB0]/35 bg-[#EEF0F7]/70 text-[#111418]',
         className,
       ].join(' ')}
     >

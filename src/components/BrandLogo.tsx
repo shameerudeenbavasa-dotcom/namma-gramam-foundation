@@ -13,8 +13,7 @@ const SIZE_CLASSES: Record<NonNullable<BrandLogoProps['size']>, string> = {
 };
 
 /**
- * Displays the official NGF logo unchanged, un-recoloured, and at its true 1:1 proportions.
- * The surrounding 2.65:1 container trims only the blank outer white padding of the square source asset.
+ * Displays the official NGF logo (transparent PNG) unchanged and un-recoloured, at its true proportions.
  */
 export function BrandLogo({ size = 'md', framed = false, className = '' }: BrandLogoProps) {
   return (
@@ -27,13 +26,13 @@ export function BrandLogo({ size = 'md', framed = false, className = '' }: Brand
         .filter(Boolean)
         .join(' ')}
     >
-      <span className={`block aspect-[2.65/1] overflow-hidden ${SIZE_CLASSES[size]}`}>
+      <span className={`block aspect-[1681/534] ${SIZE_CLASSES[size]}`}>
         <img
           src={OFFICIAL_ASSETS.logo.src}
           alt="Namma Gramam Foundation — நம்ம ஊர், நம்ம உயிர் — official logo"
           width={OFFICIAL_ASSETS.logo.width}
           height={OFFICIAL_ASSETS.logo.height}
-          className="w-full h-full object-cover object-center"
+          className="w-full h-full object-contain"
           decoding="async"
         />
       </span>

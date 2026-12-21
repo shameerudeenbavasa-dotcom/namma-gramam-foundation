@@ -1,5 +1,4 @@
-import { ArrowRight, Briefcase, GraduationCap, HeartHandshake, type LucideIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Briefcase, GraduationCap, HeartHandshake, type LucideIcon } from 'lucide-react';
 import { OFFICIAL_ASSETS } from '../assets/assetPaths';
 import { Reveal } from '../components/Reveal';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -16,57 +15,10 @@ export const PILLAR_ICONS: Record<PillarId, LucideIcon> = {
 const PILLAR_ACCENT: Record<PillarId, { bar: string; text: string; chip: string }> = {
   education: { bar: 'bg-[#586BB0]', text: 'text-[#586BB0]', chip: 'bg-[#586BB0]' },
   livelihood: { bar: 'bg-[#CE272C]', text: 'text-[#CE272C]', chip: 'bg-[#CE272C]' },
-  community: { bar: 'bg-[#1E2548]', text: 'text-[#1E2548]', chip: 'bg-[#1E2548]' },
+  community: { bar: 'bg-[#111418]', text: 'text-[#111418]', chip: 'bg-[#111418]' },
 };
 
-const PILLAR_BORDER: Record<PillarId, string> = { education: '#586BB0', livelihood: '#CE272C', community: '#1E2548' };
-
-/** Three equally weighted pillar cards (Home page). */
-export function PillarCards() {
-  const { c } = useLanguage();
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
-      {c.pillars.map((pillar, idx) => {
-        const id = pillar.id as PillarId;
-        const Icon = PILLAR_ICONS[id];
-        const img = OFFICIAL_ASSETS.pillars[id];
-        const accent = PILLAR_ACCENT[id];
-        return (
-          <Reveal key={pillar.id} delay={idx * 0.06} className="flex">
-            <Link
-              to={`/initiatives#${pillar.id}`}
-              className="group flex flex-col w-full overflow-hidden rounded-lg bg-white border border-[#DFE2EE] hover:border-[#586BB0]/60 hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
-            >
-              <div className="relative overflow-hidden">
-                <img
-                  src={img.src}
-                  alt={pillar.imageAlt}
-                  width={img.width}
-                  height={img.height}
-                  loading="lazy"
-                  className="w-full aspect-[4/3] object-cover block transition-transform duration-500 group-hover:scale-[1.04]"
-                />
-                <span className={`absolute top-4 left-4 inline-flex items-center justify-center px-3 py-1 rounded text-white text-xs font-extrabold tabular-nums tracking-widest ${accent.chip}`}>
-                  {pillar.number}
-                </span>
-              </div>
-              <div className={`h-1 ${accent.bar}`} aria-hidden="true" />
-              <div className="flex flex-col flex-1 p-6 sm:p-7">
-                <Icon className={`w-7 h-7 ${accent.text}`} aria-hidden="true" />
-                <h3 className="mt-4 text-xl sm:text-[22px] font-bold text-[#1E2548] leading-snug">{pillar.title}</h3>
-                <p className="mt-2.5 text-sm sm:text-[15px] text-[#4B5070] leading-relaxed flex-1">{pillar.intro}</p>
-                <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#586BB0] group-hover:gap-3 transition-all">
-                  <span>{c.common.focusAreas}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </span>
-              </div>
-            </Link>
-          </Reveal>
-        );
-      })}
-    </div>
-  );
-}
+const PILLAR_BORDER: Record<PillarId, string> = { education: '#586BB0', livelihood: '#CE272C', community: '#111418' };
 
 /** Full pillar sections with every focus area (Our Initiatives page). Same size and structure for all three. */
 export function PillarFeatures() {
@@ -84,7 +36,7 @@ export function PillarFeatures() {
             <article
               id={pillar.id}
               aria-labelledby={`${pillar.id}-title`}
-              className="scroll-mt-28 relative overflow-hidden bg-[#FFFFFF] border border-[#DFE2EE] rounded-lg p-6 sm:p-9 lg:p-12"
+              className="scroll-mt-28 relative overflow-hidden bg-[#FFFFFF] border border-[#E6E6E1] rounded-lg p-6 sm:p-9 lg:p-12"
             >
               <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${accent.bar}`} aria-hidden="true" />
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -96,11 +48,11 @@ export function PillarFeatures() {
                     <Icon className={`w-5 h-5 ${accent.text}`} aria-hidden="true" />
                   </div>
 
-                  <h3 id={`${pillar.id}-title`} className="text-2xl sm:text-3xl lg:text-[2.1rem] font-bold text-[#1E2548] leading-tight">
+                  <h3 id={`${pillar.id}-title`} className="text-2xl sm:text-3xl lg:text-[2.1rem] font-bold text-[#111418] leading-tight">
                     {pillar.title}
                   </h3>
 
-                  <p className="text-base sm:text-[17px] text-[#4B5070] leading-relaxed">{pillar.intro}</p>
+                  <p className="text-base sm:text-[17px] text-[#5E6470] leading-relaxed">{pillar.intro}</p>
 
                   <div>
                     <p className={`text-xs font-bold uppercase tracking-[0.12em] mb-3 ${accent.text}`}>
@@ -110,7 +62,7 @@ export function PillarFeatures() {
                       {pillar.focusAreas.map((area, i) => (
                         <li
                           key={area}
-                          className="flex items-start gap-2.5 p-3 rounded-md bg-white border border-[#DFE2EE] text-sm font-medium text-[#1E2548]"
+                          className="flex items-start gap-2.5 p-3 rounded-md bg-white border border-[#E6E6E1] text-sm font-medium text-[#111418]"
                         >
                           <span className={`text-xs font-extrabold tabular-nums mt-0.5 ${accent.text}`}>
                             {String(i + 1).padStart(2, '0')}
@@ -129,7 +81,7 @@ export function PillarFeatures() {
                       style={{ borderColor: PILLAR_BORDER[id] }}
                       aria-hidden="true"
                     />
-                    <div className="overflow-hidden rounded-md border border-[#DFE2EE] bg-[#E9ECF5]">
+                    <div className="overflow-hidden rounded-md border border-[#E6E6E1] bg-[#EFEFEC]">
                       <img
                         src={img.src}
                         alt={pillar.imageAlt}

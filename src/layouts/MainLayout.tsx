@@ -29,7 +29,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
   }, [pathname, hash]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F6FB] text-[#1E2548]">
+    <div className="min-h-screen flex flex-col bg-[#FAFAF8] text-[#111418]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-md focus:bg-[#586BB0] focus:text-white focus:font-semibold focus:shadow-lg"

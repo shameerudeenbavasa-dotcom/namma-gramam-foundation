@@ -19,7 +19,7 @@ export function ApproachPage() {
       <PageHeader eyebrow={ap.header.eyebrow} title={ap.header.title} lead={ap.header.lead}>
         <div className="space-y-3 max-w-2xl">
           {ap.paragraphs.map((p) => (
-            <p key={p} className="text-base text-[#4B5070] leading-relaxed">
+            <p key={p} className="text-base text-[#5E6470] leading-relaxed">
               {p}
             </p>
           ))}
@@ -27,7 +27,7 @@ export function ApproachPage() {
       </PageHeader>
 
       {/* Interactive six-step journey */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#F5F6FB]">
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#FAFAF8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10 sm:mb-14">
             <SectionHeading eyebrow={ap.header.eyebrow} title={ap.stepsTitle} />
@@ -38,7 +38,7 @@ export function ApproachPage() {
       </section>
 
       {/* All six steps at a glance */}
-      <section className="py-16 sm:py-20 bg-[#FFFFFF] border-y border-[#DFE2EE]">
+      <section className="py-16 sm:py-20 bg-[#FFFFFF] border-y border-[#E6E6E1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="mb-10">
             <SectionHeading eyebrow={ap.stepsTitle} title={ap.overviewTitle} accentColor="red" />
@@ -48,7 +48,7 @@ export function ApproachPage() {
               const Icon = ICONS[idx];
               return (
                 <Reveal key={s.number} delay={idx * 0.04} className="flex">
-                  <article className="relative w-full overflow-hidden rounded-lg bg-white border border-[#DFE2EE] p-6 sm:p-7 hover:border-[#586BB0]/60 hover:shadow-md transition-all">
+                  <article className="relative w-full overflow-hidden rounded-lg bg-white border border-[#E6E6E1] p-6 sm:p-7 hover:border-[#586BB0]/60 hover:shadow-md transition-all">
                     <span
                       className="pointer-events-none select-none absolute right-3 top-1 text-7xl font-extrabold tabular-nums text-[#586BB0]/[0.08]"
                       aria-hidden="true"
@@ -61,9 +61,9 @@ export function ApproachPage() {
                     <p className="relative mt-4 text-xs font-bold uppercase tracking-[0.14em] text-[#CE272C]">
                       {c.common.step} {s.number}
                     </p>
-                    <h3 className="relative mt-1 text-xl font-extrabold text-[#1E2548]">{s.title}</h3>
-                    <p className="relative mt-2 text-[15px] font-semibold text-[#1E2548] leading-snug">{s.summary}</p>
-                    <p className="relative mt-2 text-sm text-[#4B5070] leading-relaxed">{s.detail}</p>
+                    <h3 className="relative mt-1 text-xl font-extrabold text-[#111418]">{s.title}</h3>
+                    <p className="relative mt-2 text-[15px] font-semibold text-[#111418] leading-snug">{s.summary}</p>
+                    <p className="relative mt-2 text-sm text-[#5E6470] leading-relaxed">{s.detail}</p>
                   </article>
                 </Reveal>
               );
@@ -73,11 +73,11 @@ export function ApproachPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-16 sm:py-20 bg-[#1E2548] text-[#F5F6FB]">
+      <section className="py-16 sm:py-20 bg-[#111418] text-[#FAFAF8]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Reveal className="space-y-5">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">{ap.cta.title}</h2>
-            <p className="text-base sm:text-lg text-[#D3D9EC]">{ap.cta.text}</p>
+            <p className="text-base sm:text-lg text-[#D9D9D4]">{ap.cta.text}</p>
             <LinkButton to="/be-a-part-of-change" variant="light" size="lg">
               <span>{ap.cta.button}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

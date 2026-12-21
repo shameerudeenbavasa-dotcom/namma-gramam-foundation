@@ -4,14 +4,24 @@ const asset = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
 
 export const OFFICIAL_ASSETS = {
   logo: {
-    src: asset('ngf-logo.jpeg'),
-    width: 1280,
-    height: 1280,
+    src: asset('ngf-logo.png'),
+    width: 1681,
+    height: 534,
   },
   hero: {
-    src: asset('ngf-hero.jpeg'),
-    width: 1280,
-    height: 853,
+    src: asset('ngf-hero-background.png'),
+    width: 1024,
+    height: 822,
+  },
+  beliefBackground: {
+    src: asset('ngf-guiding-belief-bg.png'),
+    width: 1024,
+    height: 384,
+  },
+  storytelling: {
+    src: asset('nok-storytelling.jpg'),
+    width: 960,
+    height: 720,
   },
   pillars: {
     education: {

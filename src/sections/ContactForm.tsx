@@ -21,7 +21,7 @@ type Errors = Partial<Record<keyof ContactFormState, string>>;
 const EMPTY: ContactFormState = { name: '', email: '', phone: '', organisation: '', enquiry: '', message: '' };
 
 const inputClass =
-  'w-full min-h-[46px] px-3.5 py-2.5 rounded-md border bg-[#FFFFFF] text-sm sm:text-base text-[#1E2548] placeholder:text-[#4B5070]/55 focus:border-[#586BB0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#586BB0]/25 transition-colors';
+  'w-full min-h-[46px] px-3.5 py-2.5 rounded-md border bg-[#FFFFFF] text-sm sm:text-base text-[#111418] placeholder:text-[#5E6470]/55 focus:border-[#586BB0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#586BB0]/25 transition-colors';
 
 export function ContactForm() {
   const { c } = useLanguage();
@@ -156,14 +156,14 @@ export function ContactForm() {
     return (
       <div
         role="status"
-        className="rounded-lg bg-white border border-[#DFE2EE] border-t-4 border-t-[#586BB0] p-6 sm:p-8 space-y-5 shadow-xs"
+        className="rounded-lg bg-white border border-[#E6E6E1] border-t-4 border-t-[#586BB0] p-6 sm:p-8 space-y-5 shadow-xs"
       >
         <div className="flex items-start gap-3">
           <CheckCircle2 className="w-7 h-7 text-[#586BB0] shrink-0" aria-hidden="true" />
           <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#1E2548]">{f.deliveredTitle}</h3>
-            <p className="mt-2 text-sm sm:text-base text-[#4B5070] leading-relaxed">
-              {f.deliveredBody} <span className="font-semibold text-[#1E2548] break-all">{sent.email}</span>
+            <h3 className="text-xl sm:text-2xl font-bold text-[#111418]">{f.deliveredTitle}</h3>
+            <p className="mt-2 text-sm sm:text-base text-[#5E6470] leading-relaxed">
+              {f.deliveredBody} <span className="font-semibold text-[#111418] break-all">{sent.email}</span>
             </p>
           </div>
         </div>
@@ -186,13 +186,13 @@ export function ContactForm() {
     return (
       <div
         role="status"
-        className="rounded-lg bg-white border border-[#DFE2EE] border-t-4 border-t-[#586BB0] p-6 sm:p-8 space-y-5 shadow-xs"
+        className="rounded-lg bg-white border border-[#E6E6E1] border-t-4 border-t-[#586BB0] p-6 sm:p-8 space-y-5 shadow-xs"
       >
         <div className="flex items-start gap-3">
           <CheckCircle2 className="w-7 h-7 text-[#586BB0] shrink-0" aria-hidden="true" />
           <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#1E2548]">{f.sentTitle}</h3>
-            <p className="mt-2 text-sm sm:text-base text-[#4B5070] leading-relaxed">
+            <h3 className="text-xl sm:text-2xl font-bold text-[#111418]">{f.sentTitle}</h3>
+            <p className="mt-2 text-sm sm:text-base text-[#5E6470] leading-relaxed">
               {f.sentBody}{' '}
               <a href={`mailto:${ORGANISATION_DATA.contact.email}`} className="font-semibold text-[#586BB0] underline underline-offset-4 break-all">
                 {ORGANISATION_DATA.contact.email}
@@ -201,14 +201,14 @@ export function ContactForm() {
           </div>
         </div>
 
-        <dl className="rounded-md bg-[#FFFFFF] border border-[#DFE2EE] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <dl className="rounded-md bg-[#FFFFFF] border border-[#E6E6E1] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div>
-            <dt className="text-xs font-bold uppercase text-[#4B5070]">{f.fields.name}</dt>
-            <dd className="mt-0.5 font-semibold text-[#1E2548]">{sent.name}</dd>
+            <dt className="text-xs font-bold uppercase text-[#5E6470]">{f.fields.name}</dt>
+            <dd className="mt-0.5 font-semibold text-[#111418]">{sent.name}</dd>
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase text-[#4B5070]">{f.fields.enquiry}</dt>
-            <dd className="mt-0.5 font-semibold text-[#1E2548]">{categoryLabel(sent.enquiry)}</dd>
+            <dt className="text-xs font-bold uppercase text-[#5E6470]">{f.fields.enquiry}</dt>
+            <dd className="mt-0.5 font-semibold text-[#111418]">{categoryLabel(sent.enquiry)}</dd>
           </div>
         </dl>
 
@@ -245,7 +245,7 @@ export function ContactForm() {
     ) : null;
 
   const describedBy = (key: keyof ContactFormState) => (errors[key] ? `contact-${key}-error` : undefined);
-  const borderFor = (key: keyof ContactFormState) => (errors[key] ? 'border-[#CE272C]' : 'border-[#DFE2EE]');
+  const borderFor = (key: keyof ContactFormState) => (errors[key] ? 'border-[#CE272C]' : 'border-[#E6E6E1]');
   const required = <span className="text-[#CE272C]" aria-hidden="true"> *</span>;
 
   return (
@@ -253,13 +253,13 @@ export function ContactForm() {
       id="contact-form"
       onSubmit={handleSubmit}
       noValidate
-      className="scroll-mt-28 rounded-lg bg-white border border-[#DFE2EE] p-6 sm:p-8 space-y-5 shadow-xs"
+      className="scroll-mt-28 rounded-lg bg-white border border-[#E6E6E1] p-6 sm:p-8 space-y-5 shadow-xs"
     >
-      <h2 className="text-xl sm:text-2xl font-bold text-[#1E2548]">{f.title}</h2>
+      <h2 className="text-xl sm:text-2xl font-bold text-[#111418]">{f.title}</h2>
 
       {/* Enquiry type as selectable chips (logo blue when selected) */}
       <fieldset>
-        <legend className="block text-sm font-semibold text-[#1E2548] mb-2">
+        <legend className="block text-sm font-semibold text-[#111418] mb-2">
           {f.fields.enquiry}
           {required}
         </legend>
@@ -278,7 +278,7 @@ export function ContactForm() {
                   'px-3.5 py-2 rounded-full border text-sm font-semibold transition-colors cursor-pointer',
                   selected
                     ? 'bg-[#586BB0] border-[#586BB0] text-white shadow-xs'
-                    : 'bg-[#FFFFFF] border-[#DFE2EE] text-[#1E2548] hover:border-[#586BB0] hover:text-[#586BB0]',
+                    : 'bg-[#FFFFFF] border-[#E6E6E1] text-[#111418] hover:border-[#586BB0] hover:text-[#586BB0]',
                 ].join(' ')}
               >
                 {cat.label}
@@ -291,7 +291,7 @@ export function ContactForm() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label htmlFor="contact-name" className="block text-sm font-semibold text-[#1E2548] mb-1.5">
+          <label htmlFor="contact-name" className="block text-sm font-semibold text-[#111418] mb-1.5">
             {f.fields.name}
             {required}
           </label>
@@ -309,7 +309,7 @@ export function ContactForm() {
           {fieldError('name')}
         </div>
         <div>
-          <label htmlFor="contact-email" className="block text-sm font-semibold text-[#1E2548] mb-1.5">
+          <label htmlFor="contact-email" className="block text-sm font-semibold text-[#111418] mb-1.5">
             {f.fields.email}
             {required}
           </label>
@@ -330,7 +330,7 @@ export function ContactForm() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label htmlFor="contact-phone" className="block text-sm font-semibold text-[#1E2548] mb-1.5">
+          <label htmlFor="contact-phone" className="block text-sm font-semibold text-[#111418] mb-1.5">
             {f.fields.phone}
             {required}
           </label>
@@ -349,7 +349,7 @@ export function ContactForm() {
           {fieldError('phone')}
         </div>
         <div>
-          <label htmlFor="contact-organisation" className="block text-sm font-semibold text-[#1E2548] mb-1.5">
+          <label htmlFor="contact-organisation" className="block text-sm font-semibold text-[#111418] mb-1.5">
             {f.fields.organisation}
           </label>
           <input
@@ -359,13 +359,13 @@ export function ContactForm() {
             value={form.organisation}
             onChange={(e) => update('organisation', e.target.value)}
             placeholder={f.placeholders.organisation}
-            className={`${inputClass} border-[#DFE2EE]`}
+            className={`${inputClass} border-[#E6E6E1]`}
           />
         </div>
       </div>
 
       <div>
-        <label htmlFor="contact-message" className="block text-sm font-semibold text-[#1E2548] mb-1.5">
+        <label htmlFor="contact-message" className="block text-sm font-semibold text-[#111418] mb-1.5">
           {f.fields.message}
           {required}
         </label>
@@ -386,14 +386,14 @@ export function ContactForm() {
       <input type="text" name="_honey" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
       {!directDelivery && (
-        <div className="flex items-start gap-2.5 rounded-md bg-[#EEF0F7] border border-[#586BB0]/25 p-3.5 text-xs sm:text-sm text-[#1E2548]">
+        <div className="flex items-start gap-2.5 rounded-md bg-[#EEF0F7] border border-[#586BB0]/25 p-3.5 text-xs sm:text-sm text-[#111418]">
           <Info className="w-4 h-4 mt-0.5 text-[#586BB0] shrink-0" aria-hidden="true" />
           <p>{f.howItWorks}</p>
         </div>
       )}
 
       {sendError && (
-        <div role="alert" className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-md bg-[#FBEAEA] border border-[#CE272C]/30 p-3.5 text-sm text-[#1E2548]">
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-md bg-[#FBEAEA] border border-[#CE272C]/30 p-3.5 text-sm text-[#111418]">
           <span className="flex items-start gap-2.5 flex-1">
             <AlertCircle className="w-4 h-4 mt-0.5 text-[#CE272C] shrink-0" aria-hidden="true" />
             <span>{f.errorText}</span>
@@ -410,7 +410,7 @@ export function ContactForm() {
           {sending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}
           <span>{sending ? f.sending : f.submit}</span>
         </Button>
-        <p className="text-xs text-[#4B5070]">
+        <p className="text-xs text-[#5E6470]">
           {f.privacyPrefix}{' '}
           <Link to="/privacy-policy" className="font-semibold text-[#586BB0] underline underline-offset-4">
             {f.privacyLink}

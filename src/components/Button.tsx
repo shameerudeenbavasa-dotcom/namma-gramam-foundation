@@ -15,11 +15,11 @@ const VARIANT_CLASSES: Record<Variant, string> = {
   primary:
     'bg-[#586BB0] text-white hover:bg-[#435494] border border-transparent shadow-xs',
   secondary:
-    'bg-transparent text-[#1E2548] border border-[#1E2548]/35 hover:border-[#1E2548] hover:bg-[#1E2548]/5',
+    'bg-transparent text-[#111418] border border-[#111418]/35 hover:border-[#111418] hover:bg-[#111418]/5',
   dark:
-    'bg-[#1E2548] text-[#F5F6FB] hover:bg-[#151A36] border border-transparent shadow-xs',
+    'bg-[#111418] text-[#FAFAF8] hover:bg-[#1B1F26] border border-transparent shadow-xs',
   light:
-    'bg-[#F5F6FB] text-[#1E2548] hover:bg-white border border-transparent shadow-xs',
+    'bg-[#FAFAF8] text-[#111418] hover:bg-white border border-transparent shadow-xs',
   ghost:
     'bg-transparent text-[#586BB0] hover:text-[#435494] hover:bg-[#EEF0F7] border border-transparent',
 };
@@ -32,7 +32,7 @@ const SIZE_CLASSES: Record<Size, string> = {
 
 function getButtonClasses(variant: Variant, size: Size, className: string) {
   return [
-    'inline-flex items-center justify-center gap-2 font-semibold rounded-md transition-all duration-200 cursor-pointer',
+    'inline-flex items-center justify-center gap-2 font-semibold rounded-full transition-all duration-200 cursor-pointer hover:-translate-y-0.5',
     'active:translate-y-[1px] disabled:opacity-60 disabled:cursor-not-allowed',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],

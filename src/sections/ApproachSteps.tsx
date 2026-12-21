@@ -33,7 +33,7 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
       <Reveal>
         <div className="relative">
           {/* Desktop connector line + animated progress */}
-          <div className="hidden lg:block absolute top-8 left-[8.33%] right-[8.33%] h-[3px] rounded-full bg-[#DFE2EE]" aria-hidden="true">
+          <div className="hidden lg:block absolute top-8 left-[8.33%] right-[8.33%] h-[3px] rounded-full bg-[#E6E6E1]" aria-hidden="true">
             <motion.div
               className="h-full rounded-full bg-[#CE272C] origin-left"
               initial={false}
@@ -42,7 +42,7 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
             />
           </div>
           {/* Mobile connector line */}
-          <div className="lg:hidden absolute top-8 bottom-8 left-8 w-[3px] -translate-x-1/2 rounded-full bg-[#DFE2EE]" aria-hidden="true">
+          <div className="lg:hidden absolute top-8 bottom-8 left-8 w-[3px] -translate-x-1/2 rounded-full bg-[#E6E6E1]" aria-hidden="true">
             <motion.div
               className="w-full rounded-full bg-[#CE272C] origin-top h-full"
               initial={false}
@@ -75,16 +75,16 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
                           : done
                             ? 'bg-[#EEF0F7] border-[#586BB0] text-[#586BB0]'
                             : isDark
-                              ? 'bg-[#151A36] border-white/25 text-[#B8C4EE] group-hover:border-[#B8C4EE]'
-                              : 'bg-white border-[#DFE2EE] text-[#586BB0] group-hover:border-[#586BB0]',
+                              ? 'bg-[#1B1F26] border-white/25 text-[#B8C4EE] group-hover:border-[#B8C4EE]'
+                              : 'bg-white border-[#E6E6E1] text-[#586BB0] group-hover:border-[#586BB0]',
                       ].join(' ')}
                     >
                       <Icon className="w-6 h-6" aria-hidden="true" />
                       <span
                         className={[
                           'absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[26px] h-[26px] px-1 rounded-full text-[11px] font-extrabold tabular-nums border-2',
-                          isDark ? 'border-[#1E2548]' : 'border-[#F5F6FB]',
-                          selected ? 'bg-[#CE272C] text-white' : done ? 'bg-[#586BB0] text-white' : 'bg-[#4B5070] text-white',
+                          isDark ? 'border-[#111418]' : 'border-[#FAFAF8]',
+                          selected ? 'bg-[#CE272C] text-white' : done ? 'bg-[#586BB0] text-white' : 'bg-[#5E6470] text-white',
                         ].join(' ')}
                       >
                         {s.number}
@@ -96,12 +96,12 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
                           'block text-sm sm:text-[15px] font-extrabold uppercase tracking-[0.08em] transition-colors',
                           selected
                             ? isDark ? 'text-white' : 'text-[#586BB0]'
-                            : isDark ? 'text-[#D3D9EC] group-hover:text-white' : 'text-[#4B5070] group-hover:text-[#1E2548]',
+                            : isDark ? 'text-[#D9D9D4] group-hover:text-white' : 'text-[#5E6470] group-hover:text-[#111418]',
                         ].join(' ')}
                       >
                         {s.title}
                       </span>
-                      <span className={`lg:hidden block mt-0.5 text-xs leading-snug ${isDark ? 'text-[#B8C4EE]' : 'text-[#4B5070]'}`}>
+                      <span className={`lg:hidden block mt-0.5 text-xs leading-snug ${isDark ? 'text-[#B8C4EE]' : 'text-[#5E6470]'}`}>
                         {s.summary}
                       </span>
                     </span>
@@ -125,7 +125,7 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="relative overflow-hidden rounded-lg bg-white border border-[#DFE2EE] p-6 sm:p-8 lg:p-10 shadow-xs"
+            className="relative overflow-hidden rounded-lg bg-white border border-[#E6E6E1] p-6 sm:p-8 lg:p-10 shadow-xs"
           >
             <span
               className="pointer-events-none select-none absolute -right-2 -bottom-8 text-[9rem] sm:text-[11rem] font-extrabold leading-none text-[#586BB0]/[0.07] tabular-nums"
@@ -140,13 +140,13 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
                 </span>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#CE272C]">{c.common.step} {step.number}</p>
-                  <h3 className="text-2xl sm:text-3xl font-extrabold text-[#1E2548]">{step.title}</h3>
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-[#111418]">{step.title}</h3>
                 </div>
               </div>
 
               <div className="lg:col-span-6 space-y-2.5">
-                <p className="text-lg sm:text-xl font-semibold text-[#1E2548] leading-snug">{step.summary}</p>
-                <p className="text-sm sm:text-base text-[#4B5070] leading-relaxed">{step.detail}</p>
+                <p className="text-lg sm:text-xl font-semibold text-[#111418] leading-snug">{step.summary}</p>
+                <p className="text-sm sm:text-base text-[#5E6470] leading-relaxed">{step.detail}</p>
               </div>
 
               <div className="lg:col-span-2 flex items-center lg:justify-end gap-2">
@@ -154,7 +154,7 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
                   type="button"
                   onClick={() => go(-1)}
                   aria-label={c.common.prevStep}
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-[#DFE2EE] text-[#1E2548] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-[#E6E6E1] text-[#111418] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -162,7 +162,7 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
                   type="button"
                   onClick={() => go(1)}
                   aria-label={c.common.nextStep}
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-[#DFE2EE] text-[#1E2548] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-[#E6E6E1] text-[#111418] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
