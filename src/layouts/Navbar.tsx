@@ -43,22 +43,26 @@ export function Navbar() {
           to={item.to}
           className={({ isActive }) =>
             [
-              'relative px-3 py-2 font-medium rounded-md transition-colors whitespace-nowrap',
+              'relative isolate px-3 py-2 font-medium rounded-md transition-colors duration-200 whitespace-nowrap',
               isTamil ? 'text-[13.5px]' : 'text-[14.5px]',
-              isActive ? 'text-[#586BB0] font-semibold' : 'text-[#111418] hover:text-[#586BB0] hover:bg-[#FFFFFF]',
+              // Logo violet box: filled on the current page, and on hover/keyboard focus for the others
+              isActive
+                ? 'text-white font-semibold'
+                : 'text-[#111418] hover:bg-[#586BB0] hover:text-white focus-visible:bg-[#586BB0] focus-visible:text-white',
             ].join(' ')
           }
         >
           {({ isActive }) => (
             <>
-              <span>{c.nav[item.key]}</span>
               {isActive && (
                 <motion.span
-                  layoutId="ngf-nav-underline"
-                  className="absolute inset-x-3 -bottom-[1px] h-[2.5px] rounded-full bg-[#CE272C]"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  layoutId="ngf-nav-active-box"
+                  aria-hidden="true"
+                  className="absolute inset-0 -z-10 rounded-md bg-[#586BB0] shadow-sm"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                 />
               )}
+              <span>{c.nav[item.key]}</span>
             </>
           )}
         </NavLink>
@@ -162,8 +166,8 @@ export function Navbar() {
                     [
                       'flex items-center justify-between min-h-[48px] px-4 py-3 rounded-md text-base font-medium transition-colors',
                       isActive
-                        ? 'bg-[#EEF0F7] text-[#586BB0] font-semibold border-l-4 border-[#CE272C]'
-                        : 'text-[#111418] hover:bg-[#EFEFEC]',
+                        ? 'bg-[#586BB0] text-white font-semibold'
+                        : 'text-[#111418] hover:bg-[#586BB0] hover:text-white',
                     ].join(' ')
                   }
                 >

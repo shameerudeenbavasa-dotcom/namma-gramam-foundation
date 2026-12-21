@@ -5,13 +5,13 @@
   --line: #EFEFEC; --line2: #D9D9D4; --blue: #586BB0; --blue-text: #3F519A;
   --blue-tint: rgba(88, 107, 176, 0.08); --red: #CE272C; --red-tint: rgba(206, 39, 44, 0.08);
   --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --tamil: 'Noto Sans Tamil', sans-serif; --ease: cubic-bezier(.22, 1, .36, 1);
+  --tamil: 'Noto Sans Tamil', 'Inter', sans-serif; --ease: cubic-bezier(.22, 1, .36, 1);
   --radius-sm: 12px; --radius-md: 18px; --radius-lg: 24px;
   font-family: var(--sans); color: var(--ink); background: var(--bg); font-size: 16px; line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 
   &:lang(ta) {
-    --serif: 'Noto Serif Tamil', 'Fraunces', Georgia, serif;
+    --serif: 'Noto Sans Tamil', 'Inter', system-ui, sans-serif;
     --sans: 'Noto Sans Tamil', 'Inter', system-ui, -apple-system, sans-serif;
     line-height: 1.76;
   }
@@ -105,7 +105,7 @@ h1, h2, h3 {
 h2 {
   font-size: clamp(28px, 3.6vw, 46px);
   line-height: 1.14;
-  font-weight: 350;
+  font-weight: 420;
 }
 h3 {
   font-weight: 450;
@@ -333,8 +333,8 @@ section { scroll-margin-top: 86px; }
 .hero-title {
   font-size: clamp(35px, 6.4vw, 88px);
   line-height: 1.07;
-  letter-spacing: -.025em;
-  font-weight: 350;
+  letter-spacing: -.015em;
+  font-weight: 440;
   max-width: 1040px;
 }
 .line-wrap {
@@ -510,7 +510,7 @@ section { scroll-margin-top: 86px; }
   font-family: var(--serif);
   font-size: clamp(18px, 2vw, 23px);
   font-style: italic;
-  font-weight: 350;
+  font-weight: 400;
   color: var(--muted);
 }
 .pillars-thread {
@@ -590,7 +590,7 @@ section { scroll-margin-top: 86px; }
 .pillar-big-num {
   font-family: var(--serif);
   font-size: clamp(52px, 11vw, 68px);
-  font-weight: 300;
+  font-weight: 400;
   line-height: .9;
   letter-spacing: -.03em;
   color: rgba(255, 255, 255, .92);
@@ -970,7 +970,7 @@ section { scroll-margin-top: 86px; }
   font-family: var(--serif);
   font-size: clamp(24px, 3.5vw, 44px);
   line-height: 1.28;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   margin: 0;
   text-wrap: balance;
@@ -1172,7 +1172,7 @@ section { scroll-margin-top: 86px; }
 }
 .cta h2 {
   font-size: clamp(30px, 4.2vw, 56px);
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.12;
 }
 
@@ -1186,13 +1186,20 @@ section { scroll-margin-top: 86px; }
   text-transform: none;
   font-size: clamp(12px, 1.5vw, 13.5px);
 }
+&:lang(ta) :is(h1, h2, h3) {
+  letter-spacing: 0;
+  font-weight: 600;
+}
 &:lang(ta) .hero-title {
+  font-weight: 600;
+  letter-spacing: 0;
   font-size: clamp(26px, 4.3vw, 60px);
   line-height: 1.24;
   max-width: 1080px;
 }
 &:lang(ta) .hero-with:empty { display: none; }
 &:lang(ta) .hero-rot-line {
+  font-style: normal;
   gap: 0;
   margin-top: .08em;
 }

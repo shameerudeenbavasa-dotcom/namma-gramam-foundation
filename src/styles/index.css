@@ -15,7 +15,7 @@
   --color-ngf-border: #E6E6E1;
 
   /* Same type pairing as the team handover design: Fraunces headings, Inter body */
-  --font-display: "Fraunces", "Noto Serif Tamil", Georgia, serif;
+  --font-display: "Fraunces", "Noto Sans Tamil", Georgia, serif;
   --font-sans: "Inter", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
 }
 
@@ -38,6 +38,19 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+  }
+
+  /* Tamil pages use one font, Noto Sans Tamil, for headings and body alike. */
+  :root:lang(ta) {
+    --font-display: "Noto Sans Tamil", "Inter", system-ui, sans-serif;
+  }
+
+  /* Tamil has no italic: never let the browser slant it artificially. */
+  :lang(ta) {
+    font-synthesis-style: none;
+  }
+  :lang(ta) :is(em, i, .italic) {
+    font-style: normal;
   }
 
   /* Long Tamil compound words must never push a heading out of its column */
@@ -83,5 +96,5 @@ h3 {
 :lang(ta) h1,
 :lang(ta) h2,
 :lang(ta) h3 {
-  font-weight: 500;
+  font-weight: 600;
 }
