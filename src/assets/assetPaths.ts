@@ -8,12 +8,18 @@ export const OFFICIAL_ASSETS = {
     width: 1681,
     height: 534,
   },
-  // Hero photo with the lower-left branch removed; the branch is a separate layer so it can sway.
+  // Hero photo with its branches removed; the branches are separate layers so they can sway.
   hero: {
-    src: asset('ngf-hero-background-v3.png'),
+    src: asset('ngf-hero-background-v4.png'),
     width: 1024,
     height: 822,
   },
+  // Top-left canopy, in three clusters that sway separately (x offsets in photo pixels)
+  heroCanopy: [
+    { src: asset('ngf-hero-canopy-1.png'), x: 0, width: 251, height: 253 },
+    { src: asset('ngf-hero-canopy-2.png'), x: 251, width: 141, height: 130 },
+    { src: asset('ngf-hero-canopy-3.png'), x: 392, width: 179, height: 91 },
+  ],
   heroBranch: {
     src: asset('ngf-hero-branch-v2.png'),
     width: 108,

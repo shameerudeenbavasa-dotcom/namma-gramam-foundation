@@ -181,11 +181,22 @@ function HeroNature() {
   );
 }
 
-/** The lower-left branch of the hero photo, cut out so it can sway in the wind. Mirrors the photo's cover sizing. */
+/** The hero photo's branches, cut out so they can sway in the wind. Mirrors the photo's cover sizing. */
 function HeroBranch() {
   return (
     <div className="hero-branch-frame" aria-hidden="true">
       <div className="hero-photo-box">
+        {OFFICIAL_ASSETS.heroCanopy.map((piece, i) => (
+          <img
+            key={piece.src}
+            className={`hero-canopy c${i + 1}`}
+            src={piece.src}
+            alt=""
+            width={piece.width}
+            height={piece.height}
+            style={{ left: `${(piece.x / 1024) * 100}%`, width: `${(piece.width / 1024) * 100}%` }}
+          />
+        ))}
         <div className="hero-branch">
           <img src={OFFICIAL_ASSETS.heroBranch.src} alt="" width={OFFICIAL_ASSETS.heroBranch.width} height={OFFICIAL_ASSETS.heroBranch.height} />
         </div>

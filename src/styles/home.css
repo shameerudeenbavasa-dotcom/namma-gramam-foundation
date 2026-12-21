@@ -224,6 +224,18 @@ section { scroll-margin-top: 86px; }
   left: calc((100cqw - var(--iw)) * var(--bx));
   top: calc((100cqh - var(--iw) * 822 / 1024) * var(--by));
 }
+/* Top-left canopy hanging from the photo's top edge: three clusters, each pivoting where it hangs
+   (photo x 60, 305 and 470), swinging slightly out of step. */
+.hero-canopy {
+  position: absolute;
+  top: 0;
+  height: auto;
+  animation: canopy-sway var(--dur) ease-in-out var(--delay) infinite;
+}
+.hero-canopy.c1 { transform-origin: 24% 0%; --amp: 2.2deg; --dur: 5.6s; --delay: -1.2s; }
+.hero-canopy.c2 { transform-origin: 38% 0%; --amp: 3.6deg; --dur: 4.4s; --delay: -2.6s; }
+.hero-canopy.c3 { transform-origin: 44% 0%; --amp: 4.2deg; --dur: 4.9s; --delay: -.4s; }
+
 /* Branch cut-out at x 0, y 535, 108x165 px of the photo. It pivots where it meets the field at the
    left edge (y 692); the photo keeps the branch base below that, and the cut-out fades into it. */
 .hero-branch {
@@ -525,7 +537,7 @@ section { scroll-margin-top: 86px; }
   
   .w > span, .fade { animation: none !important; opacity: 1 !important; transform: none !important; }
   .hero-nature { display: none !important; }
-  .hero-branch, .hero-branch img { animation: none !important; }
+  .hero-branch, .hero-branch img, .hero-canopy { animation: none !important; }
   .rot-slot, .rot-word { transition: none !important; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .img-reveal img { transform: none; transition: none; }
@@ -1287,6 +1299,13 @@ section { scroll-margin-top: 86px; }
 }
 }
 
+/* Hanging leaves: swing one way, ease back past rest, settle. */
+@keyframes canopy-sway {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(var(--amp)); }
+  55% { transform: rotate(calc(var(--amp) * -.45)); }
+  78% { transform: rotate(calc(var(--amp) * .35)); }
+}
 /* A gusting wind: two pushes of different strength, a small rebound, then rest. */
 @keyframes branch-sway {
   0%, 100% { transform: rotate(0deg); }
