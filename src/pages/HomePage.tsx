@@ -236,14 +236,6 @@ export function HomePage() {
           <p className="hero-desc fade" style={d(0.58)}>
             {h.hero.desc}
           </p>
-          <div className="hero-actions fade" style={d(0.66)}>
-            <Link className="btn btn-dark" to="/be-a-part-of-change#partner">
-              {h.hero.partnerCta}
-            </Link>
-            <Link className="btn btn-line" to="/be-a-part-of-change">
-              {h.hero.changeCta}
-            </Link>
-          </div>
         </div>
       </section>
 

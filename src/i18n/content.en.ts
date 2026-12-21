@@ -77,8 +77,6 @@ export const en = {
       phrases: ['communities.', 'young people.', 'women.', 'every village.'],
       aria: 'Rural futures are built together, with communities, with young people, with women, with every village.',
       desc: 'Building inclusive & sustainable rural ecosystems. We listen to communities, connect people with opportunities, and work together towards sustainable rural development.',
-      partnerCta: 'Partner with us',
-      changeCta: 'Be a Part of Change',
     },
     about: {
       title: 'A community-centred approach to rural development.',
