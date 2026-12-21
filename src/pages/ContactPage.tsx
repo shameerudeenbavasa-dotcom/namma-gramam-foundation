@@ -17,20 +17,20 @@ export function ContactPage() {
       <PageHeader eyebrow={ct.header.eyebrow} title={ct.header.title} lead={ct.header.lead}>
         <div className="space-y-2 max-w-2xl">
           {ct.intro.map((p) => (
-            <p key={p} className="text-base text-[#465853] leading-relaxed">
+            <p key={p} className="text-base text-[#4B5070] leading-relaxed">
               {p}
             </p>
           ))}
         </div>
       </PageHeader>
 
-      <section className="py-14 sm:py-18 lg:py-22 bg-[#F4F1E9]">
+      <section className="py-14 sm:py-18 lg:py-22 bg-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           <Reveal className="lg:col-span-4 space-y-5 lg:sticky lg:top-28">
-            <div className="rounded-lg bg-[#243A35] text-[#F4F1E9] p-6 sm:p-7 space-y-6">
+            <div className="rounded-lg bg-[#1E2548] text-[#F5F6FB] p-6 sm:p-7 space-y-6">
               <div>
                 <h2 className="text-xl font-bold">{ct.infoTitle}</h2>
-                <p className="mt-1 text-sm text-[#D6DDD9]">{c.brand.name}</p>
+                <p className="mt-1 text-sm text-[#D3D9EC]">{c.brand.name}</p>
               </div>
               <div className="flex items-start gap-3">
                 <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#586BB0] shrink-0">
@@ -52,7 +52,7 @@ export function ContactPage() {
                 </span>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8C4EE]">{c.common.registeredOffice}</p>
-                  <address className="mt-0.5 not-italic text-sm sm:text-[15px] leading-relaxed text-[#E6E9E1]">
+                  <address className="mt-0.5 not-italic text-sm sm:text-[15px] leading-relaxed text-[#EEF0F7]">
                     {ORGANISATION_DATA.contact.registeredOffice.map((line) => (
                       <span key={line} className="block">
                         {line}

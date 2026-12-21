@@ -24,7 +24,7 @@ export function HomePage() {
       <HeroSection />
 
       {/* Who we are + vision & mission */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#FAF8F3] border-b border-[#DDD7CB]">
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-b border-[#DFE2EE]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             <Reveal className="lg:col-span-5 space-y-5">
@@ -35,25 +35,25 @@ export function HomePage() {
             </Reveal>
 
             <Reveal delay={0.08} className="lg:col-span-7 space-y-6">
-              <p className="text-lg sm:text-xl text-[#243A35] leading-relaxed font-medium">
+              <p className="text-lg sm:text-xl text-[#1E2548] leading-relaxed font-medium">
                 {c.about.whoWeAre.paragraphs[0]}
               </p>
-              <p className="text-base sm:text-[17px] text-[#465853] leading-relaxed">{c.about.whoWeAre.paragraphs[1]}</p>
+              <p className="text-base sm:text-[17px] text-[#4B5070] leading-relaxed">{c.about.whoWeAre.paragraphs[1]}</p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-lg bg-white border border-[#DDD7CB] border-t-4 border-t-[#586BB0] p-5">
+                <div className="rounded-lg bg-white border border-[#DFE2EE] border-t-4 border-t-[#586BB0] p-5">
                   <div className="flex items-center gap-2 text-[#586BB0]">
                     <Eye className="w-5 h-5" aria-hidden="true" />
-                    <h3 className="text-base font-bold text-[#243A35]">{c.about.vision.title}</h3>
+                    <h3 className="text-base font-bold text-[#1E2548]">{c.about.vision.title}</h3>
                   </div>
-                  <p className="mt-2 text-sm text-[#465853] leading-relaxed">{c.about.vision.text}</p>
+                  <p className="mt-2 text-sm text-[#4B5070] leading-relaxed">{c.about.vision.text}</p>
                 </div>
-                <div className="rounded-lg bg-white border border-[#DDD7CB] border-t-4 border-t-[#CE272C] p-5">
+                <div className="rounded-lg bg-white border border-[#DFE2EE] border-t-4 border-t-[#CE272C] p-5">
                   <div className="flex items-center gap-2 text-[#CE272C]">
                     <Target className="w-5 h-5" aria-hidden="true" />
-                    <h3 className="text-base font-bold text-[#243A35]">{c.about.mission.title}</h3>
+                    <h3 className="text-base font-bold text-[#1E2548]">{c.about.mission.title}</h3>
                   </div>
-                  <p className="mt-2 text-sm text-[#465853] leading-relaxed">{c.about.mission.text}</p>
+                  <p className="mt-2 text-sm text-[#4B5070] leading-relaxed">{c.about.mission.text}</p>
                 </div>
               </div>
 
@@ -91,7 +91,7 @@ export function HomePage() {
       </section>
 
       {/* Three strategic pillars */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#F4F1E9]">
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 sm:mb-12">
             <SectionHeading eyebrow={h.pillars.eyebrow} title={h.pillars.title} subtitle={c.initiatives.header.lead} />
@@ -108,7 +108,7 @@ export function HomePage() {
       </section>
 
       {/* Six-step approach */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#FAF8F3] border-y border-[#DDD7CB]">
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-y border-[#DFE2EE]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 sm:mb-12">
             <SectionHeading eyebrow={h.approach.eyebrow} title={h.approach.title} subtitle={c.approach.header.lead} />
@@ -125,7 +125,7 @@ export function HomePage() {
       </section>
 
       {/* Flagship initiatives */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#F4F1E9]">
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="mb-10 sm:mb-12">
             <SectionHeading eyebrow={c.initiatives.flagship.eyebrow} title={c.initiatives.flagship.title} accentColor="red" />
@@ -135,9 +135,9 @@ export function HomePage() {
       </section>
 
       {/* Be a part of change */}
-      <section className="py-16 sm:py-20 bg-[#243A35] text-[#F4F1E9]">
+      <section className="py-16 sm:py-20 bg-[#1E2548] text-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="rounded-lg bg-[#1B2D29] border border-white/10 p-7 sm:p-10 lg:p-14">
+          <Reveal className="rounded-lg bg-[#151A36] border border-white/10 p-7 sm:p-10 lg:p-14">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               <div className="lg:col-span-7 space-y-5">
                 <div className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#B8C4EE]">
@@ -145,7 +145,7 @@ export function HomePage() {
                   <span>{h.change.eyebrow}</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl lg:text-[2.35rem] font-bold leading-tight">{h.change.title}</h2>
-                <p className="text-base sm:text-lg text-[#D6DDD9] leading-relaxed">{c.change.header.lead}</p>
+                <p className="text-base sm:text-lg text-[#D3D9EC] leading-relaxed">{c.change.header.lead}</p>
                 <ul className="flex flex-wrap gap-2 pt-1">
                   {c.change.ways.map((way, i) => {
                     const Icon = WAY_ICONS[i] ?? Users;
@@ -153,7 +153,7 @@ export function HomePage() {
                       <li key={way.id}>
                         <Link
                           to={`/be-a-part-of-change#${way.id}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/8 border border-white/15 text-xs sm:text-[13px] font-medium text-[#E6E9E1] hover:bg-[#586BB0] hover:border-[#586BB0] hover:text-white transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/8 border border-white/15 text-xs sm:text-[13px] font-medium text-[#EEF0F7] hover:bg-[#586BB0] hover:border-[#586BB0] hover:text-white transition-colors"
                         >
                           <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                           {way.label}
@@ -172,7 +172,7 @@ export function HomePage() {
                   to="/contact"
                   variant="secondary"
                   size="lg"
-                  className="w-full sm:w-auto lg:min-w-[260px] border-white/30 text-[#F4F1E9] hover:border-white hover:bg-white/10"
+                  className="w-full sm:w-auto lg:min-w-[260px] border-white/30 text-[#F5F6FB] hover:border-white hover:bg-white/10"
                 >
                   <span>{c.nav.contact}</span>
                 </LinkButton>

@@ -45,7 +45,7 @@ export function Navbar() {
             [
               'relative px-3 py-2 font-medium rounded-md transition-colors whitespace-nowrap',
               isTamil ? 'text-[13.5px]' : 'text-[14.5px]',
-              isActive ? 'text-[#586BB0] font-semibold' : 'text-[#243A35] hover:text-[#586BB0] hover:bg-[#FAF8F3]',
+              isActive ? 'text-[#586BB0] font-semibold' : 'text-[#1E2548] hover:text-[#586BB0] hover:bg-[#FFFFFF]',
             ].join(' ')
           }
         >
@@ -69,7 +69,7 @@ export function Navbar() {
   return (
     <header
       className={[
-        'sticky top-0 z-40 w-full bg-white transition-shadow duration-200 border-b border-[#DDD7CB]',
+        'sticky top-0 z-40 w-full bg-white transition-shadow duration-200 border-b border-[#DFE2EE]',
         scrolled ? 'shadow-sm' : '',
       ].join(' ')}
     >
@@ -118,7 +118,7 @@ export function Navbar() {
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileOpen ? c.common.menuClose : c.common.menuOpen}
-              className="inline-flex items-center justify-center w-10 h-10 min-[360px]:w-11 min-[360px]:h-11 rounded-md border border-[#DDD7CB] bg-[#FAF8F3] text-[#243A35] hover:bg-[#EAECE6] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center w-10 h-10 min-[360px]:w-11 min-[360px]:h-11 rounded-md border border-[#DFE2EE] bg-[#FFFFFF] text-[#1E2548] hover:bg-[#E9ECF5] transition-colors cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -127,7 +127,7 @@ export function Navbar() {
       </div>
 
       {isTamil && (
-        <nav aria-label={c.common.primaryNavLabel} className="hidden xl:block border-t border-[#EEEAE0]">
+        <nav aria-label={c.common.primaryNavLabel} className="hidden xl:block border-t border-[#EEF0F7]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1 h-12">{desktopLinks}</div>
         </nav>
       )}
@@ -135,7 +135,7 @@ export function Navbar() {
       {/* Draft notice shown only while the Tamil translation awaits NGF approval */}
       {c.common.draftNoticeBadge && (
         <div className="bg-[#EEF0F7] border-t border-[#D3D9EC] px-4 py-1.5 text-center">
-          <p className="max-w-7xl mx-auto text-[11.5px] sm:text-xs font-medium text-[#243A35]">
+          <p className="max-w-7xl mx-auto text-[11.5px] sm:text-xs font-medium text-[#1E2548]">
             <span className="font-bold text-[#586BB0] mr-1.5">[{c.common.draftNoticeBadge}]</span>
             <span>{c.common.draftNoticeText}</span>
           </p>
@@ -151,7 +151,7 @@ export function Navbar() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className={`${desktopHide} overflow-hidden border-t border-[#DDD7CB] bg-[#FAF8F3]`}
+            className={`${desktopHide} overflow-hidden border-t border-[#DFE2EE] bg-[#FFFFFF]`}
           >
             <nav aria-label={c.common.mobileNavLabel} className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-1.5">
               {NAV_ROUTES.map((item) => (
@@ -163,7 +163,7 @@ export function Navbar() {
                       'flex items-center justify-between min-h-[48px] px-4 py-3 rounded-md text-base font-medium transition-colors',
                       isActive
                         ? 'bg-[#EEF0F7] text-[#586BB0] font-semibold border-l-4 border-[#CE272C]'
-                        : 'text-[#243A35] hover:bg-[#EAECE6]',
+                        : 'text-[#1E2548] hover:bg-[#E9ECF5]',
                     ].join(' ')
                   }
                 >
@@ -171,7 +171,7 @@ export function Navbar() {
                 </NavLink>
               ))}
 
-              <div className="pt-3 mt-2 border-t border-[#DDD7CB]">
+              <div className="pt-3 mt-2 border-t border-[#DFE2EE]">
                 <Link
                   to={PARTNER_ROUTE}
                   className="flex items-center justify-center gap-2 w-full min-h-[48px] px-5 py-3 rounded-md bg-[#586BB0] text-white text-base font-semibold hover:bg-[#435494] transition-colors"

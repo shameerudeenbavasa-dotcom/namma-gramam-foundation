@@ -26,8 +26,8 @@ export function SectionHeading({
 
   const eyebrowText = isDark ? 'text-[#B8C4EE]' : accentColor === 'red' ? 'text-[#CE272C]' : 'text-[#586BB0]';
   const markerBg = accentColor === 'red' ? 'bg-[#CE272C]' : isDark ? 'bg-[#B8C4EE]' : 'bg-[#586BB0]';
-  const titleText = isDark ? 'text-[#F4F1E9]' : 'text-[#243A35]';
-  const subtitleText = isDark ? 'text-[#D6DDD9]' : 'text-[#465853]';
+  const titleText = isDark ? 'text-[#F5F6FB]' : 'text-[#1E2548]';
+  const subtitleText = isDark ? 'text-[#D3D9EC]' : 'text-[#4B5070]';
 
   return (
     <div

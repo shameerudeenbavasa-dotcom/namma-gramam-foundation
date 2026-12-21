@@ -21,7 +21,7 @@ export function InitiativesPage() {
   return (
     <>
       <PageHeader eyebrow={i.header.eyebrow} title={i.header.title} lead={i.header.lead}>
-        <p className="text-base text-[#465853] leading-relaxed max-w-2xl">{i.intro}</p>
+        <p className="text-base text-[#4B5070] leading-relaxed max-w-2xl">{i.intro}</p>
         <nav aria-label={i.jumpLabel} className="mt-6 flex flex-wrap gap-2.5">
           {c.pillars.map((p) => {
             const Icon = JUMP_ICONS[p.id] ?? GraduationCap;
@@ -29,7 +29,7 @@ export function InitiativesPage() {
               <a
                 key={p.id}
                 href={`#${p.id}`}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-[#DDD7CB] text-sm font-semibold text-[#243A35] hover:border-[#586BB0] hover:text-[#586BB0] transition-colors"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-[#DFE2EE] text-sm font-semibold text-[#1E2548] hover:border-[#586BB0] hover:text-[#586BB0] transition-colors"
               >
                 <Icon className="w-4 h-4" aria-hidden="true" />
                 <span className="tabular-nums text-[#CE272C]">{p.number}</span>
@@ -46,13 +46,13 @@ export function InitiativesPage() {
         </nav>
       </PageHeader>
 
-      <section id="pillars" className="scroll-mt-24 py-14 sm:py-18 lg:py-22 bg-[#F4F1E9]">
+      <section id="pillars" className="scroll-mt-24 py-14 sm:py-18 lg:py-22 bg-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <PillarFeatures />
         </div>
       </section>
 
-      <section id="flagship" className="scroll-mt-24 py-16 sm:py-20 lg:py-24 bg-[#FAF8F3] border-t border-[#DDD7CB]">
+      <section id="flagship" className="scroll-mt-24 py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-t border-[#DFE2EE]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="mb-10 sm:mb-12">
             <SectionHeading eyebrow={i.flagship.eyebrow} title={i.flagship.title} accentColor="red" />

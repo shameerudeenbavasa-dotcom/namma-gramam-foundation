@@ -19,7 +19,7 @@ export function FlagshipInitiatives() {
       <Reveal className="flex">
         <article
           id="namma-oor-kathai"
-          className="scroll-mt-28 relative flex flex-col w-full overflow-hidden rounded-lg bg-[#243A35] text-[#F4F1E9] p-6 sm:p-8 lg:p-10"
+          className="scroll-mt-28 relative flex flex-col w-full overflow-hidden rounded-lg bg-[#1E2548] text-[#F5F6FB] p-6 sm:p-8 lg:p-10"
         >
           <span
             className="pointer-events-none select-none absolute -right-3 -top-6 text-[8rem] font-extrabold leading-none text-white/[0.05] font-mono"
@@ -46,7 +46,7 @@ export function FlagshipInitiatives() {
               <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#B8C4EE]">{nok.name}</p>
               <h3 className="mt-2 text-2xl sm:text-3xl lg:text-[2.2rem] font-bold leading-tight">{nok.heading}</h3>
 
-              <div className="mt-4 space-y-3 text-[15px] sm:text-base text-[#D6DDD9] leading-relaxed">
+              <div className="mt-4 space-y-3 text-[15px] sm:text-base text-[#D3D9EC] leading-relaxed">
                 {nok.paragraphs.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
@@ -58,7 +58,7 @@ export function FlagshipInitiatives() {
                 {nok.themes.map((theme) => (
                   <li
                     key={theme}
-                    className="px-3 py-1.5 rounded-full bg-white/8 border border-white/15 text-xs font-medium text-[#E6E9E1]"
+                    className="px-3 py-1.5 rounded-full bg-white/8 border border-white/15 text-xs font-medium text-[#EEF0F7]"
                   >
                     {theme}
                   </li>
@@ -99,9 +99,9 @@ export function FlagshipInitiatives() {
           <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-7">
               <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#586BB0]">{nol.name}</p>
-              <h3 className="mt-2 text-2xl sm:text-3xl lg:text-[2.2rem] font-bold text-[#243A35] leading-tight">{nol.heading}</h3>
+              <h3 className="mt-2 text-2xl sm:text-3xl lg:text-[2.2rem] font-bold text-[#1E2548] leading-tight">{nol.heading}</h3>
 
-              <div className="mt-4 space-y-3 text-[15px] sm:text-base text-[#465853] leading-relaxed">
+              <div className="mt-4 space-y-3 text-[15px] sm:text-base text-[#4B5070] leading-relaxed">
                 {nol.paragraphs.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
@@ -109,7 +109,7 @@ export function FlagshipInitiatives() {
             </div>
             <figure className="lg:col-span-5">
               <NolVisionGraphic centre={nol.illustrationCentre} areas={nol.illustrationAreas} />
-              <figcaption className="mt-3 flex items-start gap-2 text-xs font-semibold text-[#243A35]">
+              <figcaption className="mt-3 flex items-start gap-2 text-xs font-semibold text-[#1E2548]">
                 <Info className="w-4 h-4 text-[#586BB0] shrink-0" aria-hidden="true" />
                 <span>{nol.illustrationLabel}</span>
               </figcaption>
@@ -172,7 +172,7 @@ function NolVisionGraphic({ centre, areas }: { centre: string; areas: readonly s
           >
             <circle cx={n.x} cy={n.y} r="43" fill="#FFFFFF" stroke={i % 2 === 0 ? '#586BB0' : '#CE272C'} strokeWidth="2" />
             <foreignObject x={n.x - 41} y={n.y - 24} width="82" height="48">
-              <div className="w-full h-full flex items-center justify-center text-center text-[8.5px] leading-[1.2] font-semibold text-[#243A35] [overflow-wrap:anywhere]">
+              <div className="w-full h-full flex items-center justify-center text-center text-[8.5px] leading-[1.2] font-semibold text-[#1E2548] [overflow-wrap:anywhere]">
                 {n.label}
               </div>
             </foreignObject>

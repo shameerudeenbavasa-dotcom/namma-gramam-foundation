@@ -7,7 +7,7 @@ import { ORGANISATION_DATA } from '../data/organisation';
 import { useLanguage } from '../i18n/LanguageContext';
 import { FOOTER_EXTRA_ROUTES, NAV_ROUTES } from '../i18n/routes';
 
-const linkClass = 'text-[#E6E9E1] hover:text-white hover:underline underline-offset-4 transition-colors';
+const linkClass = 'text-[#EEF0F7] hover:text-white hover:underline underline-offset-4 transition-colors';
 const headingClass = 'text-xs font-bold uppercase tracking-[0.14em] text-[#B8C4EE] mb-4';
 
 export function Footer() {
@@ -20,7 +20,7 @@ export function Footer() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.05 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-[#243A35] text-[#F4F1E9] border-t border-[#1B2D29]"
+      className="bg-[#1E2548] text-[#F5F6FB] border-t border-[#151A36]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
@@ -30,8 +30,8 @@ export function Footer() {
               <BrandLogo size="sm" framed />
             </Link>
             <div className="pt-1 space-y-1.5">
-              <p className="text-base font-bold text-[#F4F1E9]">{c.brand.name}</p>
-              <p className="text-sm text-[#D6DDD9]">{c.brand.tagline}</p>
+              <p className="text-base font-bold text-[#F5F6FB]">{c.brand.name}</p>
+              <p className="text-sm text-[#D3D9EC]">{c.brand.tagline}</p>
               <p className="text-sm font-semibold text-[#B8C4EE]">
                 <TamilText>{ORGANISATION_DATA.identityPhraseTamil}</TamilText>
               </p>
@@ -74,13 +74,13 @@ export function Footer() {
               <Mail className="w-4 h-4 mt-1 shrink-0 text-[#B8C4EE]" aria-hidden="true" />
               <a
                 href={`mailto:${ORGANISATION_DATA.contact.email}`}
-                className="text-[13.5px] sm:text-sm break-words text-[#E6E9E1] hover:text-white hover:underline underline-offset-4"
+                className="text-[13.5px] sm:text-sm break-words text-[#EEF0F7] hover:text-white hover:underline underline-offset-4"
               >
                 {ORGANISATION_DATA.contact.email}
               </a>
             </div>
 
-            <div className="flex items-start gap-2.5 text-[#D6DDD9]">
+            <div className="flex items-start gap-2.5 text-[#D3D9EC]">
               <MapPin className="w-4 h-4 mt-1 shrink-0 text-[#B8C4EE]" aria-hidden="true" />
               <address className="not-italic leading-relaxed">
                 <span className="block text-xs font-semibold uppercase tracking-wider text-[#B8C4EE] mb-0.5">
@@ -108,7 +108,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-white/15 text-xs text-[#BFCAC5]">
+        <div className="mt-12 pt-6 border-t border-white/15 text-xs text-[#B8C4EE]">
           <p>
             Copyright © {year} {c.brand.name}. {c.footer.rights}
           </p>

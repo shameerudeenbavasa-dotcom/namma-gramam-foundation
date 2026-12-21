@@ -14,23 +14,23 @@ export function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
   return (
     <>
       <PageHeader eyebrow={page.header.eyebrow} title={page.header.title} lead={page.header.lead} />
-      <section className="py-14 sm:py-18 bg-[#F4F1E9]">
+      <section className="py-14 sm:py-18 bg-[#F5F6FB]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <PendingNote>{page.draftNote}</PendingNote>
           {page.sections.map((s, idx) => (
             <Reveal key={s.heading} delay={Math.min(idx * 0.03, 0.12)}>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#243A35] flex items-baseline gap-3">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1E2548] flex items-baseline gap-3">
                 <span className="text-sm font-extrabold tabular-nums text-[#CE272C]">{String(idx + 1).padStart(2, '0')}</span>
                 {s.heading}
               </h2>
-              <div className="mt-3 space-y-3 text-[15px] sm:text-base text-[#465853] leading-relaxed">
+              <div className="mt-3 space-y-3 text-[15px] sm:text-base text-[#4B5070] leading-relaxed">
                 {s.paragraphs.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
               </div>
             </Reveal>
           ))}
-          <p className="pt-6 border-t border-[#DDD7CB] text-sm sm:text-base text-[#243A35]">
+          <p className="pt-6 border-t border-[#DFE2EE] text-sm sm:text-base text-[#1E2548]">
             {page.contactLine}{' '}
             <a href={`mailto:${ORGANISATION_DATA.contact.email}`} className="font-semibold text-[#586BB0] underline underline-offset-4 break-all">
               {ORGANISATION_DATA.contact.email}

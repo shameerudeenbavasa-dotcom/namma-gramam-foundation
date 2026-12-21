@@ -11,7 +11,7 @@ export function HeroSection() {
   const HOME = c.home;
   const isTamil = language === 'ta';
   return (
-    <section className="relative bg-[#F4F1E9] border-b border-[#DDD7CB] overflow-hidden">
+    <section className="relative bg-[#F5F6FB] border-b border-[#DFE2EE] overflow-hidden">
       {/* Subtle paper-grid texture */}
       <div className="bg-editorial-grid absolute inset-0 opacity-40 pointer-events-none" aria-hidden="true" />
 
@@ -23,7 +23,7 @@ export function HeroSection() {
               initial={{ opacity: 0.85, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-md bg-[#FAF8F3] border border-[#DDD7CB] text-[11px] sm:text-xs font-bold uppercase tracking-[0.11em] text-[#243A35] max-w-full"
+              className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-md bg-[#FFFFFF] border border-[#DFE2EE] text-[11px] sm:text-xs font-bold uppercase tracking-[0.11em] text-[#1E2548] max-w-full"
             >
               <span className="w-2 h-2 rounded-full bg-[#CE272C] shrink-0" aria-hidden="true" />
               <span className="leading-snug">{HOME.hero.eyebrow}</span>
@@ -34,7 +34,7 @@ export function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.42, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
               className={[
-                'font-extrabold text-[#243A35] tracking-tight break-words',
+                'font-extrabold text-[#1E2548] tracking-tight break-words',
                 isTamil
                   ? 'text-[1.45rem] min-[400px]:text-[1.65rem] sm:text-[2.1rem] lg:text-[2.05rem] xl:text-[2.3rem] leading-[1.32]'
                   : 'text-[1.95rem] min-[400px]:text-[2.15rem] sm:text-5xl lg:text-[2.85rem] xl:text-[3.2rem] leading-[1.1]',
@@ -59,7 +59,7 @@ export function HeroSection() {
               initial={{ opacity: 0.9, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.42, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="text-[15.5px] sm:text-[17px] text-[#465853] leading-relaxed max-w-xl"
+              className="text-[15.5px] sm:text-[17px] text-[#4B5070] leading-relaxed max-w-xl"
             >
               {HOME.hero.supporting}
             </motion.p>
@@ -83,7 +83,7 @@ export function HeroSection() {
           {/* RIGHT COLUMN — CRED-Inspired Organic Brush-Stroke Visual Composition */}
           <div className="lg:col-span-7 xl:col-span-7">
             <div className="relative mx-auto max-w-[660px] py-3 sm:py-5 px-2 sm:px-6">
-              {/* Organic Deep Green & Warm Accent Brush-Stroke Shapes Behind Image */}
+              {/* Organic logo-blue & red brush-stroke shapes Behind Image */}
               <motion.svg
                 initial={{ opacity: 0.65, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -94,22 +94,22 @@ export function HeroSection() {
                 aria-hidden="true"
                 className="absolute inset-0 w-full h-full pointer-events-none select-none"
               >
-                {/* Broad organic deep-green brush sweep */}
+                {/* Broad logo-blue brush sweep */}
                 <path
                   d="M68 124C140 42 328 18 486 44C626 67 702 152 694 268C686 382 612 468 468 492C312 518 118 486 58 386C8 302 8 192 68 124Z"
-                  fill="#243A35"
+                  fill="#586BB0"
                   fillOpacity="0.14"
                 />
-                {/* Richer deep-green dynamic brush stroke upper-left to lower-right */}
+                {/* Deeper navy brush stroke upper-left to lower-right */}
                 <path
                   d="M36 226C106 112 246 48 418 72C564 92 678 186 670 302C662 406 544 468 388 474C224 480 68 424 32 324C16 280 20 252 36 226Z"
-                  fill="#243A35"
+                  fill="#1E2548"
                   fillOpacity="0.22"
                 />
-                {/* Warm ochre/amber rural sunlight accent stroke */}
+                {/* Logo-red accent stroke */}
                 <path
                   d="M462 34C578 46 664 106 688 198"
-                  stroke="#C88D2B"
+                  stroke="#CE272C"
                   strokeOpacity="0.45"
                   strokeWidth="14"
                   strokeLinecap="round"
@@ -134,10 +134,10 @@ export function HeroSection() {
                 className="relative z-10"
               >
                 <div
-                  className="overflow-hidden shadow-md bg-[#F4F1E9]"
+                  className="overflow-hidden shadow-md bg-[#F5F6FB]"
                   style={{
                     borderRadius: '44% 56% 38% 62% / 14% 18% 14% 16%',
-                    boxShadow: '0 22px 45px -20px rgba(36, 58, 53, 0.25)',
+                    boxShadow: '0 22px 45px -20px rgba(30, 37, 72, 0.25)',
                   }}
                 >
                   <img

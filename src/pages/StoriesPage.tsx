@@ -8,7 +8,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { contactLink } from '../i18n/routes';
 
 const ICONS = [BookOpenText, MessagesSquare, PenLine, Megaphone];
-const ACCENTS = ['#CE272C', '#586BB0', '#243A35', '#586BB0'];
+const ACCENTS = ['#CE272C', '#586BB0', '#1E2548', '#586BB0'];
 
 export function StoriesPage() {
   const { c } = useLanguage();
@@ -20,7 +20,7 @@ export function StoriesPage() {
       <PageHeader eyebrow={st.header.eyebrow} title={st.header.title} lead={st.header.lead}>
         <div className="space-y-3 max-w-2xl">
           {st.intro.map((p) => (
-            <p key={p} className="text-base text-[#465853] leading-relaxed">
+            <p key={p} className="text-base text-[#4B5070] leading-relaxed">
               {p}
             </p>
           ))}
@@ -30,7 +30,7 @@ export function StoriesPage() {
             <a
               key={s.id}
               href={`#${s.id}`}
-              className="px-3.5 py-2 rounded-full bg-white border border-[#DDD7CB] text-sm font-semibold text-[#243A35] hover:border-[#586BB0] hover:text-[#586BB0] transition-colors"
+              className="px-3.5 py-2 rounded-full bg-white border border-[#DFE2EE] text-sm font-semibold text-[#1E2548] hover:border-[#586BB0] hover:text-[#586BB0] transition-colors"
             >
               {s.title}
             </a>
@@ -38,7 +38,7 @@ export function StoriesPage() {
         </nav>
       </PageHeader>
 
-      <section className="py-14 sm:py-18 lg:py-22 bg-[#F4F1E9]">
+      <section className="py-14 sm:py-18 lg:py-22 bg-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
           {st.sections.map((s, idx) => {
             const Icon = ICONS[idx] ?? BookOpenText;
@@ -48,7 +48,7 @@ export function StoriesPage() {
               <Reveal key={s.id} delay={(idx % 2) * 0.06} className={`flex ${featured ? 'md:col-span-2' : ''}`}>
                 <article
                   id={s.id}
-                  className="scroll-mt-28 relative w-full overflow-hidden rounded-lg bg-white border border-[#DDD7CB] p-6 sm:p-8 lg:p-10"
+                  className="scroll-mt-28 relative w-full overflow-hidden rounded-lg bg-white border border-[#DFE2EE] p-6 sm:p-8 lg:p-10"
                   style={{ borderTop: `4px solid ${accent}` }}
                 >
                   <div className={featured ? 'grid grid-cols-1 lg:grid-cols-12 gap-8 items-start' : ''}>
@@ -59,11 +59,11 @@ export function StoriesPage() {
                       >
                         <Icon className="w-5 h-5" aria-hidden="true" />
                       </span>
-                      <h2 className={`mt-5 font-bold text-[#243A35] ${featured ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'}`}>{s.title}</h2>
-                      <p className="mt-2.5 text-[15px] sm:text-base text-[#465853] leading-relaxed">{s.description}</p>
+                      <h2 className={`mt-5 font-bold text-[#1E2548] ${featured ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'}`}>{s.title}</h2>
+                      <p className="mt-2.5 text-[15px] sm:text-base text-[#4B5070] leading-relaxed">{s.description}</p>
                       <ul className="mt-5 flex flex-wrap gap-2">
                         {s.topics.map((t) => (
-                          <li key={t} className="px-3 py-1.5 rounded-full bg-[#FAF8F3] border border-[#DDD7CB] text-xs sm:text-[13px] font-medium text-[#243A35]">
+                          <li key={t} className="px-3 py-1.5 rounded-full bg-[#FFFFFF] border border-[#DFE2EE] text-xs sm:text-[13px] font-medium text-[#1E2548]">
                             {t}
                           </li>
                         ))}

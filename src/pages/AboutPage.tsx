@@ -19,7 +19,7 @@ export function AboutPage() {
   const pillars3 = [
     { icon: Eye, title: a.vision.title, body: [a.vision.text], accent: '#586BB0' },
     { icon: Target, title: a.mission.title, body: [a.mission.text], accent: '#CE272C' },
-    { icon: Compass, title: a.belief.title, body: a.belief.paragraphs, accent: '#243A35' },
+    { icon: Compass, title: a.belief.title, body: a.belief.paragraphs, accent: '#1E2548' },
   ];
 
   return (
@@ -32,13 +32,13 @@ export function AboutPage() {
       </PageHeader>
 
       {/* 1.1 Who we are */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#F4F1E9]">
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           <Reveal className="lg:col-span-6 space-y-5">
             <SectionHeading eyebrow={a.whoWeAre.eyebrow} title={a.whoWeAre.title} accentColor="red" />
-            <p className="text-lg sm:text-xl text-[#243A35] font-medium leading-relaxed">{a.whoWeAre.paragraphs[0]}</p>
+            <p className="text-lg sm:text-xl text-[#1E2548] font-medium leading-relaxed">{a.whoWeAre.paragraphs[0]}</p>
             {a.whoWeAre.paragraphs.slice(1).map((p) => (
-              <p key={p} className="text-base sm:text-[17px] text-[#465853] leading-relaxed">
+              <p key={p} className="text-base sm:text-[17px] text-[#4B5070] leading-relaxed">
                 {p}
               </p>
             ))}
@@ -47,7 +47,7 @@ export function AboutPage() {
             <figure className="relative">
               <div className="absolute -top-4 -left-4 w-32 h-32 border-t-4 border-l-4 border-[#586BB0] rounded-tl-lg pointer-events-none hidden sm:block" aria-hidden="true" />
               <div className="absolute -bottom-4 -right-4 w-32 h-32 border-b-4 border-r-4 border-[#CE272C] rounded-br-lg pointer-events-none hidden sm:block" aria-hidden="true" />
-              <div className="overflow-hidden rounded-lg border border-[#DDD7CB] bg-white shadow-md">
+              <div className="overflow-hidden rounded-lg border border-[#DFE2EE] bg-white shadow-md">
                 <img
                   src={OFFICIAL_ASSETS.hero.src}
                   alt={a.whoWeAre.imageAlt}
@@ -58,7 +58,7 @@ export function AboutPage() {
                 />
               </div>
               <div className="absolute -bottom-6 left-6 shadow-lg rounded-md">
-                <BrandLogo size="sm" framed className="border-[#DDD7CB]" />
+                <BrandLogo size="sm" framed className="border-[#DFE2EE]" />
               </div>
             </figure>
           </Reveal>
@@ -66,12 +66,12 @@ export function AboutPage() {
       </section>
 
       {/* 1.2 – 1.4 Vision, mission, guiding belief */}
-      <section className="py-16 sm:py-20 bg-[#FAF8F3] border-y border-[#DDD7CB]">
+      <section className="py-16 sm:py-20 bg-[#FFFFFF] border-y border-[#DFE2EE]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
           {pillars3.map((item, idx) => (
             <Reveal key={item.title} delay={idx * 0.06} className="flex">
               <article
-                className="relative w-full rounded-lg bg-white border border-[#DDD7CB] p-7 sm:p-8 hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
+                className="relative w-full rounded-lg bg-white border border-[#DFE2EE] p-7 sm:p-8 hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
                 style={{ borderTop: `4px solid ${item.accent}` }}
               >
                 <span
@@ -80,8 +80,8 @@ export function AboutPage() {
                 >
                   <item.icon className="w-6 h-6" aria-hidden="true" />
                 </span>
-                <h2 className="mt-5 text-xl sm:text-2xl font-bold text-[#243A35]">{item.title}</h2>
-                <div className="mt-3 space-y-3 text-[15px] sm:text-base text-[#465853] leading-relaxed">
+                <h2 className="mt-5 text-xl sm:text-2xl font-bold text-[#1E2548]">{item.title}</h2>
+                <div className="mt-3 space-y-3 text-[15px] sm:text-base text-[#4B5070] leading-relaxed">
                   {item.body.map((p) => (
                     <p key={p}>{p}</p>
                   ))}
@@ -93,12 +93,12 @@ export function AboutPage() {
       </section>
 
       {/* 1.5 Values + Thirukkural */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#243A35] text-[#F4F1E9]">
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#1E2548] text-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           <Reveal className="lg:col-span-6 space-y-5">
             <SectionHeading eyebrow={a.philosophy.eyebrow} title={a.philosophy.title} theme="dark" accentColor="red" />
             {a.philosophy.paragraphs.map((p) => (
-              <p key={p} className="text-base sm:text-[17px] text-[#D6DDD9] leading-relaxed">
+              <p key={p} className="text-base sm:text-[17px] text-[#D3D9EC] leading-relaxed">
                 {p}
               </p>
             ))}
@@ -114,25 +114,25 @@ export function AboutPage() {
 
           {/* Featured Thirukkural (verse to be confirmed by NGF) */}
           <Reveal delay={0.08} className="lg:col-span-6">
-            <figure className="relative rounded-lg bg-[#F4F1E9] text-[#243A35] p-7 sm:p-9 overflow-hidden">
+            <figure className="relative rounded-lg bg-[#F5F6FB] text-[#1E2548] p-7 sm:p-9 overflow-hidden">
               <ScrollText className="absolute -right-6 -top-6 w-40 h-40 text-[#586BB0]/[0.07]" aria-hidden="true" />
               <div className="relative flex items-center gap-2.5">
                 <span className="w-7 h-[2px] bg-[#CE272C]" aria-hidden="true" />
                 <TamilText className="text-sm font-bold uppercase tracking-[0.1em] text-[#586BB0]">திருக்குறள்</TamilText>
                 {language !== 'ta' && (
-                  <span className="text-xs font-semibold text-[#465853]">· {a.philosophy.thirukkural.label}</span>
+                  <span className="text-xs font-semibold text-[#4B5070]">· {a.philosophy.thirukkural.label}</span>
                 )}
               </div>
               <div className="relative mt-6 space-y-4" aria-hidden="true">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#465853]">{a.philosophy.thirukkural.verseLabel}</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#4B5070]">{a.philosophy.thirukkural.verseLabel}</p>
                 <div className="space-y-2.5">
-                  <div className="h-5 rounded bg-[#243A35]/10 w-11/12" />
-                  <div className="h-5 rounded bg-[#243A35]/10 w-8/12" />
+                  <div className="h-5 rounded bg-[#1E2548]/10 w-11/12" />
+                  <div className="h-5 rounded bg-[#1E2548]/10 w-8/12" />
                 </div>
-                <p className="pt-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#465853]">{a.philosophy.thirukkural.meaningLabel}</p>
+                <p className="pt-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#4B5070]">{a.philosophy.thirukkural.meaningLabel}</p>
                 <div className="space-y-2">
-                  <div className="h-3 rounded bg-[#243A35]/8 w-full" />
-                  <div className="h-3 rounded bg-[#243A35]/8 w-10/12" />
+                  <div className="h-3 rounded bg-[#1E2548]/8 w-full" />
+                  <div className="h-3 rounded bg-[#1E2548]/8 w-10/12" />
                 </div>
               </div>
               <PendingNote className="relative mt-6">{a.philosophy.thirukkural.pendingNote}</PendingNote>
@@ -142,7 +142,7 @@ export function AboutPage() {
       </section>
 
       {/* 1.6 Leadership */}
-      <section id="leadership" className="scroll-mt-24 py-16 sm:py-20 lg:py-24 bg-[#F4F1E9]">
+      <section id="leadership" className="scroll-mt-24 py-16 sm:py-20 lg:py-24 bg-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="mb-10 sm:mb-12">
             <SectionHeading eyebrow={a.leadership.eyebrow} title={a.leadership.title} subtitle={a.leadership.intro} />
@@ -150,21 +150,21 @@ export function AboutPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
             {a.leadership.people.map((person, idx) => (
               <Reveal key={person.name} delay={idx * 0.06} className="flex">
-                <article className="w-full overflow-hidden rounded-lg bg-white border border-[#DDD7CB] hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-                  <div className="relative aspect-[4/3] bg-gradient-to-br from-[#EEF0F7] via-[#FAF8F3] to-[#FBEAEA] flex items-center justify-center">
+                <article className="w-full overflow-hidden rounded-lg bg-white border border-[#DFE2EE] hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+                  <div className="relative aspect-[4/3] bg-gradient-to-br from-[#EEF0F7] via-[#FFFFFF] to-[#FBEAEA] flex items-center justify-center">
                     <div className="bg-editorial-grid absolute inset-0 opacity-60" aria-hidden="true" />
                     <span className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-white border-4 border-[#586BB0] text-3xl font-extrabold text-[#586BB0] shadow-sm">
                       {person.initials}
                     </span>
-                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded bg-white/90 text-[10.5px] font-semibold text-[#465853]">
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded bg-white/90 text-[10.5px] font-semibold text-[#4B5070]">
                       <UserRound className="w-3 h-3" aria-hidden="true" />
                       {c.common.pendingBadge}
                     </span>
                   </div>
                   <div className="p-6 border-t-4 border-[#CE272C]">
-                    <h3 className="text-lg sm:text-xl font-bold text-[#243A35] leading-snug">{person.name}</h3>
+                    <h3 className="text-lg sm:text-xl font-bold text-[#1E2548] leading-snug">{person.name}</h3>
                     <p className="mt-1 text-sm font-semibold text-[#586BB0]">{person.role}</p>
-                    <p className="mt-4 text-xs text-[#465853] leading-relaxed">{a.leadership.pendingNote}</p>
+                    <p className="mt-4 text-xs text-[#4B5070] leading-relaxed">{a.leadership.pendingNote}</p>
                   </div>
                 </article>
               </Reveal>
@@ -174,25 +174,25 @@ export function AboutPage() {
       </section>
 
       {/* 1.7 Leaders who inspire change */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#FAF8F3] border-y border-[#DDD7CB]">
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-y border-[#DFE2EE]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           <Reveal className="lg:col-span-7 space-y-5">
             <SectionHeading eyebrow={a.inspire.eyebrow} title={a.inspire.title} accentColor="red" />
             {a.inspire.paragraphs.map((p) => (
-              <p key={p} className="text-base sm:text-[17px] text-[#465853] leading-relaxed">
+              <p key={p} className="text-base sm:text-[17px] text-[#4B5070] leading-relaxed">
                 {p}
               </p>
             ))}
           </Reveal>
           <Reveal delay={0.08} className="lg:col-span-5 space-y-4">
             {a.inspire.categories.map((cat, i) => (
-              <div key={cat} className="flex items-center gap-4 rounded-lg bg-white border border-[#DDD7CB] p-5">
+              <div key={cat} className="flex items-center gap-4 rounded-lg bg-white border border-[#DFE2EE] p-5">
                 <span
                   className={`inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 ${i === 0 ? 'bg-[#586BB0]' : 'bg-[#CE272C]'} text-white`}
                 >
                   <Sparkles className="w-5 h-5" aria-hidden="true" />
                 </span>
-                <p className="text-base font-bold text-[#243A35]">{cat}</p>
+                <p className="text-base font-bold text-[#1E2548]">{cat}</p>
               </div>
             ))}
             <PendingNote>{a.inspire.pendingNote}</PendingNote>
@@ -201,14 +201,14 @@ export function AboutPage() {
       </section>
 
       {/* Link to Impact & Transparency */}
-      <section className="py-14 sm:py-16 bg-[#F4F1E9]">
+      <section className="py-14 sm:py-16 bg-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 rounded-lg bg-white border border-[#DDD7CB] border-l-4 border-l-[#586BB0] p-7 sm:p-9">
+          <Reveal className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 rounded-lg bg-white border border-[#DFE2EE] border-l-4 border-l-[#586BB0] p-7 sm:p-9">
             <div className="flex items-start gap-4">
               <ShieldCheck className="w-8 h-8 text-[#586BB0] shrink-0" aria-hidden="true" />
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#243A35]">{a.transparency.title}</h2>
-                <p className="mt-1.5 text-sm sm:text-base text-[#465853]">{a.transparency.text}</p>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1E2548]">{a.transparency.title}</h2>
+                <p className="mt-1.5 text-sm sm:text-base text-[#4B5070]">{a.transparency.text}</p>
               </div>
             </div>
             <LinkButton to="/impact-and-transparency" variant="primary" size="md" className="shrink-0 self-start md:self-auto">

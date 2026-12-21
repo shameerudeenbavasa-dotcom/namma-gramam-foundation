@@ -31,13 +31,13 @@ interface WayBlockProps {
 function WayBlock({ id, number, eyebrow, title, paragraphs, tone = 'white', aside, action }: WayBlockProps) {
   const Icon = WAY_ICONS[id] ?? Users;
   const dark = tone === 'dark';
-  const bg = dark ? 'bg-[#243A35] text-[#F4F1E9]' : tone === 'light' ? 'bg-[#FAF8F3]' : 'bg-white';
+  const bg = dark ? 'bg-[#1E2548] text-[#F5F6FB]' : tone === 'light' ? 'bg-[#FFFFFF]' : 'bg-white';
   return (
     <Reveal className="h-full">
       <article
         id={id}
         aria-labelledby={`${id}-title`}
-        className={`h-full scroll-mt-28 relative overflow-hidden rounded-lg border ${dark ? 'border-[#243A35]' : 'border-[#DDD7CB]'} ${bg} p-6 sm:p-9 lg:p-12`}
+        className={`h-full scroll-mt-28 relative overflow-hidden rounded-lg border ${dark ? 'border-[#1E2548]' : 'border-[#DFE2EE]'} ${bg} p-6 sm:p-9 lg:p-12`}
       >
         <span
           className={`pointer-events-none select-none absolute -right-2 -top-6 text-[8rem] sm:text-[10rem] font-extrabold leading-none tabular-nums ${dark ? 'text-white/[0.05]' : 'text-[#586BB0]/[0.07]'}`}
@@ -53,13 +53,13 @@ function WayBlock({ id, number, eyebrow, title, paragraphs, tone = 'white', asid
               </span>
               <span className={`text-xs font-bold uppercase tracking-[0.14em] ${dark ? 'text-[#B8C4EE]' : 'text-[#CE272C]'}`}>{eyebrow}</span>
             </div>
-            <h2 id={`${id}-title`} className={`text-2xl sm:text-3xl lg:text-[2.2rem] font-bold leading-tight ${dark ? 'text-white' : 'text-[#243A35]'}`}>
+            <h2 id={`${id}-title`} className={`text-2xl sm:text-3xl lg:text-[2.2rem] font-bold leading-tight ${dark ? 'text-white' : 'text-[#1E2548]'}`}>
               {title}
             </h2>
             {paragraphs.map((p, i) => (
               <p
                 key={p}
-                className={`text-base sm:text-[17px] leading-relaxed ${i === 0 ? (dark ? 'text-white font-medium' : 'text-[#243A35] font-medium') : dark ? 'text-[#D6DDD9]' : 'text-[#465853]'}`}
+                className={`text-base sm:text-[17px] leading-relaxed ${i === 0 ? (dark ? 'text-white font-medium' : 'text-[#1E2548] font-medium') : dark ? 'text-[#D3D9EC]' : 'text-[#4B5070]'}`}
               >
                 {p}
               </p>
@@ -81,8 +81,8 @@ function ChipList({ items, tone = 'light' }: { items: readonly string[]; tone?: 
           key={item}
           className={
             tone === 'dark'
-              ? 'px-3 py-1.5 rounded-full bg-white/8 border border-white/15 text-xs sm:text-[13px] font-medium text-[#E6E9E1]'
-              : 'px-3 py-1.5 rounded-full bg-[#EEF0F7] border border-[#586BB0]/20 text-xs sm:text-[13px] font-semibold text-[#243A35]'
+              ? 'px-3 py-1.5 rounded-full bg-white/8 border border-white/15 text-xs sm:text-[13px] font-medium text-[#EEF0F7]'
+              : 'px-3 py-1.5 rounded-full bg-[#EEF0F7] border border-[#586BB0]/20 text-xs sm:text-[13px] font-semibold text-[#1E2548]'
           }
         >
           {item}
@@ -101,7 +101,7 @@ export function ChangePage() {
   return (
     <>
       <PageHeader eyebrow={ch.header.eyebrow} title={ch.header.title} lead={ch.header.lead}>
-        <p className="text-base text-[#465853] leading-relaxed max-w-2xl">{ch.intro}</p>
+        <p className="text-base text-[#4B5070] leading-relaxed max-w-2xl">{ch.intro}</p>
         <p className="mt-6 text-xs font-bold uppercase tracking-[0.14em] text-[#586BB0]">{ch.waysLabel}</p>
         <nav aria-label={ch.waysLabel} className="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
           {ch.ways.map((way, i) => {
@@ -110,18 +110,18 @@ export function ChangePage() {
               <a
                 key={way.id}
                 href={`#${way.id}`}
-                className="group flex items-center gap-2.5 px-3.5 py-3 rounded-md bg-white border border-[#DDD7CB] hover:border-[#586BB0] hover:bg-[#586BB0] transition-colors"
+                className="group flex items-center gap-2.5 px-3.5 py-3 rounded-md bg-white border border-[#DFE2EE] hover:border-[#586BB0] hover:bg-[#586BB0] transition-colors"
               >
                 <span className="text-xs font-extrabold tabular-nums text-[#CE272C] group-hover:text-white">0{i + 1}</span>
                 <Icon className="w-4 h-4 text-[#586BB0] group-hover:text-white" aria-hidden="true" />
-                <span className="text-sm font-semibold text-[#243A35] group-hover:text-white">{way.label}</span>
+                <span className="text-sm font-semibold text-[#1E2548] group-hover:text-white">{way.label}</span>
               </a>
             );
           })}
         </nav>
       </PageHeader>
 
-      <section className="py-14 sm:py-18 lg:py-22 bg-[#F4F1E9]">
+      <section className="py-14 sm:py-18 lg:py-22 bg-[#F5F6FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
           {/* 4.1 Volunteer */}
           <WayBlock
@@ -131,12 +131,12 @@ export function ChangePage() {
             title={ch.volunteer.title}
             paragraphs={ch.volunteer.paragraphs}
             aside={
-              <div className="space-y-5 rounded-lg bg-[#FAF8F3] border border-[#DDD7CB] p-5 sm:p-6">
+              <div className="space-y-5 rounded-lg bg-[#FFFFFF] border border-[#DFE2EE] p-5 sm:p-6">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#586BB0] mb-3">{ch.volunteer.interestAreasLabel}</p>
                   <ul className="space-y-2">
                     {ch.volunteer.interestAreas.map((area) => (
-                      <li key={area} className="flex items-start gap-2 text-sm font-medium text-[#243A35]">
+                      <li key={area} className="flex items-start gap-2 text-sm font-medium text-[#1E2548]">
                         <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#586BB0] shrink-0" aria-hidden="true" />
                         <span>{area}</span>
                       </li>
@@ -178,9 +178,9 @@ export function ChangePage() {
             aside={
               <div className="grid grid-cols-1 gap-2.5">
                 {ch.expertise.modes.map((m, i) => (
-                  <div key={m} className="flex items-center gap-3 rounded-md bg-white border border-[#DDD7CB] px-4 py-3">
+                  <div key={m} className="flex items-center gap-3 rounded-md bg-white border border-[#DFE2EE] px-4 py-3">
                     <span className="text-xs font-extrabold tabular-nums text-[#CE272C]">0{i + 1}</span>
-                    <span className="text-sm font-semibold text-[#243A35]">{m}</span>
+                    <span className="text-sm font-semibold text-[#1E2548]">{m}</span>
                   </div>
                 ))}
               </div>
@@ -206,7 +206,7 @@ export function ChangePage() {
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8C4EE] mb-4">{ch.partner.listLabel}</p>
                 <ul className="grid grid-cols-1 gap-2.5">
                   {ch.partner.partners.map((p) => (
-                    <li key={p} className="flex items-center gap-3 text-sm font-medium text-[#F4F1E9]">
+                    <li key={p} className="flex items-center gap-3 text-sm font-medium text-[#F5F6FB]">
                       <Building2 className="w-4 h-4 text-[#CE272C] shrink-0" aria-hidden="true" />
                       <span>{p}</span>
                     </li>

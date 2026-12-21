@@ -6,13 +6,13 @@
   --color-ngf-blue-tint: #EEF0F7;
   --color-ngf-red: #CE272C;
   --color-ngf-red-tint: #FBEAEA;
-  --color-ngf-ivory: #F4F1E9;
-  --color-ngf-linen: #FAF8F3;
-  --color-ngf-green: #243A35;
-  --color-ngf-green-deep: #1B2D29;
-  --color-ngf-green-muted: #465853;
-  --color-ngf-sage: #E6E9E1;
-  --color-ngf-border: #DDD7CB;
+  --color-ngf-ivory: #F5F6FB;
+  --color-ngf-linen: #FFFFFF;
+  --color-ngf-navy: #1E2548;
+  --color-ngf-navy-deep: #151A36;
+  --color-ngf-navy-muted: #4B5070;
+  --color-ngf-blue-mist: #EEF0F7;
+  --color-ngf-border: #DFE2EE;
 
   --font-display: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
   --font-sans: "Inter", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
@@ -23,7 +23,7 @@
     scroll-behavior: smooth;
     font-family: var(--font-sans);
     background-color: var(--color-ngf-ivory);
-    color: var(--color-ngf-green);
+    color: var(--color-ngf-navy);
     overflow-x: clip;
   }
 
@@ -62,7 +62,7 @@
 
 /* Subtle archival dot/grid texture for editorial surfaces */
 .bg-editorial-grid {
-  background-image: radial-gradient(rgba(36, 58, 53, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(30, 37, 72, 0.08) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 

@@ -15,11 +15,11 @@ const VARIANT_CLASSES: Record<Variant, string> = {
   primary:
     'bg-[#586BB0] text-white hover:bg-[#435494] border border-transparent shadow-xs',
   secondary:
-    'bg-transparent text-[#243A35] border border-[#243A35]/35 hover:border-[#243A35] hover:bg-[#243A35]/5',
+    'bg-transparent text-[#1E2548] border border-[#1E2548]/35 hover:border-[#1E2548] hover:bg-[#1E2548]/5',
   dark:
-    'bg-[#243A35] text-[#F4F1E9] hover:bg-[#1B2D29] border border-transparent shadow-xs',
+    'bg-[#1E2548] text-[#F5F6FB] hover:bg-[#151A36] border border-transparent shadow-xs',
   light:
-    'bg-[#F4F1E9] text-[#243A35] hover:bg-white border border-transparent shadow-xs',
+    'bg-[#F5F6FB] text-[#1E2548] hover:bg-white border border-transparent shadow-xs',
   ghost:
     'bg-transparent text-[#586BB0] hover:text-[#435494] hover:bg-[#EEF0F7] border border-transparent',
 };
