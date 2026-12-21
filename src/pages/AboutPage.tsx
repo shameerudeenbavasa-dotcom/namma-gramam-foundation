@@ -1,215 +1,221 @@
-import { AlertCircle, Building2, CheckCircle2, Quote, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Compass, Eye, ScrollText, ShieldCheck, Sparkles, Target, UserRound } from 'lucide-react';
+import { OFFICIAL_ASSETS } from '../assets/assetPaths';
+import { BrandLogo } from '../components/BrandLogo';
+import { LinkButton } from '../components/Button';
 import { PageHeader } from '../components/PageHeader';
+import { PendingNote } from '../components/PendingNote';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
+import { TamilText } from '../components/TamilText';
+import { ORGANISATION_DATA } from '../data/organisation';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export function AboutPage() {
-  const { t } = useLanguage();
-  usePageTitle(t.meta.pageTitles.about);
+  const { language, c } = useLanguage();
+  usePageTitle(c.pageTitles.about);
+  const a = c.about;
+
+  const pillars3 = [
+    { icon: Eye, title: a.vision.title, body: [a.vision.text], accent: '#586BB0' },
+    { icon: Target, title: a.mission.title, body: [a.mission.text], accent: '#CE272C' },
+    { icon: Compass, title: a.belief.title, body: a.belief.paragraphs, accent: '#243A35' },
+  ];
 
   return (
     <>
-      <PageHeader
-        eyebrow={t.about.header.eyebrow}
-        title={t.about.header.title}
-        lead={t.about.header.lead}
-      />
+      <PageHeader eyebrow={a.header.eyebrow} title={a.header.title} lead={a.header.lead}>
+        <TamilText className="inline-flex items-center gap-3 text-lg sm:text-xl font-bold text-[#586BB0]">
+          <span className="w-7 h-[2px] bg-[#CE272C]" aria-hidden="true" />
+          {ORGANISATION_DATA.identityPhraseTamil}
+        </TamilText>
+      </PageHeader>
 
-      {/* Organisation Overview */}
-      <section className="py-14 sm:py-18 lg:py-22 bg-[#F4F1E9]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            <Reveal className="lg:col-span-8 space-y-5">
-              <SectionHeading eyebrow={t.about.overview.eyebrow} title={t.about.overview.title} />
-              <div className="space-y-4 pt-2 text-base sm:text-[17px] text-[#465853] leading-relaxed">
-                {t.about.overview.paragraphs.map((p, idx) => (
-                  <p key={idx} className={idx === 0 ? 'text-[#243A35] font-medium' : ''}>
-                    {p}
-                  </p>
-                ))}
+      {/* 1.1 Who we are */}
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#F4F1E9]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          <Reveal className="lg:col-span-6 space-y-5">
+            <SectionHeading eyebrow={a.whoWeAre.eyebrow} title={a.whoWeAre.title} accentColor="red" />
+            <p className="text-lg sm:text-xl text-[#243A35] font-medium leading-relaxed">{a.whoWeAre.paragraphs[0]}</p>
+            {a.whoWeAre.paragraphs.slice(1).map((p) => (
+              <p key={p} className="text-base sm:text-[17px] text-[#465853] leading-relaxed">
+                {p}
+              </p>
+            ))}
+          </Reveal>
+          <Reveal delay={0.08} className="lg:col-span-6">
+            <figure className="relative">
+              <div className="absolute -top-4 -left-4 w-32 h-32 border-t-4 border-l-4 border-[#586BB0] rounded-tl-lg pointer-events-none hidden sm:block" aria-hidden="true" />
+              <div className="absolute -bottom-4 -right-4 w-32 h-32 border-b-4 border-r-4 border-[#CE272C] rounded-br-lg pointer-events-none hidden sm:block" aria-hidden="true" />
+              <div className="overflow-hidden rounded-lg border border-[#DDD7CB] bg-white shadow-md">
+                <img
+                  src={OFFICIAL_ASSETS.hero.src}
+                  alt={a.whoWeAre.imageAlt}
+                  width={OFFICIAL_ASSETS.hero.width}
+                  height={OFFICIAL_ASSETS.hero.height}
+                  loading="lazy"
+                  className="w-full h-auto block"
+                />
               </div>
-            </Reveal>
+              <div className="absolute -bottom-6 left-6 shadow-lg rounded-md">
+                <BrandLogo size="sm" framed className="border-[#DDD7CB]" />
+              </div>
+            </figure>
+          </Reveal>
+        </div>
+      </section>
 
-            <Reveal delay={0.08} className="lg:col-span-4">
-              <aside className="rounded-lg bg-[#FAF8F3] border border-[#DDD7CB] p-6 space-y-5">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#586BB0]">
-                  <Building2 className="w-4 h-4" aria-hidden="true" />
-                  <span>{t.about.overview.factsTitle}</span>
+      {/* 1.2 – 1.4 Vision, mission, guiding belief */}
+      <section className="py-16 sm:py-20 bg-[#FAF8F3] border-y border-[#DDD7CB]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
+          {pillars3.map((item, idx) => (
+            <Reveal key={item.title} delay={idx * 0.06} className="flex">
+              <article
+                className="relative w-full rounded-lg bg-white border border-[#DDD7CB] p-7 sm:p-8 hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
+                style={{ borderTop: `4px solid ${item.accent}` }}
+              >
+                <span
+                  className="inline-flex items-center justify-center w-12 h-12 rounded-full"
+                  style={{ backgroundColor: `${item.accent}14`, color: item.accent }}
+                >
+                  <item.icon className="w-6 h-6" aria-hidden="true" />
+                </span>
+                <h2 className="mt-5 text-xl sm:text-2xl font-bold text-[#243A35]">{item.title}</h2>
+                <div className="mt-3 space-y-3 text-[15px] sm:text-base text-[#465853] leading-relaxed">
+                  {item.body.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
                 </div>
-
-                <dl className="space-y-4 divide-y divide-[#DDD7CB]">
-                  <div className="pt-1">
-                    <dt className="text-xs uppercase tracking-wider text-[#465853]">
-                      {t.about.overview.entityLabel}
-                    </dt>
-                    <dd className="mt-1 text-base font-bold text-[#243A35]">
-                      {t.about.overview.entityValue}
-                    </dd>
-                  </div>
-                  <div className="pt-3">
-                    <dt className="text-xs uppercase tracking-wider text-[#465853]">
-                      {t.about.overview.establishedLabel}
-                    </dt>
-                    <dd className="mt-1 text-base font-bold text-[#243A35]">
-                      {t.about.overview.establishedValue}
-                    </dd>
-                  </div>
-                  <div className="pt-3">
-                    <dt className="text-xs uppercase tracking-wider text-[#465853]">
-                      {t.about.overview.scopeLabel}
-                    </dt>
-                    <dd className="mt-1 text-base font-bold text-[#243A35]">
-                      {t.about.overview.scopeValue}
-                    </dd>
-                  </div>
-                </dl>
-              </aside>
+              </article>
             </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* 1.5 Values + Thirukkural */}
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#243A35] text-[#F4F1E9]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          <Reveal className="lg:col-span-6 space-y-5">
+            <SectionHeading eyebrow={a.philosophy.eyebrow} title={a.philosophy.title} theme="dark" accentColor="red" />
+            {a.philosophy.paragraphs.map((p) => (
+              <p key={p} className="text-base sm:text-[17px] text-[#D6DDD9] leading-relaxed">
+                {p}
+              </p>
+            ))}
+            <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              {a.philosophy.values.map((v, i) => (
+                <li key={v} className="rounded-md bg-white/6 border border-white/12 p-4">
+                  <span className="text-xs font-extrabold tabular-nums text-[#CE272C]">0{i + 1}</span>
+                  <p className="mt-1 text-sm font-bold text-white leading-snug">{v}</p>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+
+          {/* Featured Thirukkural (verse to be confirmed by NGF) */}
+          <Reveal delay={0.08} className="lg:col-span-6">
+            <figure className="relative rounded-lg bg-[#F4F1E9] text-[#243A35] p-7 sm:p-9 overflow-hidden">
+              <ScrollText className="absolute -right-6 -top-6 w-40 h-40 text-[#586BB0]/[0.07]" aria-hidden="true" />
+              <div className="relative flex items-center gap-2.5">
+                <span className="w-7 h-[2px] bg-[#CE272C]" aria-hidden="true" />
+                <TamilText className="text-sm font-bold uppercase tracking-[0.1em] text-[#586BB0]">திருக்குறள்</TamilText>
+                {language !== 'ta' && (
+                  <span className="text-xs font-semibold text-[#465853]">· {a.philosophy.thirukkural.label}</span>
+                )}
+              </div>
+              <div className="relative mt-6 space-y-4" aria-hidden="true">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#465853]">{a.philosophy.thirukkural.verseLabel}</p>
+                <div className="space-y-2.5">
+                  <div className="h-5 rounded bg-[#243A35]/10 w-11/12" />
+                  <div className="h-5 rounded bg-[#243A35]/10 w-8/12" />
+                </div>
+                <p className="pt-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#465853]">{a.philosophy.thirukkural.meaningLabel}</p>
+                <div className="space-y-2">
+                  <div className="h-3 rounded bg-[#243A35]/8 w-full" />
+                  <div className="h-3 rounded bg-[#243A35]/8 w-10/12" />
+                </div>
+              </div>
+              <PendingNote className="relative mt-6">{a.philosophy.thirukkural.pendingNote}</PendingNote>
+            </figure>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 1.6 Leadership */}
+      <section id="leadership" className="scroll-mt-24 py-16 sm:py-20 lg:py-24 bg-[#F4F1E9]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Reveal className="mb-10 sm:mb-12">
+            <SectionHeading eyebrow={a.leadership.eyebrow} title={a.leadership.title} subtitle={a.leadership.intro} />
+          </Reveal>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
+            {a.leadership.people.map((person, idx) => (
+              <Reveal key={person.name} delay={idx * 0.06} className="flex">
+                <article className="w-full overflow-hidden rounded-lg bg-white border border-[#DDD7CB] hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+                  <div className="relative aspect-[4/3] bg-gradient-to-br from-[#EEF0F7] via-[#FAF8F3] to-[#FBEAEA] flex items-center justify-center">
+                    <div className="bg-editorial-grid absolute inset-0 opacity-60" aria-hidden="true" />
+                    <span className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-white border-4 border-[#586BB0] text-3xl font-extrabold text-[#586BB0] shadow-sm">
+                      {person.initials}
+                    </span>
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded bg-white/90 text-[10.5px] font-semibold text-[#465853]">
+                      <UserRound className="w-3 h-3" aria-hidden="true" />
+                      {c.common.pendingBadge}
+                    </span>
+                  </div>
+                  <div className="p-6 border-t-4 border-[#CE272C]">
+                    <h3 className="text-lg sm:text-xl font-bold text-[#243A35] leading-snug">{person.name}</h3>
+                    <p className="mt-1 text-sm font-semibold text-[#586BB0]">{person.role}</p>
+                    <p className="mt-4 text-xs text-[#465853] leading-relaxed">{a.leadership.pendingNote}</p>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Vision & Mission */}
-      <section className="py-14 sm:py-18 bg-[#FAF8F3] border-y border-[#DDD7CB]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-stretch">
-            <Reveal className="flex">
-              <div className="w-full rounded-lg bg-white border border-[#DDD7CB] border-t-4 border-t-[#586BB0] p-7 sm:p-9 space-y-3">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#586BB0]">
-                  {t.about.visionMission.visionEyebrow}
-                </p>
-                <h2 className="text-2xl font-bold text-[#243A35]">
-                  {t.about.visionMission.visionTitle}
-                </h2>
-                <p className="text-base sm:text-[17px] text-[#465853] leading-relaxed">
-                  {t.about.visionMission.visionText}
-                </p>
+      {/* 1.7 Leaders who inspire change */}
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#FAF8F3] border-y border-[#DDD7CB]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          <Reveal className="lg:col-span-7 space-y-5">
+            <SectionHeading eyebrow={a.inspire.eyebrow} title={a.inspire.title} accentColor="red" />
+            {a.inspire.paragraphs.map((p) => (
+              <p key={p} className="text-base sm:text-[17px] text-[#465853] leading-relaxed">
+                {p}
+              </p>
+            ))}
+          </Reveal>
+          <Reveal delay={0.08} className="lg:col-span-5 space-y-4">
+            {a.inspire.categories.map((cat, i) => (
+              <div key={cat} className="flex items-center gap-4 rounded-lg bg-white border border-[#DDD7CB] p-5">
+                <span
+                  className={`inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 ${i === 0 ? 'bg-[#586BB0]' : 'bg-[#CE272C]'} text-white`}
+                >
+                  <Sparkles className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <p className="text-base font-bold text-[#243A35]">{cat}</p>
               </div>
-            </Reveal>
-
-            <Reveal delay={0.08} className="flex">
-              <div className="w-full rounded-lg bg-[#243A35] text-[#F4F1E9] p-7 sm:p-9 space-y-3">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B8C4EE]">
-                  {t.about.visionMission.missionEyebrow}
-                </p>
-                <h2 className="text-2xl font-bold text-[#F4F1E9]">
-                  {t.about.visionMission.missionTitle}
-                </h2>
-                <p className="text-base sm:text-[17px] text-[#D6DDD9] leading-relaxed">
-                  {t.about.visionMission.missionText}
-                </p>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* Guiding Belief — Visual Typographic Emphasis */}
-      <section className="py-16 sm:py-22 bg-[#EEF0F7] border-b border-[#D3D9EC]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="rounded-lg bg-white border border-[#D3D9EC] p-7 sm:p-11 lg:p-14 shadow-xs">
-            <div className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#CE272C] mb-5">
-              <Quote className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{t.about.guidingBelief.eyebrow}</span>
-            </div>
-
-            <blockquote className="pl-5 sm:pl-7 border-l-4 border-[#CE272C] text-xl sm:text-2xl lg:text-[1.75rem] font-bold text-[#243A35] leading-[1.4]">
-              “{t.about.guidingBelief.quote}”
-            </blockquote>
-
-            <p className="mt-6 text-sm sm:text-base text-[#465853] leading-relaxed">
-              {t.about.guidingBelief.context}
-            </p>
+            ))}
+            <PendingNote>{a.inspire.pendingNote}</PendingNote>
           </Reveal>
         </div>
       </section>
 
-      {/* Organisation Identity & Legal Information */}
-      <section className="py-16 sm:py-20 bg-[#F4F1E9]">
+      {/* Link to Impact & Transparency */}
+      <section className="py-14 sm:py-16 bg-[#F4F1E9]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="max-w-3xl mb-8 sm:mb-10">
-            <SectionHeading
-              eyebrow={t.about.legal.eyebrow}
-              title={t.about.legal.title}
-              subtitle={t.about.legal.subtitle}
-            />
-          </Reveal>
-
-          <Reveal>
-            <div className="overflow-hidden rounded-lg border border-[#DDD7CB] bg-white">
-              <dl className="divide-y divide-[#DDD7CB]">
-                {t.about.legal.rows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-6 px-5 sm:px-7 py-4 sm:py-5 items-start"
-                  >
-                    <dt className="md:col-span-4 text-xs sm:text-sm font-bold uppercase tracking-wider text-[#465853]">
-                      {row.label}
-                    </dt>
-                    <dd className="md:col-span-8 text-sm sm:text-base font-semibold text-[#243A35]">
-                      <span>{row.value}</span>
-                      {row.note && (
-                        <p className="mt-1 text-xs sm:text-[13px] font-normal text-[#465853]">
-                          {row.note}
-                        </p>
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </Reveal>
-
-          {/* Honest 12AB / 80G Awaiting Approval Notice */}
-          <Reveal delay={0.08} className="mt-6">
-            <div className="flex items-start gap-3.5 rounded-lg border border-[#586BB0]/35 bg-[#EEF0F7] p-5 sm:p-6">
-              <AlertCircle className="w-5 h-5 mt-0.5 text-[#586BB0] shrink-0" aria-hidden="true" />
-              <div className="space-y-1">
-                <h3 className="text-sm sm:text-base font-bold text-[#243A35]">
-                  {t.about.legal.taxNoteTitle}
-                </h3>
-                <p className="text-sm text-[#465853] leading-relaxed">
-                  {t.about.legal.taxNoteBody}
-                </p>
+          <Reveal className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 rounded-lg bg-white border border-[#DDD7CB] border-l-4 border-l-[#586BB0] p-7 sm:p-9">
+            <div className="flex items-start gap-4">
+              <ShieldCheck className="w-8 h-8 text-[#586BB0] shrink-0" aria-hidden="true" />
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#243A35]">{a.transparency.title}</h2>
+                <p className="mt-1.5 text-sm sm:text-base text-[#465853]">{a.transparency.text}</p>
               </div>
             </div>
+            <LinkButton to="/impact-and-transparency" variant="primary" size="md" className="shrink-0 self-start md:self-auto">
+              <span>{a.transparency.cta}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </LinkButton>
           </Reveal>
-        </div>
-      </section>
-
-      {/* Board & Governance Section (Zero fabricated directors!) */}
-      <section className="py-14 sm:py-18 bg-[#FAF8F3] border-t border-[#DDD7CB]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <Reveal className="lg:col-span-6 space-y-4">
-              <SectionHeading
-                eyebrow={t.about.governance.eyebrow}
-                title={t.about.governance.title}
-                subtitle={t.about.governance.description}
-              />
-            </Reveal>
-
-            <Reveal delay={0.08} className="lg:col-span-6">
-              <div className="rounded-lg border-2 border-dashed border-[#DDD7CB] bg-white p-6 sm:p-8 space-y-3">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#F4F1E9] border border-[#DDD7CB] text-xs font-bold uppercase tracking-[0.1em] text-[#586BB0]">
-                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{t.about.governance.placeholderBadge}</span>
-                </div>
-                <h3 className="text-lg sm:text-xl font-bold text-[#243A35]">
-                  {t.about.governance.placeholderTitle}
-                </h3>
-                <p className="text-sm sm:text-[15px] text-[#465853] leading-relaxed">
-                  {t.about.governance.placeholderBody}
-                </p>
-                <div className="pt-2 flex items-center gap-2 text-xs font-medium text-[#243A35]">
-                  <CheckCircle2 className="w-4 h-4 text-[#586BB0] shrink-0" aria-hidden="true" />
-                  <span>{t.about.governance.standardsBadge}</span>
-                </div>
-              </div>
-            </Reveal>
-          </div>
         </div>
       </section>
     </>

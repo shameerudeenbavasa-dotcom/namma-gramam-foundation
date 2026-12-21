@@ -39,6 +39,14 @@
     letter-spacing: -0.02em;
   }
 
+  /* Long Tamil compound words must never push a heading out of its column */
+  :lang(ta) h1,
+  :lang(ta) h2,
+  :lang(ta) h3 {
+    overflow-wrap: anywhere;
+    letter-spacing: 0;
+  }
+
   /* Accessible visible focus indicator */
   :focus-visible {
     outline: 2px solid var(--color-ngf-blue);

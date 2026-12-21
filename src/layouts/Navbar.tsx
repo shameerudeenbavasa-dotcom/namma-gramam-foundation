@@ -3,22 +3,18 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useLanguage } from '../i18n/LanguageContext';
-import type { Language } from '../i18n/types';
+import { NAV_ROUTES, PARTNER_ROUTE } from '../i18n/routes';
 
 export function Navbar() {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, c } = useLanguage();
+  const isTamil = language === 'ta';
+  const desktopShow = 'hidden xl:flex';
+  const desktopHide = 'xl:hidden';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
-
-  // Exactly four main navigation pages: Home, About NGF, Our Work, Get Involved
-  const navItems = [
-    { to: '/', label: t.nav.home, end: true },
-    { to: '/about', label: t.nav.about },
-    { to: '/our-work', label: t.nav.work },
-    { to: '/get-involved', label: t.nav.getInvolved },
-  ];
 
   useEffect(() => {
     setMobileOpen(false);
@@ -39,35 +35,35 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const renderLanguageSwitcher = (compact = false) => (
-    <div
-      role="group"
-      aria-label={t.nav.languageLabel}
-      className={[
-        'inline-flex items-center rounded-md border border-[#DDD7CB] bg-[#FAF8F3] p-0.5',
-        compact ? 'text-xs' : 'text-xs font-medium',
-      ].join(' ')}
-    >
-      {(['en', 'ta'] as Language[]).map((lang) => {
-        const active = language === lang;
-        return (
-          <button
-            key={lang}
-            type="button"
-            onClick={() => setLanguage(lang)}
-            aria-pressed={active}
-            className={[
-              'min-h-[32px] px-2 min-[360px]:px-2.5 py-1 rounded-[4px] font-semibold transition-colors cursor-pointer',
-              active
-                ? 'bg-[#243A35] text-[#F4F1E9]'
-                : 'text-[#465853] hover:text-[#243A35]',
-            ].join(' ')}
-          >
-            {lang === 'en' ? 'EN' : 'தமிழ்'}
-          </button>
-        );
-      })}
-    </div>
+  const desktopLinks = (
+    <>
+      {NAV_ROUTES.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          className={({ isActive }) =>
+            [
+              'relative px-3 py-2 font-medium rounded-md transition-colors whitespace-nowrap',
+              isTamil ? 'text-[13.5px]' : 'text-[14.5px]',
+              isActive ? 'text-[#586BB0] font-semibold' : 'text-[#243A35] hover:text-[#586BB0] hover:bg-[#FAF8F3]',
+            ].join(' ')
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <span>{c.nav[item.key]}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="ngf-nav-underline"
+                  className="absolute inset-x-3 -bottom-[1px] h-[2.5px] rounded-full bg-[#CE272C]"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                />
+              )}
+            </>
+          )}
+        </NavLink>
+      ))}
+    </>
   );
 
   return (
@@ -82,64 +78,46 @@ export function Navbar() {
           <Link
             to="/"
             className="inline-flex items-center rounded-md focus-visible:outline-offset-4 shrink-0"
-            aria-label={t.meta.siteName}
+            aria-label={c.common.homeLabel}
           >
             <BrandLogo size="sm" />
           </Link>
 
-          {/* Desktop Navigation — Four Core Pages */}
-          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1 xl:gap-2 min-w-0">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  [
-                    'relative px-3.5 xl:px-4 py-2 text-[14.5px] font-medium rounded-md transition-colors whitespace-nowrap',
-                    isActive
-                      ? 'text-[#586BB0] font-semibold'
-                      : 'text-[#243A35] hover:text-[#586BB0] hover:bg-[#FAF8F3]',
-                  ].join(' ')
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span>{item.label}</span>
-                    {isActive && (
-                      <motion.span
-                        layoutId="ngf-nav-underline"
-                        className="absolute inset-x-3.5 -bottom-[1px] h-[2.5px] rounded-full bg-[#CE272C]"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      />
-                    )}
-                  </>
-                )}
-              </NavLink>
-            ))}
-          </nav>
+          {/* Desktop Navigation (English: inline; Tamil: its own row below, as the labels are longer) */}
+          {!isTamil && (
+            <nav aria-label={c.common.primaryNavLabel} className={`${desktopShow} items-center gap-0.5 min-w-0`}>
+              {desktopLinks}
+            </nav>
+          )}
 
-          {/* Desktop Right Controls */}
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
-            {renderLanguageSwitcher()}
+          {/* Desktop Language + Partner Button */}
+          <div className={`${desktopShow} items-center gap-3 shrink-0`}>
+            <LanguageSwitcher />
             <Link
-              to="/get-involved"
+              to={PARTNER_ROUTE}
               className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-md bg-[#586BB0] text-white text-sm font-semibold hover:bg-[#435494] transition-colors shadow-xs whitespace-nowrap"
             >
-              <span>{t.nav.cta}</span>
+              <span>{c.common.partnerCta}</span>
               <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
 
-          {/* Mobile Controls */}
-          <div className="flex lg:hidden items-center gap-1.5 min-[360px]:gap-2 shrink-0">
-            {renderLanguageSwitcher(true)}
+          {/* Mobile & Tablet Controls */}
+          <div className={`flex ${desktopHide} items-center gap-1.5 min-[360px]:gap-2 shrink-0`}>
+            <LanguageSwitcher />
+            <Link
+              to={PARTNER_ROUTE}
+              className="hidden md:inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-md bg-[#586BB0] text-white text-sm font-semibold hover:bg-[#435494] transition-colors shadow-xs whitespace-nowrap"
+            >
+              <span>{c.common.partnerCta}</span>
+              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation-drawer"
-              aria-label={mobileOpen ? t.nav.menuClose : t.nav.menuOpen}
+              aria-label={mobileOpen ? c.common.menuClose : c.common.menuOpen}
               className="inline-flex items-center justify-center w-10 h-10 min-[360px]:w-11 min-[360px]:h-11 rounded-md border border-[#DDD7CB] bg-[#FAF8F3] text-[#243A35] hover:bg-[#EAECE6] transition-colors cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -148,12 +126,18 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Clearly Marked Tamil Translation Placeholder Notice */}
-      {language === 'ta' && (
+      {isTamil && (
+        <nav aria-label={c.common.primaryNavLabel} className="hidden xl:block border-t border-[#EEEAE0]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1 h-12">{desktopLinks}</div>
+        </nav>
+      )}
+
+      {/* Draft notice shown only while the Tamil translation awaits NGF approval */}
+      {c.common.draftNoticeBadge && (
         <div className="bg-[#EEF0F7] border-t border-[#D3D9EC] px-4 py-1.5 text-center">
           <p className="max-w-7xl mx-auto text-[11.5px] sm:text-xs font-medium text-[#243A35]">
-            <span className="font-bold text-[#586BB0] mr-1.5">[{t.nav.tamilNoticeBadge}]</span>
-            <span>{t.nav.tamilNoticeText}</span>
+            <span className="font-bold text-[#586BB0] mr-1.5">[{c.common.draftNoticeBadge}]</span>
+            <span>{c.common.draftNoticeText}</span>
           </p>
         </div>
       )}
@@ -167,14 +151,13 @@ export function Navbar() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:hidden overflow-hidden border-t border-[#DDD7CB] bg-[#FAF8F3]"
+            className={`${desktopHide} overflow-hidden border-t border-[#DDD7CB] bg-[#FAF8F3]`}
           >
-            <nav aria-label="Mobile navigation" className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-1.5">
-              {navItems.map((item) => (
+            <nav aria-label={c.common.mobileNavLabel} className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-1.5">
+              {NAV_ROUTES.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  end={item.end}
                   className={({ isActive }) =>
                     [
                       'flex items-center justify-between min-h-[48px] px-4 py-3 rounded-md text-base font-medium transition-colors',
@@ -184,16 +167,16 @@ export function Navbar() {
                     ].join(' ')
                   }
                 >
-                  <span>{item.label}</span>
+                  <span>{c.nav[item.key]}</span>
                 </NavLink>
               ))}
 
               <div className="pt-3 mt-2 border-t border-[#DDD7CB]">
                 <Link
-                  to="/get-involved"
+                  to={PARTNER_ROUTE}
                   className="flex items-center justify-center gap-2 w-full min-h-[48px] px-5 py-3 rounded-md bg-[#586BB0] text-white text-base font-semibold hover:bg-[#435494] transition-colors"
                 >
-                  <span>{t.nav.cta}</span>
+                  <span>{c.common.partnerCta}</span>
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>

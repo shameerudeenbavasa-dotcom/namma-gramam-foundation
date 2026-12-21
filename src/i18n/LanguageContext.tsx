@@ -1,40 +1,47 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { en } from './en';
-import { ta } from './ta';
-import type { Language, TranslationSchema } from './types';
+import { en, type SiteContent } from './content.en';
+import { ta } from './content.ta';
+
+export type Language = 'en' | 'ta';
+
+const CONTENT: Record<Language, SiteContent> = { en, ta };
+const STORAGE_KEY = 'ngf-preferred-language';
 
 interface LanguageContextValue {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: TranslationSchema;
+  /** All website copy in the current language. */
+  c: SiteContent;
 }
 
 const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
 
-const STORAGE_KEY = 'ngf-preferred-language';
+function readSavedLanguage(): Language {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === 'ta' ? 'ta' : 'en';
+  } catch {
+    return 'en';
+  }
+}
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(() => {
-    if (typeof window === 'undefined') return 'en';
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === 'ta' ? 'ta' : 'en';
-  });
+  const [language, setLanguageState] = useState<Language>(readSavedLanguage);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    if (typeof window !== 'undefined') {
+    try {
       window.localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      // Storage unavailable (e.g. private mode): the choice still applies for this visit.
     }
   };
 
   useEffect(() => {
-    document.documentElement.lang = language === 'ta' ? 'ta' : 'en';
+    document.documentElement.lang = language;
   }, [language]);
 
-  const t = language === 'ta' ? ta : en;
-
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, c: CONTENT[language] }}>
       {children}
     </LanguageContext.Provider>
   );
@@ -42,8 +49,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
 export function useLanguage(): LanguageContextValue {
   const context = useContext(LanguageContext);
-  if (!context) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
-  }
+  if (!context) throw new Error('useLanguage must be used within a LanguageProvider');
   return context;
 }

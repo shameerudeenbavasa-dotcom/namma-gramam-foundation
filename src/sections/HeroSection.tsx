@@ -2,12 +2,14 @@ import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { OFFICIAL_ASSETS } from '../assets/assetPaths';
 import { LinkButton } from '../components/Button';
+import { TamilText } from '../components/TamilText';
+import { ORGANISATION_DATA } from '../data/organisation';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export function HeroSection() {
-  const { language, t } = useLanguage();
+  const { language, c } = useLanguage();
+  const HOME = c.home;
   const isTamil = language === 'ta';
-
   return (
     <section className="relative bg-[#F4F1E9] border-b border-[#DDD7CB] overflow-hidden">
       {/* Subtle paper-grid texture */}
@@ -24,7 +26,7 @@ export function HeroSection() {
               className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-md bg-[#FAF8F3] border border-[#DDD7CB] text-[11px] sm:text-xs font-bold uppercase tracking-[0.11em] text-[#243A35] max-w-full"
             >
               <span className="w-2 h-2 rounded-full bg-[#CE272C] shrink-0" aria-hidden="true" />
-              <span className="leading-snug">{t.home.hero.eyebrow}</span>
+              <span className="leading-snug">{HOME.hero.eyebrow}</span>
             </motion.div>
 
             <motion.h1
@@ -34,14 +36,12 @@ export function HeroSection() {
               className={[
                 'font-extrabold text-[#243A35] tracking-tight break-words',
                 isTamil
-                  ? 'text-[1.4rem] min-[360px]:text-[1.62rem] sm:text-4xl lg:text-[2.65rem] xl:text-[2.95rem] leading-[1.24]'
-                  : 'text-[2.05rem] sm:text-5xl lg:text-[3.15rem] xl:text-[3.45rem] leading-[1.08]',
+                  ? 'text-[1.45rem] min-[400px]:text-[1.65rem] sm:text-[2.1rem] lg:text-[2.05rem] xl:text-[2.3rem] leading-[1.32]'
+                  : 'text-[1.95rem] min-[400px]:text-[2.15rem] sm:text-5xl lg:text-[2.85rem] xl:text-[3.2rem] leading-[1.1]',
               ].join(' ')}
             >
-              <span className="block">{t.home.hero.headlineLine1}</span>
-              <span className="block text-[#243A35]">
-                {t.home.hero.headlineLine2}
-              </span>
+              <span className="block">{c.brand.taglineLine1}</span>
+              <span className="block text-[#586BB0]">{c.brand.taglineLine2}</span>
             </motion.h1>
 
             <motion.div
@@ -50,9 +50,9 @@ export function HeroSection() {
               transition={{ duration: 0.38, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
               className="flex items-center gap-3 pl-3.5 border-l-[3px] border-[#CE272C]"
             >
-              <span className="text-base sm:text-lg font-bold tracking-wide text-[#586BB0]">
-                {t.home.hero.identityCaption}
-              </span>
+              <TamilText className="text-base sm:text-lg font-bold tracking-wide text-[#586BB0]">
+                {ORGANISATION_DATA.identityPhraseTamil}
+              </TamilText>
             </motion.div>
 
             <motion.p
@@ -61,21 +61,21 @@ export function HeroSection() {
               transition={{ duration: 0.42, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="text-[15.5px] sm:text-[17px] text-[#465853] leading-relaxed max-w-xl"
             >
-              {t.home.hero.supporting}
+              {HOME.hero.supporting}
             </motion.p>
 
             <motion.div
               initial={{ opacity: 0.9, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.42, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1"
+              className={isTamil ? 'flex flex-col gap-3 pt-1 max-w-md' : 'flex flex-col sm:flex-row sm:items-center gap-3 pt-1'}
             >
-              <LinkButton to="/our-work" variant="primary" size="lg" className="w-full sm:w-auto">
-                <span>{t.home.hero.primaryCta}</span>
+              <LinkButton to="/initiatives" variant="primary" size="lg" className={isTamil ? 'w-full' : 'w-full sm:w-auto'}>
+                <span>{HOME.hero.primaryCta}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </LinkButton>
-              <LinkButton to="/get-involved" variant="secondary" size="lg" className="w-full sm:w-auto">
-                <span>{t.home.hero.secondaryCta}</span>
+              <LinkButton to="/be-a-part-of-change" variant="secondary" size="lg" className={isTamil ? 'w-full' : 'w-full sm:w-auto'}>
+                <span>{HOME.hero.secondaryCta}</span>
               </LinkButton>
             </motion.div>
           </div>
@@ -142,7 +142,7 @@ export function HeroSection() {
                 >
                   <img
                     src={OFFICIAL_ASSETS.hero.src}
-                    alt={t.home.hero.imageAlt}
+                    alt={HOME.hero.imageAlt}
                     width={OFFICIAL_ASSETS.hero.width}
                     height={OFFICIAL_ASSETS.hero.height}
                     fetchPriority="high"

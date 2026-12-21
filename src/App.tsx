@@ -7,10 +7,13 @@ import { HomePage } from './pages/HomePage';
 
 // Secondary pages are code-split so the home page loads with a smaller bundle.
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
-const OurWorkPage = lazy(() => import('./pages/OurWorkPage').then((m) => ({ default: m.OurWorkPage })));
-const GetInvolvedPage = lazy(() =>
-  import('./pages/GetInvolvedPage').then((m) => ({ default: m.GetInvolvedPage }))
-);
+const InitiativesPage = lazy(() => import('./pages/InitiativesPage').then((m) => ({ default: m.InitiativesPage })));
+const ApproachPage = lazy(() => import('./pages/ApproachPage').then((m) => ({ default: m.ApproachPage })));
+const ChangePage = lazy(() => import('./pages/ChangePage').then((m) => ({ default: m.ChangePage })));
+const StoriesPage = lazy(() => import('./pages/StoriesPage').then((m) => ({ default: m.StoriesPage })));
+const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const ImpactPage = lazy(() => import('./pages/ImpactPage').then((m) => ({ default: m.ImpactPage })));
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 
 export function App() {
   return (
@@ -23,11 +26,18 @@ export function App() {
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/about" element={<AboutPage />} />
-                <Route path="/our-work" element={<OurWorkPage />} />
-                <Route path="/get-involved" element={<GetInvolvedPage />} />
-                {/* Legacy redirects to keep bookmarks working seamlessly */}
-                <Route path="/our-focus" element={<Navigate to="/our-work#pillars" replace />} />
-                <Route path="/contact" element={<Navigate to="/#contact" replace />} />
+                <Route path="/initiatives" element={<InitiativesPage />} />
+                <Route path="/approach" element={<ApproachPage />} />
+                <Route path="/be-a-part-of-change" element={<ChangePage />} />
+                <Route path="/stories" element={<StoriesPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/impact-and-transparency" element={<ImpactPage />} />
+                <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
+                <Route path="/terms-and-conditions" element={<LegalPage kind="terms" />} />
+                {/* Old addresses from the previous site keep working */}
+                <Route path="/our-work" element={<Navigate to="/initiatives" replace />} />
+                <Route path="/our-focus" element={<Navigate to="/initiatives" replace />} />
+                <Route path="/get-involved" element={<Navigate to="/be-a-part-of-change" replace />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>

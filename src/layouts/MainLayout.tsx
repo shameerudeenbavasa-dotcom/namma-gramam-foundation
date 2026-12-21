@@ -3,10 +3,8 @@ import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
-import { useLanguage } from '../i18n/LanguageContext';
 
 export function MainLayout({ children }: { children: ReactNode }) {
-  const { t } = useLanguage();
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
@@ -36,7 +34,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-md focus:bg-[#586BB0] focus:text-white focus:font-semibold focus:shadow-lg"
       >
-        {t.nav.skipToContent}
+        Skip to main content
       </a>
 
       <Navbar />

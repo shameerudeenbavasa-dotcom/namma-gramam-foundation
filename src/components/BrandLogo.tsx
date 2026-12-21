@@ -1,5 +1,4 @@
 import { OFFICIAL_ASSETS } from '../assets/assetPaths';
-import { useLanguage } from '../i18n/LanguageContext';
 
 interface BrandLogoProps {
   size?: 'sm' | 'md' | 'lg';
@@ -18,8 +17,6 @@ const SIZE_CLASSES: Record<NonNullable<BrandLogoProps['size']>, string> = {
  * The surrounding 2.65:1 container trims only the blank outer white padding of the square source asset.
  */
 export function BrandLogo({ size = 'md', framed = false, className = '' }: BrandLogoProps) {
-  const { t } = useLanguage();
-
   return (
     <span
       className={[
@@ -33,7 +30,7 @@ export function BrandLogo({ size = 'md', framed = false, className = '' }: Brand
       <span className={`block aspect-[2.65/1] overflow-hidden ${SIZE_CLASSES[size]}`}>
         <img
           src={OFFICIAL_ASSETS.logo.src}
-          alt={t.nav.logoAlt}
+          alt="Namma Gramam Foundation — நம்ம ஊர், நம்ம உயிர் — official logo"
           width={OFFICIAL_ASSETS.logo.width}
           height={OFFICIAL_ASSETS.logo.height}
           className="w-full h-full object-cover object-center"

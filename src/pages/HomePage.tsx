@@ -1,137 +1,186 @@
-import { ArrowRight, CheckCircle2, Handshake } from 'lucide-react';
+import { ArrowRight, BookOpen, Eye, Handshake, HeartHandshake, Lightbulb, Target, UserPlus, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { LinkButton } from '../components/Button';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
+import { TamilText } from '../components/TamilText';
+import { ORGANISATION_DATA } from '../data/organisation';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
-import { ApproachInteractive } from '../sections/ApproachInteractive';
-import { ContactSection } from '../sections/ContactSection';
+import { ApproachSteps } from '../sections/ApproachSteps';
+import { FlagshipInitiatives } from '../sections/FlagshipInitiatives';
 import { HeroSection } from '../sections/HeroSection';
-import { InitiativesShowcase } from '../sections/InitiativesShowcase';
-import { PillarsShowcase } from '../sections/PillarsShowcase';
+import { PillarCards } from '../sections/Pillars';
+
+const WAY_ICONS = [UserPlus, Lightbulb, Handshake, HeartHandshake, Users];
 
 export function HomePage() {
-  const { t } = useLanguage();
-  usePageTitle(t.meta.pageTitles.home);
+  const { c } = useLanguage();
+  usePageTitle(c.pageTitles.home);
+  const h = c.home;
 
   return (
     <>
       <HeroSection />
 
-      {/* C. Foundation Introduction — Concise & Community-Centred */}
-      <section className="py-14 sm:py-18 lg:py-22 bg-[#FAF8F3] border-b border-[#DDD7CB]">
+      {/* Who we are + vision & mission */}
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#FAF8F3] border-b border-[#DDD7CB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             <Reveal className="lg:col-span-5 space-y-5">
-              <SectionHeading
-                eyebrow={t.home.intro.eyebrow}
-                title={t.home.intro.title}
-                accentColor="red"
-              />
-              <div className="inline-flex items-center px-3 py-1.5 rounded-md bg-[#EEF0F7] border border-[#586BB0]/25 text-xs font-semibold text-[#586BB0]">
-                {t.home.intro.legalBadge}
-              </div>
+              <SectionHeading eyebrow={h.about.eyebrow} title={h.about.title} accentColor="red" />
+              <p className="inline-flex items-center px-3 py-1.5 rounded-md bg-[#EEF0F7] border border-[#586BB0]/25 text-xs font-semibold text-[#586BB0]">
+                {c.impact.details.rows[1][1]} · {c.impact.details.rows[3][1]}
+              </p>
             </Reveal>
 
             <Reveal delay={0.08} className="lg:col-span-7 space-y-6">
-              <p className="text-base sm:text-lg text-[#243A35] leading-relaxed font-medium">
-                {t.home.intro.summary}
+              <p className="text-lg sm:text-xl text-[#243A35] leading-relaxed font-medium">
+                {c.about.whoWeAre.paragraphs[0]}
               </p>
+              <p className="text-base sm:text-[17px] text-[#465853] leading-relaxed">{c.about.whoWeAre.paragraphs[1]}</p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {t.home.intro.highlights.map((item) => (
-                  <div
-                    key={item}
-                    className="flex items-start gap-2.5 p-3.5 rounded-md bg-[#F4F1E9] border border-[#DDD7CB] text-sm font-semibold text-[#243A35]"
-                  >
-                    <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#586BB0] shrink-0" aria-hidden="true" />
-                    <span>{item}</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-lg bg-white border border-[#DDD7CB] border-t-4 border-t-[#586BB0] p-5">
+                  <div className="flex items-center gap-2 text-[#586BB0]">
+                    <Eye className="w-5 h-5" aria-hidden="true" />
+                    <h3 className="text-base font-bold text-[#243A35]">{c.about.vision.title}</h3>
                   </div>
-                ))}
+                  <p className="mt-2 text-sm text-[#465853] leading-relaxed">{c.about.vision.text}</p>
+                </div>
+                <div className="rounded-lg bg-white border border-[#DDD7CB] border-t-4 border-t-[#CE272C] p-5">
+                  <div className="flex items-center gap-2 text-[#CE272C]">
+                    <Target className="w-5 h-5" aria-hidden="true" />
+                    <h3 className="text-base font-bold text-[#243A35]">{c.about.mission.title}</h3>
+                  </div>
+                  <p className="mt-2 text-sm text-[#465853] leading-relaxed">{c.about.mission.text}</p>
+                </div>
               </div>
 
-              <div>
-                <Link
-                  to="/about"
-                  className="inline-flex items-center gap-2 text-sm font-bold text-[#586BB0] hover:text-[#435494] transition-colors"
-                >
-                  <span>{t.home.intro.aboutLink}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-              </div>
+              <Link
+                to="/about"
+                className="inline-flex items-center gap-2 text-sm font-bold text-[#586BB0] hover:text-[#435494] hover:gap-3 transition-all"
+              >
+                <span>{h.about.link}</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
             </Reveal>
           </div>
         </div>
       </section>
 
-      {/* D. Three Strategic Pillars — Three Distinct Visual Compositions */}
-      <PillarsShowcase />
+      {/* Guiding belief — editorial quote band */}
+      <section className="relative overflow-hidden bg-[#586BB0] text-white">
+        <div className="bg-editorial-grid absolute inset-0 opacity-20 pointer-events-none" aria-hidden="true" />
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center">
+          <Reveal>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/80">{c.about.belief.title}</p>
+            <blockquote className="mt-5 text-2xl sm:text-3xl lg:text-[2.3rem] font-bold leading-snug" style={{ fontFamily: 'var(--font-display)' }}>
+              <span className="text-[#FBEAEA]" aria-hidden="true">“</span>
+              {c.about.belief.paragraphs[0]}
+              <span className="text-[#FBEAEA]" aria-hidden="true">”</span>
+            </blockquote>
+            <p className="mt-5 text-base sm:text-lg text-white/85 max-w-3xl mx-auto">{c.about.belief.paragraphs[1]}</p>
+            <div className="mt-7 inline-flex items-center gap-3">
+              <span className="w-8 h-[2px] bg-[#CE272C]" aria-hidden="true" />
+              <TamilText className="text-lg font-bold">{ORGANISATION_DATA.identityPhraseTamil}</TamilText>
+              <span className="w-8 h-[2px] bg-[#CE272C]" aria-hidden="true" />
+            </div>
+          </Reveal>
+        </div>
+      </section>
 
-      {/* E. Our Approach — Six-Step Interactive Sequence */}
-      <ApproachInteractive
-        eyebrow={t.home.approach.eyebrow}
-        title={t.home.approach.title}
-        subtitle={t.home.approach.subtitle}
-        interactiveHint={t.home.approach.interactiveHint}
-        steps={t.home.approach.steps}
-      />
+      {/* Three strategic pillars */}
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#F4F1E9]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 sm:mb-12">
+            <SectionHeading eyebrow={h.pillars.eyebrow} title={h.pillars.title} subtitle={c.initiatives.header.lead} />
+            <Link
+              to="/initiatives"
+              className="inline-flex items-center gap-2 text-sm font-bold text-[#586BB0] hover:text-[#435494] shrink-0"
+            >
+              <span>{h.pillars.link}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </Reveal>
+          <PillarCards />
+        </div>
+      </section>
 
-      {/* F. Initiative Highlights — NOK (Existing) & NOL (Proposed) */}
-      <InitiativesShowcase />
+      {/* Six-step approach */}
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#FAF8F3] border-y border-[#DDD7CB]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 sm:mb-12">
+            <SectionHeading eyebrow={h.approach.eyebrow} title={h.approach.title} subtitle={c.approach.header.lead} />
+            <Link
+              to="/approach"
+              className="inline-flex items-center gap-2 text-sm font-bold text-[#586BB0] hover:text-[#435494] shrink-0"
+            >
+              <span>{h.approach.link}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </Reveal>
+          <ApproachSteps />
+        </div>
+      </section>
 
-      {/* G. Collaboration Invitation */}
+      {/* Flagship initiatives */}
+      <section className="py-16 sm:py-20 lg:py-24 bg-[#F4F1E9]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Reveal className="mb-10 sm:mb-12">
+            <SectionHeading eyebrow={c.initiatives.flagship.eyebrow} title={c.initiatives.flagship.title} accentColor="red" />
+          </Reveal>
+          <FlagshipInitiatives />
+        </div>
+      </section>
+
+      {/* Be a part of change */}
       <section className="py-16 sm:py-20 bg-[#243A35] text-[#F4F1E9]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="rounded-lg bg-[#1B2D29] border border-white/10 p-7 sm:p-10 lg:p-14">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               <div className="lg:col-span-7 space-y-5">
                 <div className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#B8C4EE]">
-                  <Handshake className="w-4 h-4 text-[#CE272C]" aria-hidden="true" />
-                  <span>{t.home.collaboration.eyebrow}</span>
+                  <BookOpen className="w-4 h-4 text-[#CE272C]" aria-hidden="true" />
+                  <span>{h.change.eyebrow}</span>
                 </div>
-
-                <h2 className="text-2xl sm:text-3xl lg:text-[2.35rem] font-bold leading-tight text-[#F4F1E9]">
-                  {t.home.collaboration.title}
-                </h2>
-
-                <p className="text-base sm:text-lg text-[#D6DDD9] leading-relaxed">
-                  {t.home.collaboration.description}
-                </p>
-
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {t.home.collaboration.audiences.map((aud) => (
-                    <span
-                      key={aud}
-                      className="px-3 py-1.5 rounded-md bg-white/8 border border-white/15 text-xs sm:text-[13px] font-medium text-[#E6E9E1]"
-                    >
-                      {aud}
-                    </span>
-                  ))}
-                </div>
+                <h2 className="text-2xl sm:text-3xl lg:text-[2.35rem] font-bold leading-tight">{h.change.title}</h2>
+                <p className="text-base sm:text-lg text-[#D6DDD9] leading-relaxed">{c.change.header.lead}</p>
+                <ul className="flex flex-wrap gap-2 pt-1">
+                  {c.change.ways.map((way, i) => {
+                    const Icon = WAY_ICONS[i] ?? Users;
+                    return (
+                      <li key={way.id}>
+                        <Link
+                          to={`/be-a-part-of-change#${way.id}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/8 border border-white/15 text-xs sm:text-[13px] font-medium text-[#E6E9E1] hover:bg-[#586BB0] hover:border-[#586BB0] hover:text-white transition-colors"
+                        >
+                          <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                          {way.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-
               <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3.5">
-                <LinkButton to="/get-involved" variant="light" size="lg" className="w-full sm:w-auto lg:min-w-[240px]">
-                  <span>{t.home.collaboration.cta}</span>
+                <LinkButton to="/be-a-part-of-change" variant="light" size="lg" className="w-full sm:w-auto lg:min-w-[260px]">
+                  <span>{h.change.cta}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </LinkButton>
                 <LinkButton
-                  to="/our-work"
+                  to="/contact"
                   variant="secondary"
                   size="lg"
-                  className="w-full sm:w-auto lg:min-w-[240px] border-white/30 text-[#F4F1E9] hover:border-white hover:bg-white/10"
+                  className="w-full sm:w-auto lg:min-w-[260px] border-white/30 text-[#F4F1E9] hover:border-white hover:bg-white/10"
                 >
-                  <span>{t.home.collaboration.secondaryCta}</span>
+                  <span>{c.nav.contact}</span>
                 </LinkButton>
               </div>
             </div>
           </Reveal>
         </div>
       </section>
-
-      {/* H. Contact & Enquiry Section (Embedded Before Footer) */}
-      <ContactSection />
     </>
   );
 }

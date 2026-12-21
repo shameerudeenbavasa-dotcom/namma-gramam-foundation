@@ -12,3 +12,11 @@ export function buildMailtoHref(subject: string, bodyLines: string[]) {
     bodyLines.join('\n')
   )}`;
 }
+
+/** Accepts Indian and international numbers: optional +, then 10–15 digits (spaces, dashes and brackets allowed). */
+export function isValidPhone(value: string) {
+  const trimmed = value.trim();
+  if (!/^\+?[\d\s\-()]+$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, '');
+  return digits.length >= 10 && digits.length <= 15;
+}
