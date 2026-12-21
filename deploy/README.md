@@ -2,7 +2,8 @@
 
 Every push to `main` runs `.github/workflows/deploy-oracle.yml`: it builds the site for the domain
 root (`BASE_PATH=/`) and copies `dist/` to `/var/www/nammagramam/` on the Oracle VM with rsync.
-nginx serves that folder for `nammagramam.org` using `deploy/nginx-nammagramam.conf`.
+nginx serves that folder using `deploy/nginx-nammagramam.conf`, under the placeholder name `ngf.test`
+until the real domain is decided.
 
 Make corrections in this repository, not on the server: each deploy replaces the server folder.
 
@@ -37,13 +38,17 @@ ssh wcc 'sudo ln -sf /etc/nginx/sites-available/nammagramam /etc/nginx/sites-ena
 
 Then run **Actions → Deploy to Oracle server → Run workflow**.
 
-**4. Point the domain at the server** (GoDaddy → nammagramam.org → DNS)
+**4. Preview with the placeholder name**
 
-- `A` record, name `@`, value `140.245.240.141`
-- `CNAME` record, name `www`, value `nammagramam.org`
-
-**5. Turn on HTTPS** once the domain resolves to the server
+`ngf.test` is a reserved name that never resolves on the internet, so add it to your Mac's hosts file:
 
 ```bash
-ssh wcc 'sudo certbot --nginx -d nammagramam.org -d www.nammagramam.org'
+echo "140.245.240.141 ngf.test" | sudo tee -a /etc/hosts
 ```
+
+Then open http://ngf.test in your browser. Remove that line from `/etc/hosts` to undo.
+
+**5. Later: switch to the real domain**
+
+Change `server_name` in `deploy/nginx-nammagramam.conf` and on the server, point the domain's DNS `A`
+record at `140.245.240.141`, reload nginx, then run `sudo certbot --nginx -d <domain>` for HTTPS.
