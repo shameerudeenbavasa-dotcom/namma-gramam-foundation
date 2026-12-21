@@ -201,7 +201,56 @@ section { scroll-margin-top: 86px; }
   background-color: var(--bg);
   background-repeat: no-repeat;
   background-size: cover;
-  background-position: 82% bottom;
+  /* --bx/--by drive both the photo position and the swaying branch layer, so they stay aligned */
+  --bx: .82;
+  --by: 1;
+  background-position: calc(var(--bx) * 100%) calc(var(--by) * 100%);
+}
+
+/* Swaying branch: a box sized and placed exactly like the cover-scaled 1024x822 hero photo */
+.hero-branch-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  container-type: size;
+}
+.hero-photo-box {
+  --iw: max(100cqw, 100cqh * 1024 / 822);
+  position: absolute;
+  width: var(--iw);
+  height: calc(var(--iw) * 822 / 1024);
+  left: calc((100cqw - var(--iw)) * var(--bx));
+  top: calc((100cqh - var(--iw) * 822 / 1024) * var(--by));
+}
+/* Branch cut-out at x 0, y 535, 108x227 px of the photo; it pivots where it enters from the left edge (y 700). */
+.hero-branch {
+  position: absolute;
+  left: 0;
+  top: calc(535 / 822 * 100%);
+  width: calc(108 / 1024 * 100%);
+  transform-origin: 0% 72.7%;
+  animation: branch-sway 7s ease-in-out infinite;
+}
+.hero-branch img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 0% 72.7%;
+  animation: branch-flutter 1.9s ease-in-out infinite;
+}
+@keyframes branch-sway {
+  0%, 100% { transform: rotate(0deg); }
+  18% { transform: rotate(-1.8deg); }
+  34% { transform: rotate(.5deg); }
+  52% { transform: rotate(-2.6deg) skewX(-.6deg); }
+  70% { transform: rotate(-.4deg); }
+  84% { transform: rotate(-1.4deg); }
+}
+@keyframes branch-flutter {
+  0%, 100% { transform: rotate(0deg) scaleY(1); }
+  50% { transform: rotate(-.7deg) scaleY(.992); }
 }
 
 .hero::before {
@@ -298,7 +347,8 @@ section { scroll-margin-top: 86px; }
 @media (min-width: 640px) {
   .hero {
     padding: clamp(44px, 6vw, 76px) 0 clamp(170px, 24vw, 250px);
-    background-position: 74% 82%;
+    --bx: .74;
+    --by: .82;
   }
   .hero::after { height: 68px; }
   .leaf-hide-sm, .sun-hide-sm { display: block; }
@@ -308,7 +358,8 @@ section { scroll-margin-top: 86px; }
   .hero {
     min-height: min(calc(100svh - 76px), 840px);
     padding: clamp(44px, 5vh, 66px) 0 clamp(175px, 23vh, 240px);
-    background-position: center bottom;
+    --bx: .5;
+    --by: 1;
   }
   .hero::after { height: 76px; }
 }
@@ -485,6 +536,7 @@ section { scroll-margin-top: 86px; }
   
   .w > span, .fade { animation: none !important; opacity: 1 !important; transform: none !important; }
   .hero-nature { display: none !important; }
+  .hero-branch, .hero-branch img { animation: none !important; }
   .rot-slot, .rot-word { transition: none !important; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .img-reveal img { transform: none; transition: none; }

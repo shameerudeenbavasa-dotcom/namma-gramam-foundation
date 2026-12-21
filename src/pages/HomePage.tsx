@@ -181,6 +181,19 @@ function HeroNature() {
   );
 }
 
+/** The lower-left branch of the hero photo, cut out so it can sway in the wind. Mirrors the photo's cover sizing. */
+function HeroBranch() {
+  return (
+    <div className="hero-branch-frame" aria-hidden="true">
+      <div className="hero-photo-box">
+        <div className="hero-branch">
+          <img src={OFFICIAL_ASSETS.heroBranch.src} alt="" width={OFFICIAL_ASSETS.heroBranch.width} height={OFFICIAL_ASSETS.heroBranch.height} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties;
 const stagger = (ms: number, extra?: CSSProperties) => ({ '--stagger': `${ms}ms`, ...extra }) as CSSProperties;
 
@@ -201,6 +214,7 @@ export function HomePage() {
       {/* ------------------------------------------------------------ Hero */}
       <section className="hero" style={{ backgroundImage: `url(${OFFICIAL_ASSETS.hero.src})` }}>
         <HeroNature />
+        <HeroBranch />
         <div className="wrap">
           <p className="welcome fade" style={d(0.05)}>
             {h.hero.welcome}
