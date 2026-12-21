@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ngf-blue: #586BB0;
+  --color-ngf-blue-dark: #435494;
+  --color-ngf-blue-tint: #EEF0F7;
+  --color-ngf-red: #CE272C;
+  --color-ngf-red-tint: #FBEAEA;
+  --color-ngf-ivory: #FAFAF8;
+  --color-ngf-linen: #FFFFFF;
+  --color-ngf-ink: #111418;
+  --color-ngf-ink-deep: #1B1F26;
+  --color-ngf-muted: #5E6470;
+  --color-ngf-blue-mist: #EEF0F7;
+  --color-ngf-border: #E6E6E1;
+
+  /* Same type pairing as the team handover design: Fraunces headings, Inter body */
+  --font-display: "Fraunces", "Noto Serif Tamil", Georgia, serif;
+  --font-sans: "Inter", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FFFFFF;
+    color: var(--color-ngf-ink);
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: clip;
+    line-height: 1.65;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  /* Long Tamil compound words must never push a heading out of its column */
+  :lang(ta) h1,
+  :lang(ta) h2,
+  :lang(ta) h3 {
+    overflow-wrap: anywhere;
+    letter-spacing: 0;
+  }
+
+  /* Accessible visible focus indicator */
+  :focus-visible {
+    outline: 2px solid var(--color-ngf-blue);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/* Subtle archival dot/grid texture for editorial surfaces */
+.bg-editorial-grid {
+  background-image: radial-gradient(rgba(17, 20, 24, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial heading weights from the handover design. Unlayered on purpose, so they win over
+   Tailwind's font-bold utilities on headings across every page. */
+h1,
+h2 {
+  font-weight: 400;
+}
+h3 {
+  font-weight: 500;
+}
+:lang(ta) h1,
+:lang(ta) h2,
+:lang(ta) h3 {
+  font-weight: 500;
+}
