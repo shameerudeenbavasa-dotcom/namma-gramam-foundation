@@ -4,16 +4,18 @@ import { Button, ExternalLinkButton, LinkButton } from '../components/Button';
 import { PageHeader } from '../components/PageHeader';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
-import { ORGANISATION_DATA } from '../data/organisation';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
+import { buildMailtoHref, isValidEmail } from '../utils/forms';
 
 interface VolunteerFormState {
   name: string;
   email: string;
   phone: string;
+  /** Opportunity track id (language-independent) */
   areaOfInterest: string;
   skills: string;
+  /** Index into availabilityOptions, as a string ('' = not specified) */
   availability: string;
   motivation: string;
   consent: boolean;
@@ -42,10 +44,8 @@ export function GetInvolvedPage() {
 
   const validate = (): VolunteerErrors => {
     const next: VolunteerErrors = {};
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
     if (!form.name.trim()) next.name = t.getInvolved.form.errors.nameRequired;
-    if (!emailPattern.test(form.email.trim())) next.email = t.getInvolved.form.errors.emailInvalid;
+    if (!isValidEmail(form.email)) next.email = t.getInvolved.form.errors.emailInvalid;
     if (!form.areaOfInterest) next.areaOfInterest = t.getInvolved.form.errors.interestRequired;
     if (form.motivation.trim().length < 10) next.motivation = t.getInvolved.form.errors.motivationRequired;
     if (!form.consent) next.consent = t.getInvolved.form.errors.consentRequired;
@@ -62,23 +62,23 @@ export function GetInvolvedPage() {
     }
   };
 
-  const buildMailtoHref = (data: VolunteerFormState) => {
-    const subject = encodeURIComponent(`NGF Volunteer Interest — ${data.areaOfInterest} (${data.name})`);
-    const body = encodeURIComponent(
-      [
-        `Name: ${data.name}`,
-        `Email: ${data.email}`,
-        `Phone: ${data.phone || 'Not provided'}`,
-        `Area of Interest: ${data.areaOfInterest}`,
-        `Availability: ${data.availability || 'Not specified'}`,
-        `Skills / Experience: ${data.skills || 'Not provided'}`,
-        '',
-        'Motivation:',
-        data.motivation,
-      ].join('\n')
-    );
-    return `mailto:${ORGANISATION_DATA.contact.email}?subject=${subject}&body=${body}`;
-  };
+  const interestLabel = (id: string) =>
+    t.getInvolved.opportunities.tracks.find((track) => track.id === id)?.title ?? id;
+  const availabilityLabel = (index: string) =>
+    index === '' ? '' : (t.getInvolved.form.fields.availabilityOptions[Number(index)] ?? '');
+
+  const buildVolunteerMailto = (data: VolunteerFormState) =>
+    buildMailtoHref(`NGF Volunteer Interest — ${interestLabel(data.areaOfInterest)} (${data.name})`, [
+      `Name: ${data.name}`,
+      `Email: ${data.email}`,
+      `Phone: ${data.phone || 'Not provided'}`,
+      `Area of Interest: ${interestLabel(data.areaOfInterest)}`,
+      `Availability: ${availabilityLabel(data.availability) || 'Not specified'}`,
+      `Skills / Experience: ${data.skills || 'Not provided'}`,
+      '',
+      'Motivation:',
+      data.motivation,
+    ]);
 
   return (
     <>
@@ -196,16 +196,16 @@ export function GetInvolvedPage() {
                 </div>
                 <div>
                   <dt className="text-xs font-bold uppercase text-[#465853]">{t.getInvolved.form.fields.areaOfInterest}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#243A35]">{submittedData.areaOfInterest}</dd>
+                  <dd className="mt-0.5 font-semibold text-[#243A35]">{interestLabel(submittedData.areaOfInterest)}</dd>
                 </div>
                 <div>
                   <dt className="text-xs font-bold uppercase text-[#465853]">{t.getInvolved.form.fields.availability}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#243A35]">{submittedData.availability || '—'}</dd>
+                  <dd className="mt-0.5 font-semibold text-[#243A35]">{availabilityLabel(submittedData.availability) || '—'}</dd>
                 </div>
               </dl>
 
               <div className="flex flex-col sm:flex-row gap-3">
-                <ExternalLinkButton href={buildMailtoHref(submittedData)} variant="primary" size="md">
+                <ExternalLinkButton href={buildVolunteerMailto(submittedData)} variant="primary" size="md">
                   <Mail className="w-4 h-4" aria-hidden="true" />
                   <span>{t.common.openMailClient}</span>
                 </ExternalLinkButton>
@@ -299,7 +299,7 @@ export function GetInvolvedPage() {
                   >
                     <option value="">{t.getInvolved.form.fields.selectPlaceholder}</option>
                     {t.getInvolved.opportunities.tracks.map((track) => (
-                      <option key={track.id} value={track.title}>
+                      <option key={track.id} value={track.id}>
                         {track.title}
                       </option>
                     ))}
@@ -338,8 +338,8 @@ export function GetInvolvedPage() {
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded-md border border-[#DDD7CB] bg-[#FAF8F3] text-sm sm:text-base text-[#243A35] focus:border-[#586BB0] focus:bg-white transition-colors"
                   >
                     <option value="">{t.getInvolved.form.fields.availabilityPlaceholder}</option>
-                    {t.getInvolved.form.fields.availabilityOptions.map((opt) => (
-                      <option key={opt} value={opt}>
+                    {t.getInvolved.form.fields.availabilityOptions.map((opt, idx) => (
+                      <option key={opt} value={String(idx)}>
                         {opt}
                       </option>
                     ))}

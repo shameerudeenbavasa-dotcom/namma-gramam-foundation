@@ -11,14 +11,20 @@ export function MainLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (hash) {
-      const id = hash.slice(1);
-      window.setTimeout(() => {
+      const id = decodeURIComponent(hash.slice(1));
+      // Pages are lazy-loaded, so the target may not exist yet: retry briefly.
+      let attempts = 0;
+      let timer = 0;
+      const tryScroll = () => {
         const target = document.getElementById(id);
         if (target) {
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (attempts++ < 30) {
+          timer = window.setTimeout(tryScroll, 50);
         }
-      }, 60);
-      return;
+      };
+      timer = window.setTimeout(tryScroll, 60);
+      return () => window.clearTimeout(timer);
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     document.documentElement.scrollTop = 0;

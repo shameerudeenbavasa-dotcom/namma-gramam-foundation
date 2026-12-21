@@ -1,27 +1,31 @@
+// Files in /public are served under Vite's `base` (e.g. /namma-gramam-foundation/ on GitHub Pages),
+// so every path must be prefixed with BASE_URL rather than hardcoded from the domain root.
+const asset = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
+
 export const OFFICIAL_ASSETS = {
   logo: {
-    src: '/assets/ngf-logo.jpeg',
+    src: asset('ngf-logo.jpeg'),
     width: 1280,
     height: 1280,
   },
   hero: {
-    src: '/assets/ngf-hero.jpeg',
+    src: asset('ngf-hero.jpeg'),
     width: 1280,
     height: 853,
   },
   pillars: {
     education: {
-      src: '/assets/pillar-education.jpg',
+      src: asset('pillar-education.jpg'),
       width: 1280,
       height: 960,
     },
     livelihood: {
-      src: '/assets/pillar-livelihood.jpg',
+      src: asset('pillar-livelihood.jpg'),
       width: 1280,
       height: 960,
     },
     community: {
-      src: '/assets/pillar-community.jpg',
+      src: asset('pillar-community.jpg'),
       width: 1280,
       height: 720,
     },

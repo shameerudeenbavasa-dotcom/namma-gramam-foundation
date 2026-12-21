@@ -16,11 +16,13 @@ import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
 import { ORGANISATION_DATA } from '../data/organisation';
 import { useLanguage } from '../i18n/LanguageContext';
+import { buildMailtoHref, isValidEmail } from '../utils/forms';
 
 interface ContactFormState {
   name: string;
   email: string;
   organisation: string;
+  /** Category id (language-independent), e.g. 'partnership' */
   enquiryType: string;
   message: string;
   consent: boolean;
@@ -50,13 +52,12 @@ export function ContactSection() {
   useEffect(() => {
     const params = new URLSearchParams(search);
     const enquiryParam = params.get('enquiry');
-    if (enquiryParam === 'partnership') {
-      const partnershipCat = t.contact.categories.items.find((c) => c.id === 'partnership');
-      if (partnershipCat) {
-        setForm((prev) => ({ ...prev, enquiryType: partnershipCat.label }));
-      }
+    if (enquiryParam && t.contact.categories.items.some((c) => c.id === enquiryParam)) {
+      setForm((prev) => ({ ...prev, enquiryType: enquiryParam }));
     }
   }, [search, t.contact.categories.items]);
+
+  const categoryLabel = (id: string) => t.contact.categories.items.find((c) => c.id === id)?.label ?? id;
 
   const handleCopyEmail = async () => {
     try {
@@ -70,10 +71,8 @@ export function ContactSection() {
 
   const validate = (): ContactErrors => {
     const next: ContactErrors = {};
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
     if (!form.name.trim()) next.name = t.contact.form.errors.nameRequired;
-    if (!emailPattern.test(form.email.trim())) next.email = t.contact.form.errors.emailInvalid;
+    if (!isValidEmail(form.email)) next.email = t.contact.form.errors.emailInvalid;
     if (!form.enquiryType) next.enquiryType = t.contact.form.errors.enquiryRequired;
     if (form.message.trim().length < 10) next.message = t.contact.form.errors.messageRequired;
     if (!form.consent) next.consent = t.contact.form.errors.consentRequired;
@@ -90,21 +89,16 @@ export function ContactSection() {
     }
   };
 
-  const buildMailtoHref = (data: ContactFormState) => {
-    const subject = encodeURIComponent(`NGF Contact — ${data.enquiryType} (${data.name})`);
-    const body = encodeURIComponent(
-      [
-        `Name: ${data.name}`,
-        `Email: ${data.email}`,
-        `Organisation: ${data.organisation || 'Not provided'}`,
-        `Enquiry Type: ${data.enquiryType}`,
-        '',
-        'Message:',
-        data.message,
-      ].join('\n')
-    );
-    return `mailto:${ORGANISATION_DATA.contact.email}?subject=${subject}&body=${body}`;
-  };
+  const buildContactMailto = (data: ContactFormState) =>
+    buildMailtoHref(`NGF Contact — ${categoryLabel(data.enquiryType)} (${data.name})`, [
+      `Name: ${data.name}`,
+      `Email: ${data.email}`,
+      `Organisation: ${data.organisation || 'Not provided'}`,
+      `Enquiry Type: ${categoryLabel(data.enquiryType)}`,
+      '',
+      'Message:',
+      data.message,
+    ]);
 
   return (
     <section id="contact" className="scroll-mt-20 py-16 sm:py-20 lg:py-24 bg-[#FAF8F3] border-t border-[#DDD7CB]">
@@ -130,13 +124,13 @@ export function ContactSection() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
                 {t.contact.categories.items.map((cat) => {
-                  const selected = form.enquiryType === cat.label;
+                  const selected = form.enquiryType === cat.id;
                   return (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => {
-                        setForm((prev) => ({ ...prev, enquiryType: cat.label }));
+                        setForm((prev) => ({ ...prev, enquiryType: cat.id }));
                         setSubmittedData(null);
                       }}
                       className={[
@@ -267,12 +261,12 @@ export function ContactSection() {
                   </div>
                   <div className="flex flex-wrap justify-between gap-2">
                     <dt className="text-xs font-bold uppercase text-[#465853]">{t.contact.form.fields.enquiryType}</dt>
-                    <dd className="font-semibold text-[#243A35]">{submittedData.enquiryType}</dd>
+                    <dd className="font-semibold text-[#243A35]">{categoryLabel(submittedData.enquiryType)}</dd>
                   </div>
                 </dl>
 
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <ExternalLinkButton href={buildMailtoHref(submittedData)} variant="primary" size="md">
+                  <ExternalLinkButton href={buildContactMailto(submittedData)} variant="primary" size="md">
                     <Mail className="w-4 h-4" aria-hidden="true" />
                     <span>{t.common.openMailClient}</span>
                   </ExternalLinkButton>
@@ -373,7 +367,7 @@ export function ContactSection() {
                     >
                       <option value="">{t.contact.form.fields.selectPlaceholder}</option>
                       {t.contact.categories.items.map((cat) => (
-                        <option key={cat.id} value={cat.label}>
+                        <option key={cat.id} value={cat.id}>
                           {cat.label}
                         </option>
                       ))}

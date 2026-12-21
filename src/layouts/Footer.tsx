@@ -106,7 +106,9 @@ export function Footer() {
             <div className="flex items-start gap-2.5 text-[#D6DDD9]">
               <Phone className="w-4 h-4 mt-1 shrink-0 text-[#B8C4EE]" aria-hidden="true" />
               <div>
-                <p className="text-[#E6E9E1]">9003009599 / 8825890186</p>
+                <p className="text-[#E6E9E1] tabular-nums">
+                  {ORGANISATION_DATA.contact.phonesPendingConfirmation.join(' / ')}
+                </p>
                 <p className="text-xs text-[#B8C4EE] mt-0.5">{t.common.pendingConfirmationBadge}</p>
               </div>
             </div>
