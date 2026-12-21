@@ -1,0 +1,61 @@
+name: Deploy to Oracle server
+
+# Builds the site for the domain root and copies it to the Oracle VM over SSH.
+# Needs these repository secrets (Settings → Secrets and variables → Actions):
+#   ORACLE_HOST         server hostname, e.g. wcclivestream.duckdns.org
+#   ORACLE_USER         SSH user, e.g. ubuntu
+#   ORACLE_SSH_KEY      private key of a deploy-only key pair (not your personal key)
+#   ORACLE_KNOWN_HOSTS  output of `ssh-keyscan -t ed25519 <ORACLE_HOST>`
+# Until they are set, the job skips the upload instead of failing.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oracle-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SECRETS: ${{ secrets.ORACLE_SSH_KEY != '' && secrets.ORACLE_HOST != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build website for the domain root
+        run: npm run build
+        env:
+          BASE_PATH: /
+
+      - name: Explain skipped upload
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::warning::Oracle secrets are not set yet, so the site was built but not uploaded."
+
+      - name: Upload to server
+        if: env.HAS_SECRETS == 'true'
+        env:
+          SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.ORACLE_USER }}@${{ secrets.ORACLE_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            dist/ "$TARGET:/var/www/nammagramam/"

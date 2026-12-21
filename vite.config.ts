@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  base: '/namma-gramam-foundation/',
+  // GitHub Pages serves the site under /namma-gramam-foundation/; the Oracle server build sets BASE_PATH=/.
+  base: process.env.BASE_PATH || '/namma-gramam-foundation/',
   plugins: [react(), tailwindcss()],
   build: {
     rollupOptions: {
