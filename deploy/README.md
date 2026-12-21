@@ -2,8 +2,8 @@
 
 Every push to `main` runs `.github/workflows/deploy-oracle.yml`: it builds the site for the domain
 root (`BASE_PATH=/`) and copies `dist/` to `/var/www/nammagramam/` on the Oracle VM with rsync.
-nginx serves that folder using `deploy/nginx-nammagramam.conf`, under the placeholder name `ngf.test`
-until the real domain is decided.
+nginx serves that folder using `deploy/nginx-nammagramam.conf` at **https://ngf.euvantage.co.in**,
+a public preview address until the site moves to its own domain.
 
 Make corrections in this repository, not on the server: each deploy replaces the server folder.
 
@@ -38,17 +38,20 @@ ssh wcc 'sudo ln -sf /etc/nginx/sites-available/nammagramam /etc/nginx/sites-ena
 
 Then run **Actions → Deploy to Oracle server → Run workflow**.
 
-**4. Preview with the placeholder name**
+**4. Point the address at the server** (Cloudflare → euvantage.co.in → DNS → Add record)
 
-`ngf.test` is a reserved name that never resolves on the internet, so add it to your Mac's hosts file:
+`A` record, name `ngf`, IPv4 `140.245.240.141`, proxy status **DNS only** (grey cloud).
+
+**5. Switch nginx to the address and turn on HTTPS** (on the server)
 
 ```bash
-echo "140.245.240.141 ngf.test" | sudo tee -a /etc/hosts
+sudo sed -i 's/^\(\s*server_name\).*/\1 ngf.euvantage.co.in;/' /etc/nginx/sites-available/nammagramam
+sudo nginx -t && sudo systemctl reload nginx
+command -v certbot || sudo apt-get install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d ngf.euvantage.co.in --redirect
 ```
 
-Then open http://ngf.test in your browser. Remove that line from `/etc/hosts` to undo.
+**Later: move to the NGF domain**
 
-**5. Later: switch to the real domain**
-
-Change `server_name` in `deploy/nginx-nammagramam.conf` and on the server, point the domain's DNS `A`
-record at `140.245.240.141`, reload nginx, then run `sudo certbot --nginx -d <domain>` for HTTPS.
+Change `server_name` here and on the server, point the domain's DNS `A` record at `140.245.240.141`,
+reload nginx, then run `sudo certbot --nginx -d <domain> --redirect`.
