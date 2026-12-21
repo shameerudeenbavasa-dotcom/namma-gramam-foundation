@@ -7,9 +7,9 @@ import { PendingNote } from '../components/PendingNote';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
 import { TamilText } from '../components/TamilText';
-import { ORGANISATION_DATA } from '../data/organisation';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
+import { IdentityPhrase } from '../components/IdentityPhrase';
 
 export function AboutPage() {
   const { language, c } = useLanguage();
@@ -25,10 +25,10 @@ export function AboutPage() {
   return (
     <>
       <PageHeader eyebrow={a.header.eyebrow} title={a.header.title} lead={a.header.lead}>
-        <TamilText className="inline-flex items-center gap-3 text-lg sm:text-xl font-bold text-[#586BB0]">
+        <p className="inline-flex items-center gap-3 text-lg sm:text-xl font-bold text-[#586BB0]">
           <span className="w-7 h-[2px] bg-[#CE272C]" aria-hidden="true" />
-          {ORGANISATION_DATA.identityPhraseTamil}
-        </TamilText>
+          <IdentityPhrase />
+        </p>
       </PageHeader>
 
       {/* 1.1 Who we are */}

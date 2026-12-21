@@ -1,11 +1,11 @@
 import { Mail, MapPin } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Reveal } from '../components/Reveal';
-import { TamilText } from '../components/TamilText';
 import { ORGANISATION_DATA } from '../data/organisation';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { ContactForm } from '../sections/ContactForm';
+import { IdentityPhrase } from '../components/IdentityPhrase';
 
 export function ContactPage() {
   const { c } = useLanguage();
@@ -62,7 +62,7 @@ export function ContactPage() {
                 </div>
               </div>
               <p className="pt-4 border-t border-white/15 text-base font-bold text-[#B8C4EE]">
-                <TamilText>{ORGANISATION_DATA.identityPhraseTamil}</TamilText>
+                <IdentityPhrase />
               </p>
             </div>
           </Reveal>

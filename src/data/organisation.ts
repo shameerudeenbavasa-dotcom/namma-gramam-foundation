@@ -6,6 +6,7 @@ export const ORGANISATION_DATA = {
   name: 'Namma Gramam Foundation',
   abbreviation: 'NGF',
   identityPhraseTamil: 'நம்ம ஊர், நம்ம உயிர்',
+  identityPhraseEnglish: 'Namma Oor, Namma Uyir',
   tagline: 'Building Inclusive & Sustainable Rural Ecosystems',
   website: 'www.nammagramam.org',
   legalStatus: 'Section 8 Company',

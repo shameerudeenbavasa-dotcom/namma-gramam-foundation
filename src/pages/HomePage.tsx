@@ -6,6 +6,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { contactLink } from '../i18n/routes';
 import '../styles/home.css';
+import { IdentityPhrase } from '../components/IdentityPhrase';
 
 /**
  * Home page. Design, layout and animations follow the team handover
@@ -224,13 +225,7 @@ export function HomePage() {
           <p className="identity fade" style={d(0.5)}>
             <span className="identity-en">
               <span className="dot" aria-hidden="true" />
-              <span>Namma Oor, Namma Uyir</span>
-            </span>
-            <span className="id-sep" aria-hidden="true">
-              ·
-            </span>
-            <span className="ta" lang="ta">
-              {ORGANISATION_DATA.identityPhraseTamil}
+              <IdentityPhrase />
             </span>
           </p>
           <p className="hero-desc fade" style={d(0.58)}>

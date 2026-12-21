@@ -9,7 +9,7 @@ export const en = {
   common: {
     skipToContent: 'Skip to main content',
     homeLabel: 'Namma Gramam Foundation — Home',
-    logoAlt: 'Namma Gramam Foundation — நம்ம ஊர், நம்ம உயிர் — official logo',
+    logoAlt: 'Namma Gramam Foundation — Namma Oor, Namma Uyir — official logo',
     primaryNavLabel: 'Primary navigation',
     mobileNavLabel: 'Mobile navigation',
     menuOpen: 'Open navigation menu',

@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, MapPin } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
-import { TamilText } from '../components/TamilText';
 import { ORGANISATION_DATA } from '../data/organisation';
 import { useLanguage } from '../i18n/LanguageContext';
 import { FOOTER_EXTRA_ROUTES, NAV_ROUTES } from '../i18n/routes';
+import { IdentityPhrase } from '../components/IdentityPhrase';
 
 const linkClass = 'text-[#EEF0F7] hover:text-white hover:underline underline-offset-4 transition-colors';
 const headingClass = 'text-xs font-bold uppercase tracking-[0.14em] text-[#B8C4EE] mb-4';
@@ -33,7 +33,7 @@ export function Footer() {
               <p className="text-base font-bold text-[#FAFAF8]">{c.brand.name}</p>
               <p className="text-sm text-[#D9D9D4]">{c.brand.tagline}</p>
               <p className="text-sm font-semibold text-[#B8C4EE]">
-                <TamilText>{ORGANISATION_DATA.identityPhraseTamil}</TamilText>
+                <IdentityPhrase />
               </p>
             </div>
           </div>
