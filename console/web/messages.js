@@ -1,5 +1,5 @@
 // What visitors send from the website: messages from the contact form, and volunteer registrations.
-import { api, busy, errP, h, lang, S, showCount, sure, t, toast, when } from './app.js';
+import { api, busy, errorText, errP, go, h, input, lang, refresh, S, showCount, sure, t, toast, when } from './app.js';
 import { hasWords, now } from './text.js';
 
 const ABOUT = { general: ['General enquiry', 'பொதுவான விசாரணை'], volunteer: ['Volunteering', 'தன்னார்வப் பணி'], partnership: ['Partnership', 'கூட்டாண்மை'], collaboration: ['Programme collaboration', 'திட்ட ஒத்துழைப்பு'], other: ['Other', 'மற்றவை'] };
@@ -14,14 +14,14 @@ const whatsApp = (phone) => { const n = phone.replace(/\D/g, '').replace(/^0+/, 
 const KINDS = {
   message: {
     path: 'messages', count: 'newMessages', title: () => t('Messages', 'செய்திகள்'), none: () => t('No new messages.', 'புதிய செய்திகள் இல்லை.'), subject: 'Re: Namma Gramam Foundation',
-    note: () => t('Sent by visitors from the Contact page. No email is sent to you, so look here every day or two.', 'தொடர்புப் பக்கத்திலிருந்து பார்வையாளர்கள் அனுப்பியவை. உங்களுக்கு மின்னஞ்சல் வராது; எனவே ஓரிரு நாட்களுக்கு ஒருமுறை இங்கே பாருங்கள்.'),
+    note: () => t('Sent by visitors from the Contact page.', 'தொடர்புப் பக்கத்திலிருந்து பார்வையாளர்கள் அனுப்பியவை.'),
     write: () => t('Reply by email', 'மின்னஞ்சலில் பதிலளி'), finish: () => t('Mark as done', 'முடிந்ததாகக் குறி'), finished: () => t('Marked as done.', 'முடிந்ததாகக் குறிக்கப்பட்டது.'), done: () => t('Done', 'முடிந்தவை'),
     ask: () => t('Delete this message?', 'இந்தச் செய்தியை நீக்கவா?'), gone: (m) => t(`The message from ${m.name} is deleted for good. This cannot be undone here.`, `${m.name} அனுப்பிய செய்தி நிரந்தரமாக நீக்கப்படும். இதை இங்கே மீட்க முடியாது.`),
     tag: (m) => t(...(ABOUT[m.enquiry] || ABOUT.other)), under: (m) => m.organisation, body: (m) => [h('p', { className: 'words' }, m.message)],
   },
   volunteer: {
     path: 'volunteers', count: 'newVolunteers', title: () => t('Volunteers', 'தன்னார்வலர்கள்'), none: () => t('No new registrations.', 'புதிய பதிவுகள் இல்லை.'), subject: 'Volunteering with Namma Gramam Foundation',
-    note: () => t('People who registered on the website. No email is sent to you, so look here every day or two.', 'இணையதளத்தில் பதிவு செய்தவர்கள். உங்களுக்கு மின்னஞ்சல் வராது; எனவே ஓரிரு நாட்களுக்கு ஒருமுறை இங்கே பாருங்கள்.'),
+    note: () => t('People who registered on the website.', 'இணையதளத்தில் பதிவு செய்தவர்கள்.'),
     write: () => t('Write an email', 'மின்னஞ்சல் எழுது'), finish: () => t('Mark as contacted', 'தொடர்புகொண்டதாகக் குறி'), finished: () => t('Marked as contacted.', 'தொடர்புகொண்டதாகக் குறிக்கப்பட்டது.'), done: () => t('Contacted', 'தொடர்புகொண்டவர்கள்'),
     ask: () => t('Delete this registration?', 'இந்தப் பதிவை நீக்கவா?'), gone: (m) => t(`The registration of ${m.name} is deleted for good. This cannot be undone here.`, `${m.name} அவர்களின் பதிவு நிரந்தரமாக நீக்கப்படும். இதை இங்கே மீட்க முடியாது.`),
     tag: status, under: (m) => m.city, wa: true, list: true,
@@ -51,6 +51,26 @@ function download(all) {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
+/* ---------- email alerts ---------- */
+function alertNote() {
+  const a = S.alerts, open = (label) => S.people && h('button', { type: 'button', className: 'link', onclick: () => go('account') }, label);
+  if (a.on && !a.problem) return t('An email alert is sent when someone new arrives.', 'புதிதாக யாராவது வந்தால் மின்னஞ்சல் அறிவிப்பு அனுப்பப்படும்.');
+  return h('span', {}, (a.on ? t('The last email alert could not be sent, so look here every day or two.', 'கடைசி மின்னஞ்சல் அறிவிப்பை அனுப்ப முடியவில்லை; எனவே ஓரிரு நாட்களுக்கு ஒருமுறை இங்கே பாருங்கள்.') : t('Email alerts are off, so look here every day or two.', 'மின்னஞ்சல் அறிவிப்புகள் இயக்கத்தில் இல்லை; எனவே ஓரிரு நாட்களுக்கு ஒருமுறை இங்கே பாருங்கள்.')) + ' ', open(a.on ? t('See why', 'காரணத்தைப் பார்') : t('Turn on email alerts', 'மின்னஞ்சல் அறிவிப்புகளை இயக்கு')));
+}
+/** Shown to main admins on the People page. */
+export function alertsCard() {
+  const a = S.alerts, er = errP(), ok = h('button', { className: 'btn main' }, a.on ? t('Save and send a test email', 'சேமித்து, சோதனை மின்னஞ்சல் அனுப்பு') : t('Turn on and send a test email', 'இயக்கி, சோதனை மின்னஞ்சல் அனுப்பு'));
+  const [l1, to] = input(t('Who gets the alerts', 'யாருக்கு அறிவிப்பு வர வேண்டும்'), { rows: 2, style: 'min-height:80px', maxLength: 600, required: true, value: (a.to || []).join('\n') }, t('One email address on each line, up to 5', 'ஒவ்வொரு வரியிலும் ஒரு மின்னஞ்சல் முகவரி; அதிகபட்சம் 5'));
+  const [l2, from] = input(t('Gmail address that sends them', 'அவற்றை அனுப்பும் Gmail முகவரி'), { inputMode: 'email', maxLength: 120, required: true, value: a.from || '' }, t('It can be the same address', 'அதே முகவரியாகவும் இருக்கலாம்'));
+  const [l3, pw] = input(t('App password of that Gmail', 'அந்த Gmail-இன் App password'), { type: 'password', autocomplete: 'off', maxLength: 40 }, a.on ? t('Leave empty to keep the saved one', 'சேமித்ததையே பயன்படுத்த, காலியாக விடுங்கள்') : t('16 letters that Google makes for you. It is not your normal password.', 'Google உருவாக்கித் தரும் 16 எழுத்துகள். இது உங்கள் வழக்கமான கடவுச்சொல் அல்ல.'));
+  const save = async () => { await api('alerts', { to: to.value.split(/[\s,;]+/).filter(Boolean), from: from.value.trim(), password: pw.value }); await refresh(); toast(t('Saved. A test email is on its way.', 'சேமிக்கப்பட்டது. சோதனை மின்னஞ்சல் அனுப்பப்பட்டது.')); };
+  return h('form', { className: 'card', id: 'alerts', onsubmit: (e) => { e.preventDefault(); busy(ok, er, save); } }, h('h2', { style: 'margin-top:0' }, t('Email alerts', 'மின்னஞ்சல் அறிவிப்புகள்'), ' ', h('span', { className: 'tag ' + (a.on && !a.problem ? 'on' : 'warn') }, !a.on ? t('Off', 'இயக்கத்தில் இல்லை') : a.problem ? t('Problem', 'சிக்கல்') : t('On', 'இயக்கத்தில் உள்ளது'))),
+    h('p', { className: 'note' }, t('Get an email when someone sends a message or registers as a volunteer. It says how many are new, not who they are. Several in ten minutes come as one email.', 'யாராவது செய்தி அனுப்பினால் அல்லது தன்னார்வலராகப் பதிவு செய்தால் மின்னஞ்சல் வரும். எத்தனை புதியவை என்று மட்டும் சொல்லும்; யார் என்று சொல்லாது. பத்து நிமிடத்திற்குள் வருபவை ஒரே மின்னஞ்சலாக வரும்.')),
+    a.problem && h('p', { className: 'err' }, errorText(a.problem)), h('div', { className: 'field' }, l1), h('div', { className: 'field' }, l2), h('div', { className: 'field' }, l3),
+    h('details', { style: 'margin-top:12px' }, h('summary', { style: 'font-size:17px' }, t('How to get an app password', 'App password பெறுவது எப்படி')), h('ol', {}, h('li', {}, t('Sign in to that Gmail and turn on 2-Step Verification, if it is off.', 'அந்த Gmail-இல் உள்நுழைந்து, 2-Step Verification இயக்கத்தில் இல்லையெனில் இயக்குங்கள்.')), h('li', {}, t('Open ', 'இந்தப் பக்கத்தைத் திறங்கள்: '), h('a', { href: 'https://myaccount.google.com/apppasswords', target: '_blank', rel: 'noopener noreferrer' }, 'myaccount.google.com/apppasswords')), h('li', {}, t('Type a name, such as NGF website, and choose Create.', 'NGF website போன்ற ஒரு பெயரை எழுதி, Create என்பதைத் தேர்ந்தெடுங்கள்.')), h('li', {}, t('Copy the 16 letters and paste them above.', '16 எழுத்துகளை நகலெடுத்து மேலே ஒட்டுங்கள்.')))), er,
+    h('div', { className: 'row' }, ok, a.on && h('button', { type: 'button', className: 'btn', onclick: async (e) => { const b = e.currentTarget; if (await sure(t('Turn off email alerts?', 'மின்னஞ்சல் அறிவிப்புகளை நிறுத்தவா?'), t('The saved app password is deleted too.', 'சேமித்த App password-உம் நீக்கப்படும்.'), t('Turn off', 'நிறுத்து'))) busy(b, er, async () => { await api('alerts-off', {}); await refresh(); toast(t('Email alerts are off.', 'மின்னஞ்சல் அறிவிப்புகள் நிறுத்தப்பட்டன.')); }); } }, t('Turn off', 'நிறுத்து'))));
+}
+
 function page(kind) {
   const k = KINDS[kind], box = h('div', {}, h('p', { className: 'note', role: 'status' }, t('Loading…', 'ஏற்றப்படுகிறது…')));
   const load = async () => {
@@ -63,7 +83,7 @@ function page(kind) {
     } catch (e) { box.replaceChildren(h('p', { className: 'err', role: 'alert' }, e.message), h('div', { className: 'row' }, h('button', { type: 'button', className: 'btn', onclick: load }, t('Try again', 'மீண்டும் முயல்க')))); }
   };
   load();
-  return [h('h1', {}, k.title()), h('p', { className: 'note', style: 'margin-bottom:18px' }, k.note()), box];
+  return [h('h1', {}, k.title()), h('p', { className: 'note', style: 'margin-bottom:18px' }, k.note() + ' ', alertNote()), box];
 }
 export const messages = () => page('message');
 export const volunteers = () => page('volunteer');

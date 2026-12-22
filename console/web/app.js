@@ -1,6 +1,6 @@
 // NGF control panel. Every label is written as t('English', 'தமிழ்').
 import { openHelp, setupHelp } from './helper.js';
-import { messages, volunteers } from './messages.js';
+import { alertsCard, messages, volunteers } from './messages.js';
 import { hasWords, loadWords, VIEWS } from './text.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,12 +54,16 @@ const ERRORS = {
   'bad-web-link': () => t('One of the links is not right. Copy the whole address, starting with https://', 'இணைப்புகளில் ஒன்று சரியில்லை. https:// உடன் தொடங்கும் முழு முகவரியை நகலெடுங்கள்.'),
   'photo-missing': () => t('The photo was not saved. Choose it again.', 'படம் சேமிக்கப்படவில்லை. மீண்டும் தேர்ந்தெடுங்கள்.'),
   changed: () => t('Someone else changed this while you had it open. Copy your words, then reload this page.', 'நீங்கள் திறந்திருந்தபோது வேறொருவர் இதை மாற்றியுள்ளார். உங்கள் உரையை நகலெடுத்து, இந்தப் பக்கத்தை மீண்டும் ஏற்றுங்கள்.'),
+  'mail-login': () => t('Gmail did not accept this address and app password. Check both. If the Google password was changed, make a new app password.', 'இந்த முகவரியையும் App password-ஐயும் Gmail ஏற்கவில்லை. இரண்டையும் சரிபாருங்கள். Google கடவுச்சொல் மாற்றப்பட்டிருந்தால், புதிய App password உருவாக்குங்கள்.'),
+  'mail-to': () => t('Gmail could not send to one of the addresses. Check who gets the alerts.', 'முகவரிகளில் ஒன்றுக்கு Gmail-ஆல் அனுப்ப முடியவில்லை. யாருக்கு அறிவிப்பு வர வேண்டும் என்பதைச் சரிபாருங்கள்.'),
+  'mail-fail': () => t('The email could not be sent just now. Please try again later.', 'இப்போது மின்னஞ்சலை அனுப்ப முடியவில்லை. பிறகு மீண்டும் முயலுங்கள்.'),
+  'need-app-password': () => t('Paste the app password of this Gmail address.', 'இந்த Gmail முகவரியின் App password-ஐ ஒட்டுங்கள்.'),
   gone: () => t('This was already deleted.', 'இது ஏற்கெனவே நீக்கப்பட்டது.'),
   yourself: () => t('You cannot do this to your own account.', 'உங்கள் சொந்தக் கணக்கிற்கு இதைச் செய்ய முடியாது.'),
   full: () => t('There is no space left. Ask the website team for help.', 'இடம் நிரம்பிவிட்டது. இணையதளக் குழுவின் உதவியைக் கேளுங்கள்.'),
   offline: () => t('No internet connection. Check it and try again.', 'இணைய இணைப்பு இல்லை. சரிபார்த்து மீண்டும் முயலுங்கள்.'),
 };
-const errorText = (code) => (ERRORS[code] || (() => t('Something went wrong. Please try again.', 'ஏதோ தவறு நேர்ந்தது. மீண்டும் முயலுங்கள்.')))();
+export const errorText = (code) => (ERRORS[code] || (() => t('Something went wrong. Please try again.', 'ஏதோ தவறு நேர்ந்தது. மீண்டும் முயலுங்கள்.')))();
 const fail = (code) => Object.assign(new Error(errorText(code)), { code });
 
 let signingIn = null;
@@ -255,6 +259,7 @@ function account() {
     out.push(h('ul', { className: 'list', style: 'margin-top:18px' }, S.people.map((p) => { const e2 = errP(), me = p.name === S.me.name; return h('li', { className: 'item' }, h('div', {}, h('b', {}, p.name + (me ? t(' (you)', ' (நீங்கள்)') : '')), h('span', { className: 'note' }, (p.role === 'owner' ? t('Main admin', 'முதன்மை நிர்வாகி') : t('Editor', 'திருத்துபவர்')) + (p.ready ? '' : t(', has not set a password yet', ', இன்னும் கடவுச்சொல் அமைக்கவில்லை'))), e2), !me && h('button', { type: 'button', className: 'link', onclick: (e) => busy(e.currentTarget, e2, () => showLink(p.name, p.role)) }, t('New link', 'புதிய இணைப்பு')), !me && h('button', { type: 'button', className: 'link', style: 'color:#a61b1b', onclick: async (e) => { const b = e.currentTarget; if (await sure(t(`Remove ${p.name}?`, `${p.name} அவர்களை நீக்கவா?`), t('They are signed out and cannot come back in. Their stories stay.', 'அவர் வெளியேற்றப்படுவார்; மீண்டும் நுழைய முடியாது. அவரது கதைகள் இருக்கும்.'), t('Remove', 'நீக்கு'))) busy(b, e2, async () => { await api('person-remove', { name: p.name }); await refresh(); }); } }, t('Remove', 'நீக்கு'))); })),
       h('form', { className: 'card', onsubmit: (e) => { e.preventDefault(); busy(ok, er, async () => { const n = name.value.trim(); if (S.people.some((p) => p.name.toLowerCase() === n.toLowerCase())) throw new Error(t('This person is already in the list. Use “New link”.', 'இவர் ஏற்கெனவே பட்டியலில் உள்ளார். “புதிய இணைப்பு” பயன்படுத்துங்கள்.')); await showLink(n, role); }); } }, h('h2', { style: 'margin-top:0' }, t('Add a person', 'நபரைச் சேர்')), a, h('div', { className: 'field' }, ro), er, h('div', { className: 'row' }, ok)));
   }
+  if (S.people) out.push(alertsCard());
   const [a, old] = input(t('Current password', 'தற்போதைய கடவுச்சொல்'), { type: 'password', autocomplete: 'current-password', required: true }), [b, pw] = input(t('New password', 'புதிய கடவுச்சொல்'), { type: 'password', autocomplete: 'new-password', required: true }, t('At least 10 letters or numbers', 'குறைந்தது 10 எழுத்துகள் அல்லது எண்கள்')), er = errP(), ok = h('button', { className: 'btn main' }, t('Change my password', 'கடவுச்சொல்லை மாற்று'));
   out.push(h('form', { className: 'card', onsubmit: (e) => { e.preventDefault(); busy(ok, er, async () => { await api('password', { old: old.value, password: pw.value }); old.value = pw.value = ''; toast(t('Your password is changed.', 'கடவுச்சொல் மாற்றப்பட்டது.')); }); } }, S.people && h('h2', { style: 'margin-top:0' }, t('My password', 'என் கடவுச்சொல்')), a, h('div', { className: 'field' }, b), er, h('div', { className: 'row' }, ok)));
   return out;
