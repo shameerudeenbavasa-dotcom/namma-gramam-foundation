@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Link } from 'react-router-dom';
 import { OFFICIAL_ASSETS } from '../assets/assetPaths';
 import { ORGANISATION_DATA } from '../data/organisation';
+import { hasCustomHero } from '../data/siteContent';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { contactLink } from '../i18n/routes';
@@ -217,15 +218,17 @@ export function HomePage() {
 
   useScrollReveal(pageRef, language);
 
+  // A photo chosen in the control panel may be dark, so a light veil keeps the heading readable.
+  const heroImage = `${hasCustomHero() ? 'linear-gradient(rgba(255,255,255,.66), rgba(255,255,255,.5)), ' : ''}url(${OFFICIAL_ASSETS.hero.src})`;
   const { nok, nol } = c.initiatives.flagship;
   const volunteerUrl = ORGANISATION_DATA.volunteerFormUrl;
 
   return (
     <div className="ngf-home" ref={pageRef}>
       {/* ------------------------------------------------------------ Hero */}
-      <section className="hero" style={{ backgroundImage: `url(${OFFICIAL_ASSETS.hero.src})` }}>
+      <section className="hero" style={{ backgroundImage: heroImage }}>
         <HeroNature />
-        <HeroBranch />
+        {hasCustomHero() ? null : <HeroBranch />}
         <div className="wrap">
           <p className="welcome fade" style={d(0.05)}>
             {h.hero.welcome}

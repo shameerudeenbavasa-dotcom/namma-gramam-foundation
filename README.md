@@ -36,6 +36,12 @@ These spots are clearly marked on the site as "to be published" until the real c
   `draftNoticeBadge`/`draftNoticeText` in `content.ta.ts` once approved.
 - **Privacy Policy and Terms & Conditions** — drafts, to be reviewed.
 
+## Control panel
+
+NGF's own team changes stories and pictures at `/console/` (not linked from the site, sign-in needed).
+The code is in `console/`; see `console/README.md`. What they save is kept on the server in `/var/lib/ngf`,
+never in this repository, so deploying the site does not overwrite it.
+
 ## Contact form
 
 Messages are delivered by [FormSubmit](https://formsubmit.co) to the address in `contactFormRecipient`.
