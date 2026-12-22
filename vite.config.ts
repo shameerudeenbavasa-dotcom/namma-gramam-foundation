@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { siteFiles } from './site-files';
 
 export default defineConfig({
-  // GitHub Pages serves the site under /namma-gramam-foundation/; the Oracle server build sets BASE_PATH=/.
+  // The Oracle server build sets BASE_PATH=/; without it the site is built for the sub-path /namma-gramam-foundation/.
   base: process.env.BASE_PATH || '/namma-gramam-foundation/',
   plugins: [react(), tailwindcss(), siteFiles()],
   build: {

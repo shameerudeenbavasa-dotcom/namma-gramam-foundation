@@ -729,8 +729,8 @@ export const en = {
       {
         heading: 'Website hosting and third-party services',
         paragraphs: [
-          'This website runs on an Oracle Cloud server in Hyderabad, India. Like most websites, the server records each visit: your IP address, the page you opened, the time and the type of browser. We use these records only to keep the website safe and working, and they are deleted after about two weeks. A second copy of the website is hosted on GitHub Pages.',
-          'The website loads fonts from Google Fonts. Google and GitHub may receive technical information such as your IP address, as described in their own privacy policies.',
+          'This website runs on an Oracle Cloud server in Hyderabad, India. Like most websites, the server records each visit: your IP address, the page you opened, the time and the type of browser. We use these records only to keep the website safe and working, and they are deleted after about two weeks.',
+          'The website loads fonts from Google Fonts. Google may receive technical information such as your IP address, as described in its own privacy policy.',
         ],
       },
       {

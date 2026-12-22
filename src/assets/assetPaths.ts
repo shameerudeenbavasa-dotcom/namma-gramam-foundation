@@ -1,4 +1,4 @@
-// Files in /public are served under Vite's `base` (e.g. /namma-gramam-foundation/ on GitHub Pages),
+// Files in /public are served under Vite's `base` (/ on the live server, /namma-gramam-foundation/ by default),
 // so every path must be prefixed with BASE_URL rather than hardcoded from the domain root.
 const asset = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
 

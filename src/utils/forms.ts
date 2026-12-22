@@ -21,7 +21,7 @@ export function isValidPhone(value: string) {
   return digits.length >= 10 && digits.length <= 15;
 }
 
-/** Only NGF's own server can store what visitors send. The copy on GitHub Pages opens the visitor's email app instead. */
+/** Only NGF's own server can store what visitors send. A copy served from anywhere else (a sub-path) opens the visitor's email app instead. */
 export const HAS_SERVER = import.meta.env.BASE_URL === '/';
 
 /** Saves a form on NGF's own server, where NGF's team reads it in the control panel. */
