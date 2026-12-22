@@ -5,14 +5,14 @@
   --line: #EFEFEC; --line2: #D9D9D4; --blue: #586BB0; --blue-text: #3F519A;
   --blue-tint: rgba(88, 107, 176, 0.08); --red: #CE272C; --red-tint: rgba(206, 39, 44, 0.08);
   --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --tamil: 'Noto Sans Tamil', 'Inter', sans-serif; --ease: cubic-bezier(.22, 1, .36, 1);
+  --tamil: 'Hind Madurai', 'Inter', sans-serif; --ease: cubic-bezier(.22, 1, .36, 1);
   --radius-sm: 12px; --radius-md: 18px; --radius-lg: 24px;
   font-family: var(--sans); color: var(--ink); background: var(--bg); font-size: 16px; line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 
   &:lang(ta) {
-    --serif: 'Noto Sans Tamil', 'Inter', system-ui, sans-serif;
-    --sans: 'Noto Sans Tamil', 'Inter', system-ui, -apple-system, sans-serif;
+    --serif: 'Noto Serif Tamil', 'Fraunces', Georgia, serif;
+    --sans: 'Inter', 'Hind Madurai', system-ui, -apple-system, sans-serif;
     line-height: 1.76;
   }
   img { max-width: 100%; height: auto; display: block; }

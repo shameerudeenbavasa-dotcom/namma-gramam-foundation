@@ -92,7 +92,7 @@ export function ImpactPage() {
                         )}
                         {item}
                       </span>
-                      <span className="shrink-0 px-2 py-0.5 rounded bg-[#EEF0F7] text-[11px] font-semibold text-[#586BB0]">
+                      <span className="px-2 py-0.5 rounded text-center bg-[#EEF0F7] text-[11px] font-semibold text-[#586BB0]">
                         {c.common.pendingBadge}
                       </span>
                     </li>
