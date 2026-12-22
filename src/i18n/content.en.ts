@@ -58,6 +58,7 @@ export const en = {
     initiatives: 'Our Initiatives — Namma Gramam Foundation',
     approach: 'Our Approach — Namma Gramam Foundation',
     change: 'Be a Part of Change — Namma Gramam Foundation',
+    volunteer: 'Volunteer Registration — Namma Gramam Foundation',
     stories: 'Stories — Namma Gramam Foundation',
     contact: 'Contact — Namma Gramam Foundation',
     impact: 'Impact & Transparency — Namma Gramam Foundation',
@@ -405,8 +406,6 @@ export const en = {
         'Join us in supporting community engagement, programme activities and meaningful development initiatives.',
       ],
       button: 'Register as a Volunteer',
-      formPendingNote:
-        'Our online volunteer registration form opens soon. Until then, this button takes you to a volunteer enquiry on our Contact page.',
       interestAreasLabel: 'Areas you can volunteer in',
       interestAreas: [
         'Education & Youth Development',
@@ -663,6 +662,51 @@ export const en = {
     },
   },
 
+  /* ------------------------------------------------ VOLUNTEER REGISTRATION */
+  volunteer: {
+    header: {
+      eyebrow: 'Volunteer With Us',
+      title: 'Volunteer Registration',
+      lead: 'Your time, knowledge and skills can make a difference. Tell us a little about yourself, and Namma Gramam Foundation will contact you.',
+    },
+    form: {
+      title: 'Register as a Volunteer',
+      fields: {
+        name: 'Full Name',
+        phone: 'WhatsApp / Mobile Number',
+        email: 'Email Address',
+        city: 'City / District',
+        status: 'Current Status',
+        statusOther: 'Please tell us your current status',
+        interests: 'Areas of Interest',
+        interestsHint: 'Choose one or more.',
+        mode: 'Preferred Volunteering Mode',
+        why: 'Why would you like to volunteer with NGF? (Optional)',
+      },
+      statuses: [
+        { id: 'school', label: 'School Student' },
+        { id: 'college', label: 'College Student' },
+        { id: 'working', label: 'Working Professional' },
+        { id: 'business', label: 'Entrepreneur / Self-employed' },
+        { id: 'other', label: 'Other' },
+      ],
+      cityPlaceholder: 'For example, Madurai',
+      errors: {
+        city: 'Please enter your city or district.',
+        status: 'Please choose your current status.',
+        statusOther: 'Please tell us your current status.',
+        interests: 'Please choose at least one area.',
+        mode: 'Please choose how you would like to volunteer.',
+      },
+      submit: 'Register',
+      privacyPrefix: 'By registering, you agree to our',
+      sentTitle: 'Thank you for registering',
+      sentBody: 'Namma Gramam Foundation has received your details and will contact you.',
+      errorText: 'Your registration could not be sent just now. Please try again, or use your email app instead.',
+      again: 'Register another person',
+    },
+  },
+
   /* ------------------------------------------------------------- LEGAL */
   privacy: {
     header: { eyebrow: 'Legal', title: 'Privacy Policy', lead: 'How Namma Gramam Foundation handles information shared through this website.' },
@@ -672,7 +716,7 @@ export const en = {
         heading: 'Information you share with us',
         paragraphs: [
           'This website does not have user accounts for visitors. When you press “Send Message” on the contact form, your name, email address, phone number, organisation (if you give one) and message are saved on our own server. Only people authorised by NGF can sign in and read them. If the form cannot send your message, you can choose to send it from your own email app instead.',
-          'If you register as a volunteer through our Google Form, the information you submit there is handled by Google and shared with NGF to coordinate volunteering.',
+          'When you register as a volunteer, the details you enter (your name, phone number, email address, city or district, current status, interests and, if you give one, your reason) are saved on the same server and read by the same people, to coordinate volunteering.',
           'We use the information you send us only to respond to you and to follow up on your enquiry, volunteering or partnership. We keep it only for as long as we need it for this. A backup copy is kept on a separate private server and is deleted after about 30 days.',
         ],
       },
@@ -726,7 +770,7 @@ export const en = {
         heading: 'Contributions and external links',
         paragraphs: [
           'No payments are collected through this website. Any support or contribution is arranged directly with NGF.',
-          'Links to other websites, such as Google Forms, are provided for convenience. We are not responsible for the content or practices of those websites.',
+          'Links to other websites are provided for convenience. We are not responsible for the content or practices of those websites.',
         ],
       },
       {

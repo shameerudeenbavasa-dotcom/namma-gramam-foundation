@@ -18,6 +18,7 @@ PUBLIC = DATA / 'public' / 'content'
 UPLOADS = PUBLIC / 'uploads'
 SECTIONS = ('namma-oor-kathai', 'community-stories', 'perspectives', 'news')
 ENQUIRIES = ('general', 'volunteer', 'partnership', 'collaboration', 'other')
+STATUSES = ('school', 'college', 'working', 'business', 'other')
 SOCIAL = ('facebook', 'instagram', 'youtube', 'x', 'linkedin', 'whatsapp')
 SLOTS = ('hero', 'belief', 'storytelling', 'education', 'livelihood', 'community')
 MAX_UPLOAD, MAX_JSON = 6 * 1024 * 1024, 300 * 1024
@@ -50,6 +51,10 @@ def write(path, value, mode=0o600):
         os.fsync(f.fileno())
     os.chmod(tmp, mode)
     os.replace(tmp, path)
+
+
+def waiting(sort):
+    return sum(not m['done'] for m in read(INBOX[sort][0], []))
 
 
 def content():
@@ -123,20 +128,47 @@ def info(v):
         if not isinstance(out['office'], list) or len(out['office']) > 8:
             raise Bad('invalid')
     social = v.get('social') if isinstance(v.get('social'), dict) else {}
-    out['volunteer'] = link(v.get('volunteer'))
     out['social'] = {k: link(social[k]) for k in SOCIAL if social.get(k)}
     return out
 
 
+def person(b):
+    """What both forms on the website ask for. The website checks these too, with friendlier words."""
+    m = {'name': line(b.get('name'), 120), 'email': line(b.get('email'), 160), 'phone': line(b.get('phone'), 40)}
+    if not m['name'] or not re.fullmatch(r'[^\s@<>?&"]+@[^\s@<>?&"]+\.[^\s@<>?&"]+', m['email']):
+        raise Bad('invalid')
+    if not re.fullmatch(r'\+?[\d\s()-]+', m['phone'], re.A) or not 10 <= len(re.sub(r'\D', '', m['phone'])) <= 15:
+        raise Bad('invalid')
+    return {'id': secrets.token_hex(8), 'at': int(time.time()), 'done': False, **m}
+
+
+def line(v, n):
+    return ' '.join(words({'en': v}, n)['en'].split())
+
+
 def message(b):
-    """A message from the website's contact form. The website checks these too, with friendlier words."""
-    line = lambda k, n: ' '.join(words({'en': b.get(k)}, n)['en'].split())
-    m = {'name': line('name', 120), 'email': line('email', 160), 'phone': line('phone', 40), 'organisation': line('organisation', 160), 'message': words({'en': b.get('message')}, 5000)['en']}
-    if not m['name'] or len(m['message']) < 10 or b.get('enquiry') not in ENQUIRIES:
+    """A message from the contact form."""
+    m = {**person(b), 'enquiry': b.get('enquiry'), 'organisation': line(b.get('organisation'), 160), 'message': words({'en': b.get('message')}, 5000)['en']}
+    if len(m['message']) < 10 or m['enquiry'] not in ENQUIRIES:
         raise Bad('invalid')
-    if not re.fullmatch(r'[^\s@<>?&"]+@[^\s@<>?&"]+\.[^\s@<>?&"]+', m['email']) or not re.fullmatch(r'\+?[\d\s()-]+', m['phone'], re.A) or not 10 <= len(re.sub(r'\D', '', m['phone'])) <= 15:
+    return m
+
+
+def volunteer(b):
+    """A volunteer registration. NGF can change the lists of areas and modes, so those are kept as words."""
+    areas = b.get('interests')
+    if not isinstance(areas, list) or not 1 <= len(areas) <= 40 or b.get('status') not in STATUSES:
         raise Bad('invalid')
-    return {'id': secrets.token_hex(8), 'at': int(time.time()), 'done': False, 'enquiry': b['enquiry'], **m}
+    m = {**person(b), 'city': line(b.get('city'), 120), 'status': b['status'], 'statusOther': line(b.get('statusOther'), 120) if b['status'] == 'other' else '',
+         'interests': [line(x, 300) for x in areas], 'mode': line(b.get('mode'), 300), 'why': words({'en': b.get('why')}, 3000)['en']}
+    if not m['city'] or not m['mode'] or not all(m['interests']) or (m['status'] == 'other' and not m['statusOther']):
+        raise Bad('invalid')
+    return m
+
+
+# What visitors send: the file it is kept in, what checks it, and how many one address may send before it has to wait.
+# Volunteers often register together on one school or college connection, so they get more.
+INBOX = {'message': ('messages.json', message, 10), 'volunteer': ('volunteers.json', volunteer, 60)}
 
 
 def leaders(v):
@@ -334,24 +366,25 @@ class Handler(BaseHTTPRequestHandler):
             key, me = self.who()
             people = read('people.json', {})
             return self.send(200, {
-                'me': {'name': me['name'], 'role': me['role']}, **content(), 'newMessages': sum(not m['done'] for m in read('messages.json', [])),
+                'me': {'name': me['name'], 'role': me['role']}, **content(), 'newMessages': waiting('message'), 'newVolunteers': waiting('volunteer'),
                 'history': [{k: h[k] for k in ('id', 'at', 'who', 'what', 'title')} for h in reversed(read('history.json', []))][:40],
                 'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash'])} for x in people.values()] if me['role'] == 'owner' else None})
-        if p == '/console/api/messages':
+        if p in ('/console/api/messages', '/console/api/volunteers'):
             self.who()
-            return self.send(200, {'messages': read('messages.json', [])[::-1]})
+            return self.send(200, {'list': read(INBOX[p[len('/console/api/'):-1]][0], [])[::-1]})
         name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/messages.js': 'messages.js', '/console/style.css': 'style.css'}.get(p)
         if not name:
             raise Bad('not-found', 404)
         f = WEB / name
         self.send(200, f.read_bytes(), TYPES[f.suffix])
 
-    def contact(self):
+    def contact(self, sort):
         """Open to everyone: it only ever adds a message, and never shows one."""
         raw = self.body(40 * 1024)
         if self.headers.get_content_type() != 'application/json' or self.headers.get('Origin', SITE) != SITE:  # only the website's own form
             raise Bad('not-found', 404)
-        keys = {'msg:' + (self.headers.get('X-Real-IP') or self.client_address[0]): 10, 'msg:all': 100}  # many phones can share one address
+        file, check, most = INBOX[sort]
+        keys = {sort + ':' + (self.headers.get('X-Real-IP') or self.client_address[0]): most, sort + ':all': most * 10}
         limited(keys)
         limited(keys, True)
         try:
@@ -362,18 +395,18 @@ class Handler(BaseHTTPRequestHandler):
             raise Bad('invalid')
         if b.get('website'):  # a hidden box that only spam programs fill in
             return self.send(200, {'ok': 1})
-        m = message(b)
+        m = check(b)
         with LOCK:
-            all_ = read('messages.json', [])
+            all_ = read(file, [])
             if len(all_) >= MAX_MESSAGES:
                 raise Bad('full', 503)
-            write(DATA / 'messages.json', all_ + [m])
+            write(DATA / file, all_ + [m])
         self.send(200, {'ok': 1})
 
     def post(self):
         p = self.path.split('?')[0]
-        if p == '/api/contact':
-            return self.contact()
+        if p in ('/api/contact', '/api/volunteer'):
+            return self.contact('message' if p == '/api/contact' else 'volunteer')
         raw = self.body(MAX_UPLOAD if p == '/console/api/upload' else MAX_JSON)  # always read it all, so a refusal cannot upset the next request
         if not p.startswith('/console/api/') or self.headers.get('X-NGF') != '1':  # other websites cannot send this header
             raise Bad('not-found', 404)
@@ -513,17 +546,18 @@ class Handler(BaseHTTPRequestHandler):
                 c[p] = value
             change(by, p, words(b.get('title'), 200), edit)
             return self.send(200, {'ok': 1})
-        if p in ('message-done', 'message-delete'):
+        if p in ('message-done', 'message-delete', 'volunteer-done', 'volunteer-delete'):
+            sort, act = p.split('-')
             with LOCK:
-                all_ = read('messages.json', [])
+                all_ = read(INBOX[sort][0], [])
                 m = next((x for x in all_ if x['id'] == b.get('id')), None)
                 if not m:
                     raise Bad('gone', 409)
-                if p == 'message-delete':
+                if act == 'delete':
                     all_.remove(m)
                 else:
                     m['done'] = b.get('done') is True
-                write(DATA / 'messages.json', all_)
+                write(DATA / INBOX[sort][0], all_)
             return self.send(200, {'ok': 1})
         if p == 'undo':
             with LOCK:

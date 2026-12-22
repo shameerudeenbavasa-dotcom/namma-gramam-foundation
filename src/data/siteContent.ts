@@ -25,7 +25,7 @@ interface SiteContentFile {
   images: Partial<Record<'hero' | 'belief' | 'storytelling' | 'education' | 'livelihood' | 'community', Photo>>;
   /** Changed words, by their place in content.en.ts / content.ta.ts, such as "about.vision.text". */
   text?: Record<Language, Record<string, string | string[]>>;
-  info?: { email?: string; office?: string[]; volunteer?: string; social?: Record<string, string> };
+  info?: { email?: string; office?: string[]; social?: Record<string, string> };
   leaders?: { name: Words; role: Words; bio: Words; photo: Photo | null }[] | null;
 }
 
@@ -86,7 +86,6 @@ function applyWords({ text, info, leaders }: Partial<SiteContentFile>) {
   }
   if (info?.email) ORGANISATION_DATA.contact.email = info.email;
   if (isTexts(info?.office)) ORGANISATION_DATA.contact.registeredOffice = info.office;
-  if (typeof info?.volunteer === 'string') ORGANISATION_DATA.volunteerFormUrl = isWebLink(info.volunteer) ? info.volunteer : '';
   ORGANISATION_DATA.socialLinks = Object.entries(info?.social ?? {}).flatMap(([k, url]) => (SOCIAL_NAMES[k] && isWebLink(url) ? [{ label: SOCIAL_NAMES[k], url }] : []));
 }
 

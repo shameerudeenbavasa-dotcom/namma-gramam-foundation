@@ -61,7 +61,7 @@ async function save(path, body) {
 }
 
 /* ---------- what it can do ---------- */
-const JOBS = () => [[t('Add a new story', 'புதிய கதையைச் சேர்'), addStory], [t('Change a story', 'கதையை மாற்று'), editStory], [t('Change a picture on the website', 'இணையதளப் படத்தை மாற்று'), changePicture], [t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), changeWords], [t('Change contact details or links', 'தொடர்பு விவரங்களை அல்லது இணைப்புகளை மாற்று'), changeInfo], [t('Read messages from visitors', 'பார்வையாளர்களின் செய்திகளைப் படி'), readMessages], [t('Undo the last change', 'கடைசி மாற்றத்தைத் திரும்பப் பெறு'), undo]];
+const JOBS = () => [[t('Add a new story', 'புதிய கதையைச் சேர்'), addStory], [t('Change a story', 'கதையை மாற்று'), editStory], [t('Change a picture on the website', 'இணையதளப் படத்தை மாற்று'), changePicture], [t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), changeWords], [t('Change contact details or links', 'தொடர்பு விவரங்களை அல்லது இணைப்புகளை மாற்று'), changeInfo], [t('Read messages from visitors', 'பார்வையாளர்களின் செய்திகளைப் படி'), readMessages], [t('See who wants to volunteer', 'தன்னார்வலர்களைப் பார்'), seeVolunteers], [t('Undo the last change', 'கடைசி மாற்றத்தைத் திரும்பப் பெறு'), undo]];
 const has = (s, ...w) => w.some((x) => s.includes(x));
 /** Works out what a typed request is about. */
 function understand(text) {
@@ -69,7 +69,8 @@ function understand(text) {
   if (has(s, 'password', 'login', 'sign in', 'கடவுச்சொல்', 'உள்நுழை')) return () => tell(t('Open the last tab at the top of this page to change your password. If you forgot it, the main admin can make a new link for you.', 'கடவுச்சொல்லை மாற்ற, மேலே உள்ள கடைசிப் பகுதியைத் திறங்கள். மறந்துவிட்டால், முதன்மை நிர்வாகி புதிய இணைப்பை உருவாக்கித் தருவார்.'));
   if (has(s, 'undo', 'mistake', 'wrong', 'go back', 'restore', 'bring back', 'திரும்ப', 'தவறு', 'மீட்')) return undo;
   if (has(s, 'message', 'enquir', 'inbox', 'who wrote', 'செய்திகளை', 'விசாரணை')) return readMessages;
-  if (has(s, 'email', 'address', 'phone', 'contact', 'facebook', 'instagram', 'youtube', 'whatsapp', 'linkedin', 'social', 'volunteer form', 'google form', 'மின்னஞ்சல்', 'முகவரி', 'தொடர்பு', 'சமூக ஊடக')) return changeInfo;
+  if (has(s, 'volunteer', 'registration', 'registered', 'தன்னார்வ') && !has(s, 'word', 'text', 'change', 'picture', 'photo', 'story', 'உரை', 'மாற்ற', 'படம்', 'கதை')) return seeVolunteers;
+  if (has(s, 'email', 'address', 'phone', 'contact', 'facebook', 'instagram', 'youtube', 'whatsapp', 'linkedin', 'social', 'மின்னஞ்சல்', 'முகவரி', 'தொடர்பு', 'சமூக ஊடக')) return changeInfo;
   if (has(s, 'leader', 'director', 'founder', 'team', 'தலைமை', 'இயக்குந')) return () => { say(t('I opened the list of leaders for you. Choose “Change” next to a name.', 'தலைமைக் குழுப் பட்டியலைத் திறந்துள்ளேன். பெயருக்கு அருகே “மாற்று” என்பதைத் தேர்ந்தெடுங்கள்.')); return go({ view: 'leaders' }); };
   const story = has(s, 'story', 'stories', 'article', 'news', 'கதை', 'செய்தி', 'கட்டுரை'), pic = has(s, 'picture', 'photo', 'image', 'banner', 'background', 'படம்', 'படத்', 'புகைப்பட');
   if (has(s, 'add', 'new', 'write', 'create', 'publish', 'post', 'சேர்', 'புதிய', 'எழுத', 'வெளியிட') && (story || !pic)) return addStory;
@@ -182,7 +183,7 @@ async function changeWords() {
 async function changeInfo() {
   if (!hasWords()) return changeWords();
   const v = infoNow(); say(t('Which one?', 'எதை மாற்ற வேண்டும்?'));
-  const k = await choose([[t('Email shown to visitors', 'பார்வையாளர்களுக்குக் காட்டப்படும் மின்னஞ்சல்'), 'email'], [t('Registered office', 'பதிவு அலுவலகம்'), 'office'], [t('Volunteer form link', 'தன்னார்வலர் படிவ இணைப்பு'), 'volunteer'], ...SOCIAL.map(([id, n]) => [n, 'social.' + id])]);
+  const k = await choose([[t('Email shown to visitors', 'பார்வையாளர்களுக்குக் காட்டப்படும் மின்னஞ்சல்'), 'email'], [t('Registered office', 'பதிவு அலுவலகம்'), 'office'], ...SOCIAL.map(([id, n]) => [n, 'social.' + id])]);
   const soc = k.startsWith('social.') && k.slice(7), old = soc ? v.social[soc] || '' : k === 'office' ? v.office.join('\n') : v[k];
   say(k === 'email' ? t('Type the new email address.', 'புதிய மின்னஞ்சல் முகவரியை எழுதுங்கள்.') : k === 'office' ? t('Type the new address, one part on each line.', 'புதிய முகவரியை எழுதுங்கள்; ஒவ்வொரு பகுதியும் ஒரு வரியில்.') : t('Paste the whole link, starting with https://', 'https:// உடன் தொடங்கும் முழு இணைப்பை ஒட்டுங்கள்.'));
   const a = await retype(old, { long: k === 'office', limit: 400, skip: old && k !== 'email' && k !== 'office' ? t('Remove it from the website', 'இணையதளத்திலிருந்து நீக்கு') : undefined });
@@ -192,6 +193,9 @@ async function changeInfo() {
 }
 async function readMessages() {
   await go('messages'); say(S.newMessages ? t(`I opened Messages. ${S.newMessages} new.`, `செய்திகளைத் திறந்துள்ளேன். புதியவை: ${S.newMessages}.`) : t('I opened Messages. There are no new ones.', 'செய்திகளைத் திறந்துள்ளேன். புதியவை இல்லை.'));
+}
+async function seeVolunteers() {
+  await go('volunteers'); say(S.newVolunteers ? t(`I opened Volunteers. ${S.newVolunteers} new.`, `தன்னார்வலர்களைத் திறந்துள்ளேன். புதியவர்கள்: ${S.newVolunteers}.`) : t('I opened Volunteers. There are no new ones.', 'தன்னார்வலர்களைத் திறந்துள்ளேன். புதியவர்கள் இல்லை.'));
 }
 async function undo() {
   const x = S.history[0]; if (!x) return say(t('There is nothing to undo.', 'திரும்பப் பெற எதுவும் இல்லை.'));

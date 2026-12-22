@@ -4,7 +4,7 @@ import { AlertCircle, Check, CheckCircle2, Copy, Info, Loader2, Mail, RotateCcw,
 import { Button, ExternalLinkButton } from '../components/Button';
 import { ORGANISATION_DATA } from '../data/organisation';
 import { useLanguage } from '../i18n/LanguageContext';
-import { buildMailtoHref, isValidEmail, isValidPhone } from '../utils/forms';
+import { buildMailtoHref, chipClass, HAS_SERVER, inputClass, isValidEmail, isValidPhone, sendToServer } from '../utils/forms';
 
 interface ContactFormState {
   name: string;
@@ -19,12 +19,6 @@ interface ContactFormState {
 type Errors = Partial<Record<keyof ContactFormState, string>>;
 
 const EMPTY: ContactFormState = { name: '', email: '', phone: '', organisation: '', enquiry: '', message: '' };
-
-const inputClass =
-  'w-full min-h-[46px] px-3.5 py-2.5 rounded-md border bg-[#FFFFFF] text-sm sm:text-base text-[#111418] placeholder:text-[#5E6470]/55 focus:border-[#586BB0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#586BB0]/25 transition-colors';
-
-/** Only NGF's own server can store messages. The copy on GitHub Pages opens the visitor's email app instead. */
-const directDelivery = import.meta.env.BASE_URL === '/';
 
 export function ContactForm() {
   const { c } = useLanguage();
@@ -92,17 +86,11 @@ export function ContactForm() {
     window.location.href = mailtoFor(data);
   };
 
-  /** Saves the message on NGF's own server, where NGF's team reads it in the control panel. */
   const deliver = async (data: ContactFormState, website: string) => {
     setSending(true);
     setSendError(false);
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, website }),
-      });
-      if (!res.ok) throw new Error('Delivery failed');
+      await sendToServer('contact', { ...data, website });
       setSentVia('delivered');
       setSent(data);
     } catch {
@@ -122,7 +110,7 @@ export function ContactForm() {
       return;
     }
     const data = { ...form };
-    if (directDelivery) {
+    if (HAS_SERVER) {
       void deliver(data, String(new FormData(e.currentTarget).get('website') ?? ''));
     } else {
       openEmailApp(data);
@@ -261,12 +249,7 @@ export function ContactForm() {
                 role="radio"
                 aria-checked={selected}
                 onClick={() => update('enquiry', cat.id)}
-                className={[
-                  'px-3.5 py-2 rounded-full border text-sm font-semibold transition-colors cursor-pointer',
-                  selected
-                    ? 'bg-[#586BB0] border-[#586BB0] text-white shadow-xs'
-                    : 'bg-[#FFFFFF] border-[#E6E6E1] text-[#111418] hover:border-[#586BB0] hover:text-[#586BB0]',
-                ].join(' ')}
+                className={chipClass(selected)}
               >
                 {cat.label}
               </button>
@@ -373,7 +356,7 @@ export function ContactForm() {
       {/* Spam trap for bots (hidden from people and screen readers) */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
-      {!directDelivery && (
+      {!HAS_SERVER && (
         <div className="flex items-start gap-2.5 rounded-md bg-[#EEF0F7] border border-[#586BB0]/25 p-3.5 text-xs sm:text-sm text-[#111418]">
           <Info className="w-4 h-4 mt-0.5 text-[#586BB0] shrink-0" aria-hidden="true" />
           <p>{f.howItWorks}</p>

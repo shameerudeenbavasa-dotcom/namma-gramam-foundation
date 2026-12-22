@@ -1,6 +1,6 @@
 // NGF control panel. Every label is written as t('English', 'தமிழ்').
 import { openHelp, setupHelp } from './helper.js';
-import { messages } from './messages.js';
+import { messages, volunteers } from './messages.js';
 import { hasWords, loadWords, VIEWS } from './text.js';
 
 const $ = (id) => document.getElementById(id);
@@ -153,14 +153,16 @@ function shell(inside) {
 }
 function draw() {
   shell(true); if (!$('help').hidden) $('helpBtn').hidden = true;
-  const tabs = [['home', t('Home', 'முகப்பு')], ['stories', t('Stories', 'கதைகள்')], ['pictures', t('Pictures', 'படங்கள்')], ['text', t('Page text', 'பக்க உரை')], ['messages', t('Messages', 'செய்திகள்')], ['changes', t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')], ['account', S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்')]];
+  const tabs = [['home', t('Home', 'முகப்பு')], ['stories', t('Stories', 'கதைகள்')], ['pictures', t('Pictures', 'படங்கள்')], ['text', t('Page text', 'பக்க உரை')], ['messages', t('Messages', 'செய்திகள்')], ['volunteers', t('Volunteers', 'தன்னார்வலர்கள்')], ['changes', t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')], ['account', S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்')]];
   $('tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { type: 'button', 'aria-current': tab === k || (typeof tab === 'object' && k === (tab.view ? 'text' : 'stories')) ? 'page' : null, onclick: () => go(k), id: 'tab-' + k }, l))); showCount();
   const on = $('tabs').querySelector('[aria-current]'); if (on) $('tabs').scrollLeft = on.offsetLeft - ($('tabs').clientWidth - on.offsetWidth) / 2; // on a phone the row of tabs is wider than the screen
-  $('main').replaceChildren(...(tab.view ? VIEWS[tab.view](tab) : typeof tab === 'object' ? storyForm(tab) : { home, stories, pictures, text: VIEWS.text, messages, changes, account }[tab]()));
+  $('main').replaceChildren(...(tab.view ? VIEWS[tab.view](tab) : typeof tab === 'object' ? storyForm(tab) : { home, stories, pictures, text: VIEWS.text, messages, volunteers, changes, account }[tab]()));
 }
 
-/** Shows how many messages are waiting. */
-export function showCount() { const b = $('tab-messages'); if (b) b.replaceChildren(t('Messages', 'செய்திகள்'), S.newMessages ? h('span', { className: 'count', 'aria-label': t(`${S.newMessages} new`, `${S.newMessages} புதியவை`) }, String(S.newMessages)) : ''); }
+/** Shows how many messages and volunteers are waiting. */
+export function showCount() {
+  for (const [k, name, n] of [['messages', t('Messages', 'செய்திகள்'), S.newMessages], ['volunteers', t('Volunteers', 'தன்னார்வலர்கள்'), S.newVolunteers]]) $('tab-' + k)?.replaceChildren(name, n ? h('span', { className: 'count', 'aria-label': t(`${n} new`, `${n} புதியவை`) }, String(n)) : '');
+}
 
 /* ---------- home ---------- */
 function home() {
@@ -171,6 +173,7 @@ function home() {
       tile(t('Change a picture', 'படத்தை மாற்று'), t('Pictures on the home page and other pages', 'முகப்பு மற்றும் பிற பக்கங்களில் உள்ள படங்கள்'), () => go('pictures')),
       tile(t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), t('About Us, contact details, leaders and more', 'எங்களைப் பற்றி, தொடர்பு விவரங்கள், தலைமைக் குழு மற்றும் பல'), () => go('text')),
       tile(t('Read messages', 'செய்திகளைப் படி'), S.newMessages ? t(`${S.newMessages} new from the Contact page`, `தொடர்புப் பக்கத்திலிருந்து ${S.newMessages} புதியவை`) : t('No new messages', 'புதிய செய்திகள் இல்லை'), () => go('messages')),
+      tile(t('See volunteers', 'தன்னார்வலர்களைப் பார்'), S.newVolunteers ? t(`${S.newVolunteers} new to contact`, `தொடர்புகொள்ள வேண்டிய புதியவர்கள்: ${S.newVolunteers}`) : t('No new registrations', 'புதிய பதிவுகள் இல்லை'), () => go('volunteers')),
       tile(t('Help me step by step', 'படிப்படியாக உதவுங்கள்'), t('The assistant asks simple questions and makes the change with you', 'உதவியாளர் எளிய கேள்விகள் கேட்டு உங்களுடன் சேர்ந்து மாற்றுவார்'), () => openHelp()))];
 }
 
@@ -248,7 +251,7 @@ function account() {
   const out = [h('h1', {}, S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்'))];
   if (S.people) {
     const [a, name] = input(t('Name', 'பெயர்'), { required: true, maxLength: 40 }), er = errP(), ok = h('button', { className: 'btn main' }, t('Make a link', 'இணைப்பை உருவாக்கு'));
-    let role = 'editor'; const ro = h('div', { className: 'opts' }), dr = () => ro.replaceChildren(...[['editor', t('Can change the website and read messages', 'இணையதளத்தை மாற்றலாம், செய்திகளைப் படிக்கலாம்')], ['owner', t('Main admin: can also add people', 'முதன்மை நிர்வாகி: நபர்களையும் சேர்க்கலாம்')]].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': role === v, onclick: () => { role = v; dr(); } }, l))); dr();
+    let role = 'editor'; const ro = h('div', { className: 'opts' }), dr = () => ro.replaceChildren(...[['editor', t('Can change the website, read messages and see volunteers', 'இணையதளத்தை மாற்றலாம், செய்திகளையும் தன்னார்வலர்களையும் பார்க்கலாம்')], ['owner', t('Main admin: can also add people', 'முதன்மை நிர்வாகி: நபர்களையும் சேர்க்கலாம்')]].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': role === v, onclick: () => { role = v; dr(); } }, l))); dr();
     out.push(h('ul', { className: 'list', style: 'margin-top:18px' }, S.people.map((p) => { const e2 = errP(), me = p.name === S.me.name; return h('li', { className: 'item' }, h('div', {}, h('b', {}, p.name + (me ? t(' (you)', ' (நீங்கள்)') : '')), h('span', { className: 'note' }, (p.role === 'owner' ? t('Main admin', 'முதன்மை நிர்வாகி') : t('Editor', 'திருத்துபவர்')) + (p.ready ? '' : t(', has not set a password yet', ', இன்னும் கடவுச்சொல் அமைக்கவில்லை'))), e2), !me && h('button', { type: 'button', className: 'link', onclick: (e) => busy(e.currentTarget, e2, () => showLink(p.name, p.role)) }, t('New link', 'புதிய இணைப்பு')), !me && h('button', { type: 'button', className: 'link', style: 'color:#a61b1b', onclick: async (e) => { const b = e.currentTarget; if (await sure(t(`Remove ${p.name}?`, `${p.name} அவர்களை நீக்கவா?`), t('They are signed out and cannot come back in. Their stories stay.', 'அவர் வெளியேற்றப்படுவார்; மீண்டும் நுழைய முடியாது. அவரது கதைகள் இருக்கும்.'), t('Remove', 'நீக்கு'))) busy(b, e2, async () => { await api('person-remove', { name: p.name }); await refresh(); }); } }, t('Remove', 'நீக்கு'))); })),
       h('form', { className: 'card', onsubmit: (e) => { e.preventDefault(); busy(ok, er, async () => { const n = name.value.trim(); if (S.people.some((p) => p.name.toLowerCase() === n.toLowerCase())) throw new Error(t('This person is already in the list. Use “New link”.', 'இவர் ஏற்கெனவே பட்டியலில் உள்ளார். “புதிய இணைப்பு” பயன்படுத்துங்கள்.')); await showLink(n, role); }); } }, h('h2', { style: 'margin-top:0' }, t('Add a person', 'நபரைச் சேர்')), a, h('div', { className: 'field' }, ro), er, h('div', { className: 'row' }, ok)));
   }
