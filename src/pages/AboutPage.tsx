@@ -7,6 +7,7 @@ import { PendingNote } from '../components/PendingNote';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
 import { TamilText } from '../components/TamilText';
+import { ORGANISATION_DATA } from '../data/organisation';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { IdentityPhrase } from '../components/IdentityPhrase';
@@ -112,30 +113,24 @@ export function AboutPage() {
             </ul>
           </Reveal>
 
-          {/* Featured Thirukkural (verse to be confirmed by NGF) */}
+          {/* Featured Thirukkural, chosen by NGF */}
           <Reveal delay={0.08} className="lg:col-span-6">
             <figure className="relative rounded-lg bg-[#FAFAF8] text-[#111418] p-7 sm:p-9 overflow-hidden">
               <ScrollText className="absolute -right-6 -top-6 w-40 h-40 text-[#586BB0]/[0.07]" aria-hidden="true" />
-              <div className="relative flex items-center gap-2.5">
+              <blockquote lang="ta" className="relative text-[17px] sm:text-[19px] font-bold leading-loose">
+                {a.philosophy.thirukkural.verse.map((line) => (
+                  <p key={line} className="pl-5 -indent-5">{line}</p>
+                ))}
+              </blockquote>
+              <figcaption className="relative mt-4 flex items-center gap-2.5 text-sm font-bold text-[#586BB0]">
                 <span className="w-7 h-[2px] bg-[#CE272C]" aria-hidden="true" />
-                <TamilText className="text-sm font-bold uppercase tracking-[0.1em] text-[#586BB0]">திருக்குறள்</TamilText>
-                {language !== 'ta' && (
-                  <span className="text-xs font-semibold text-[#5E6470]">· {a.philosophy.thirukkural.label}</span>
-                )}
-              </div>
-              <div className="relative mt-6 space-y-4" aria-hidden="true">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#5E6470]">{a.philosophy.thirukkural.verseLabel}</p>
-                <div className="space-y-2.5">
-                  <div className="h-5 rounded bg-[#111418]/10 w-11/12" />
-                  <div className="h-5 rounded bg-[#111418]/10 w-8/12" />
-                </div>
-                <p className="pt-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#5E6470]">{a.philosophy.thirukkural.meaningLabel}</p>
-                <div className="space-y-2">
-                  <div className="h-3 rounded bg-[#111418]/8 w-full" />
-                  <div className="h-3 rounded bg-[#111418]/8 w-10/12" />
-                </div>
-              </div>
-              <PendingNote className="relative mt-6">{a.philosophy.thirukkural.pendingNote}</PendingNote>
+                <TamilText>{`திருக்குறள் – ${a.philosophy.thirukkural.number}`}</TamilText>
+              </figcaption>
+              <p className={`relative mt-6 text-lg leading-relaxed ${language === 'ta' ? '' : 'italic'}`}>{a.philosophy.thirukkural.meaning}</p>
+              <p className="relative mt-5 pt-5 border-t border-[#E6E6E1] text-base text-[#5E6470] leading-relaxed">{a.philosophy.thirukkural.connection}</p>
+              <p className="relative mt-5 text-base font-bold">
+                {ORGANISATION_DATA.identityPhraseEnglish} – <TamilText>{ORGANISATION_DATA.identityPhraseTamil}</TamilText>
+              </p>
             </figure>
           </Reveal>
         </div>
