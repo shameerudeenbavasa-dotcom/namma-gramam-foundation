@@ -1,5 +1,6 @@
 // NGF control panel. Every label is written as t('English', 'தமிழ்').
 import { openHelp, setupHelp } from './helper.js';
+import { hasWords, loadWords, VIEWS } from './text.js';
 
 const $ = (id) => document.getElementById(id);
 let ui = localStorage.getItem('ngf-console-lang') === 'ta' ? 'ta' : 'en';
@@ -7,6 +8,8 @@ export const t = (en, ta) => (ui === 'ta' ? ta : en);
 export const lang = () => ui;
 export let S = null;
 let tab = 'home', dirty = false;
+/** Remembers that something typed is not saved yet; after saving, says which screen comes next. */
+export const mark = (v, next) => { dirty = v; if (next) tab = next; };
 
 export function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -46,8 +49,10 @@ const ERRORS = {
   'too-long': () => t('This text is too long. Please shorten it.', 'உரை மிக நீளமாக உள்ளது. சுருக்குங்கள்.'),
   'too-big': () => t('This is too large to send. Try a smaller photo or shorter text.', 'இது அனுப்ப முடியாத அளவுக்குப் பெரியது. சிறிய படத்தை அல்லது உரையை முயலுங்கள்.'),
   'not-photo': () => t('This photo cannot be read. Choose a JPG or PNG photo.', 'இந்தப் படத்தைத் திறக்க முடியவில்லை. JPG அல்லது PNG படத்தைத் தேர்ந்தெடுங்கள்.'),
+  'bad-email': () => t('This email address is not right. Please check it.', 'இந்த மின்னஞ்சல் முகவரி சரியில்லை. சரிபாருங்கள்.'),
+  'bad-web-link': () => t('One of the links is not right. Copy the whole address, starting with https://', 'இணைப்புகளில் ஒன்று சரியில்லை. https:// உடன் தொடங்கும் முழு முகவரியை நகலெடுங்கள்.'),
   'photo-missing': () => t('The photo was not saved. Choose it again.', 'படம் சேமிக்கப்படவில்லை. மீண்டும் தேர்ந்தெடுங்கள்.'),
-  changed: () => t('Someone else changed this story while you had it open. Copy your words, close it and open it again.', 'நீங்கள் திறந்திருந்தபோது வேறொருவர் இந்தக் கதையை மாற்றியுள்ளார். உங்கள் உரையை நகலெடுத்து, மூடிவிட்டு மீண்டும் திறங்கள்.'),
+  changed: () => t('Someone else changed this while you had it open. Copy your words, then reload this page.', 'நீங்கள் திறந்திருந்தபோது வேறொருவர் இதை மாற்றியுள்ளார். உங்கள் உரையை நகலெடுத்து, இந்தப் பக்கத்தை மீண்டும் ஏற்றுங்கள்.'),
   gone: () => t('This was already deleted.', 'இது ஏற்கெனவே நீக்கப்பட்டது.'),
   yourself: () => t('You cannot do this to your own account.', 'உங்கள் சொந்தக் கணக்கிற்கு இதைச் செய்ய முடியாது.'),
   full: () => t('There is no space left. Ask the website team for help.', 'இடம் நிரம்பிவிட்டது. இணையதளக் குழுவின் உதவியைக் கேளுங்கள்.'),
@@ -70,7 +75,7 @@ export async function api(path, body) {
     throw fail(j.error);
   }
 }
-export async function refresh() { S = await api('state'); if (dirty) return; if (tab.id) tab = S.stories.find((s) => s.id === tab.id) || 'stories'; draw(); }
+export async function refresh() { S = await api('state'); if (dirty) return; if (tab.id && !tab.view) tab = S.stories.find((s) => s.id === tab.id) || 'stories'; draw(); }
 export function toast(text) { const e = $('toast'); e.textContent = text; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 4500); }
 
 /** Shrinks a photo in the browser before sending. This also removes hidden details such as where it was taken. */
@@ -93,17 +98,18 @@ export const choosePhoto = () => new Promise((done) => {
   document.body.append(i); i.click();
 });
 
-function dialog(title, kids, buttons) {
+export function dialog(title, kids, buttons, cls = '') {
   return new Promise((done) => {
-    const d = $('dlg'), end = (v) => { d.onclose = null; if (d.open) d.close(); done(v); };
+    const d = $('dlg'), end = (v) => { d.onclose = null; if (d.open) d.close(); d.className = ''; done(v); }; d.className = cls;
     d.replaceChildren(h('h2', {}, title), ...kids, h('div', { className: 'row' }, buttons.map(([label, value, cls]) => h('button', { type: 'button', className: 'btn ' + (cls || ''), onclick: () => end(value) }, label))));
-    d.onclose = () => end(null); if (!d.open) d.showModal();
+    d.onclose = () => { if (!d.open) end(null); }; // the browser reports a closing late, when the next question may already be open
+    if (!d.open) d.showModal();
   });
 }
-const sure = (title, text, yes, cls = 'red') => dialog(title, [h('p', {}, text)], [[yes, true, cls], [t('Cancel', 'வேண்டாம்'), false]]);
-const busy = async (btn, er, work) => { er.textContent = ''; btn.disabled = true; try { await work(); } catch (e) { er.textContent = e.message; er.scrollIntoView({ block: 'nearest' }); } btn.disabled = false; };
-const errP = () => h('p', { className: 'err', role: 'alert' });
-const input = (label, props, small) => { const i = h(props.rows ? 'textarea' : 'input', { type: props.rows ? undefined : 'text', ...props }); return [h('label', {}, label, small && h('small', {}, small), i), i]; };
+export const sure = (title, text, yes, cls = 'red') => dialog(title, [h('p', {}, text)], [[yes, true, cls], [t('Cancel', 'வேண்டாம்'), false]]);
+export const busy = async (btn, er, work) => { er.textContent = ''; btn.disabled = true; try { await work(); } catch (e) { er.textContent = e.message; er.scrollIntoView({ block: 'nearest' }); } btn.disabled = false; };
+export const errP = () => h('p', { className: 'err', role: 'alert' });
+export const input = (label, props, small) => { const i = h(props.rows ? 'textarea' : 'input', { type: props.rows ? undefined : 'text', ...props }); return [h('label', {}, label, small && h('small', {}, small), i), i]; };
 
 /* ---------- signing in ---------- */
 function loginForm(after) {
@@ -118,7 +124,7 @@ const signInAgain = () => new Promise((done) => {
   d.replaceChildren(h('h2', {}, t('Please sign in again', 'மீண்டும் உள்நுழையுங்கள்')), h('p', {}, t('Your work is still here.', 'உங்கள் வேலை அப்படியே உள்ளது.')), loginForm(async () => { d.oncancel = null; d.close(); done(); }));
   d.onclose = null; d.oncancel = (e) => e.preventDefault(); d.showModal();
 });
-function showLogin() { shell(false); $('main').replaceChildren(h('div', { className: 'card login' }, h('h1', {}, t('NGF control panel', 'NGF கட்டுப்பாட்டுப் பலகம்')), h('p', { className: 'note' }, t('Sign in to change stories and pictures.', 'கதைகளையும் படங்களையும் மாற்ற உள்நுழையுங்கள்.')), loginForm(start))); }
+function showLogin() { shell(false); $('main').replaceChildren(h('div', { className: 'card login' }, h('h1', {}, t('NGF control panel', 'NGF கட்டுப்பாட்டுப் பலகம்')), h('p', { className: 'note' }, t('Sign in to change the website.', 'இணையதளத்தை மாற்ற உள்நுழையுங்கள்.')), loginForm(start))); }
 async function showSetup(token) {
   shell(false); let who;
   try { who = (await api('setup-name', { token })).name; } catch (e) {
@@ -146,9 +152,9 @@ function shell(inside) {
 }
 function draw() {
   shell(true); if (!$('help').hidden) $('helpBtn').hidden = true;
-  const tabs = [['home', t('Home', 'முகப்பு')], ['stories', t('Stories', 'கதைகள்')], ['pictures', t('Pictures', 'படங்கள்')], ['changes', t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')], ['account', S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்')]];
-  $('tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { type: 'button', 'aria-current': tab === k || (k === 'stories' && typeof tab === 'object') ? 'page' : null, onclick: () => go(k) }, l)));
-  $('main').replaceChildren(...(typeof tab === 'object' ? storyForm(tab) : { home, stories, pictures, changes, account }[tab]()));
+  const tabs = [['home', t('Home', 'முகப்பு')], ['stories', t('Stories', 'கதைகள்')], ['pictures', t('Pictures', 'படங்கள்')], ['text', t('Page text', 'பக்க உரை')], ['changes', t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')], ['account', S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்')]];
+  $('tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { type: 'button', 'aria-current': tab === k || (typeof tab === 'object' && k === (tab.view ? 'text' : 'stories')) ? 'page' : null, onclick: () => go(k) }, l)));
+  $('main').replaceChildren(...(tab.view ? VIEWS[tab.view](tab) : typeof tab === 'object' ? storyForm(tab) : { home, stories, pictures, text: VIEWS.text, changes, account }[tab]()));
 }
 
 /* ---------- home ---------- */
@@ -158,6 +164,7 @@ function home() {
     h('div', { className: 'tiles' }, tile(t('Add a story', 'கதையைச் சேர்'), t('Write a new story with a photo', 'படத்துடன் புதிய கதையை எழுதுங்கள்'), () => go({ section: SECTIONS[0][0] })),
       tile(t('Change a story', 'கதையை மாற்று'), t(`${live} on the website, ${S.stories.length - live} not shown`, `இணையதளத்தில் ${live}, காட்டப்படாதவை ${S.stories.length - live}`), () => go('stories')),
       tile(t('Change a picture', 'படத்தை மாற்று'), t('Pictures on the home page and other pages', 'முகப்பு மற்றும் பிற பக்கங்களில் உள்ள படங்கள்'), () => go('pictures')),
+      tile(t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), t('About Us, contact details, leaders and more', 'எங்களைப் பற்றி, தொடர்பு விவரங்கள், தலைமைக் குழு மற்றும் பல'), () => go('text')),
       tile(t('Help me step by step', 'படிப்படியாக உதவுங்கள்'), t('The assistant asks simple questions and makes the change with you', 'உதவியாளர் எளிய கேள்விகள் கேட்டு உங்களுடன் சேர்ந்து மாற்றுவார்'), () => openHelp()))];
 }
 
@@ -217,7 +224,7 @@ async function pictureDialog(id, p) {
 /* ---------- undo ---------- */
 export function told(x) {
   const n = typeof x.title === 'string' ? nameOf(PICTURES, x.title) : titleOf(x.title);
-  return { 'story-add': () => t(`Added the story “${n}”`, `“${n}” கதை சேர்க்கப்பட்டது`), 'story-edit': () => t(`Changed the story “${n}”`, `“${n}” கதை மாற்றப்பட்டது`), 'story-delete': () => t(`Deleted the story “${n}”`, `“${n}” கதை நீக்கப்பட்டது`), image: () => t(`Changed the picture “${n}”`, `“${n}” படம் மாற்றப்பட்டது`), 'image-reset': () => t(`Put back the original picture “${n}”`, `“${n}” பழைய படம் மீண்டும் வைக்கப்பட்டது`), undo: () => t('Went back to an earlier version', 'முந்தைய நிலைக்குத் திரும்பியது') }[x.what]();
+  return { 'story-add': () => t(`Added the story “${n}”`, `“${n}” கதை சேர்க்கப்பட்டது`), 'story-edit': () => t(`Changed the story “${n}”`, `“${n}” கதை மாற்றப்பட்டது`), 'story-delete': () => t(`Deleted the story “${n}”`, `“${n}” கதை நீக்கப்பட்டது`), image: () => t(`Changed the picture “${n}”`, `“${n}” படம் மாற்றப்பட்டது`), 'image-reset': () => t(`Put back the original picture “${n}”`, `“${n}” பழைய படம் மீண்டும் வைக்கப்பட்டது`), text: () => t(`Changed the words in “${n}”`, `“${n}” உரை மாற்றப்பட்டது`), info: () => t('Changed the contact details and links', 'தொடர்பு விவரங்களும் இணைப்புகளும் மாற்றப்பட்டன'), leaders: () => t(`Changed the leaders: ${n}`, `தலைமைக் குழு மாற்றப்பட்டது: ${n}`), undo: () => t('Went back to an earlier version', 'முந்தைய நிலைக்குத் திரும்பியது') }[x.what]();
 }
 export const when = (at) => new Date(at * 1000).toLocaleString(ui === 'ta' ? 'ta-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 function changes() {
@@ -235,7 +242,7 @@ function account() {
   const out = [h('h1', {}, S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்'))];
   if (S.people) {
     const [a, name] = input(t('Name', 'பெயர்'), { required: true, maxLength: 40 }), er = errP(), ok = h('button', { className: 'btn main' }, t('Make a link', 'இணைப்பை உருவாக்கு'));
-    let role = 'editor'; const ro = h('div', { className: 'opts' }), dr = () => ro.replaceChildren(...[['editor', t('Can change stories and pictures', 'கதைகளையும் படங்களையும் மாற்றலாம்')], ['owner', t('Main admin: can also add people', 'முதன்மை நிர்வாகி: நபர்களையும் சேர்க்கலாம்')]].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': role === v, onclick: () => { role = v; dr(); } }, l))); dr();
+    let role = 'editor'; const ro = h('div', { className: 'opts' }), dr = () => ro.replaceChildren(...[['editor', t('Can change stories, pictures and page text', 'கதைகள், படங்கள், பக்க உரையை மாற்றலாம்')], ['owner', t('Main admin: can also add people', 'முதன்மை நிர்வாகி: நபர்களையும் சேர்க்கலாம்')]].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': role === v, onclick: () => { role = v; dr(); } }, l))); dr();
     out.push(h('ul', { className: 'list', style: 'margin-top:18px' }, S.people.map((p) => { const e2 = errP(), me = p.name === S.me.name; return h('li', { className: 'item' }, h('div', {}, h('b', {}, p.name + (me ? t(' (you)', ' (நீங்கள்)') : '')), h('span', { className: 'note' }, (p.role === 'owner' ? t('Main admin', 'முதன்மை நிர்வாகி') : t('Editor', 'திருத்துபவர்')) + (p.ready ? '' : t(', has not set a password yet', ', இன்னும் கடவுச்சொல் அமைக்கவில்லை'))), e2), !me && h('button', { type: 'button', className: 'link', onclick: (e) => busy(e.currentTarget, e2, () => showLink(p.name, p.role)) }, t('New link', 'புதிய இணைப்பு')), !me && h('button', { type: 'button', className: 'link', style: 'color:#a61b1b', onclick: async (e) => { const b = e.currentTarget; if (await sure(t(`Remove ${p.name}?`, `${p.name} அவர்களை நீக்கவா?`), t('They are signed out and cannot come back in. Their stories stay.', 'அவர் வெளியேற்றப்படுவார்; மீண்டும் நுழைய முடியாது. அவரது கதைகள் இருக்கும்.'), t('Remove', 'நீக்கு'))) busy(b, e2, async () => { await api('person-remove', { name: p.name }); await refresh(); }); } }, t('Remove', 'நீக்கு'))); })),
       h('form', { className: 'card', onsubmit: (e) => { e.preventDefault(); busy(ok, er, async () => { const n = name.value.trim(); if (S.people.some((p) => p.name.toLowerCase() === n.toLowerCase())) throw new Error(t('This person is already in the list. Use “New link”.', 'இவர் ஏற்கெனவே பட்டியலில் உள்ளார். “புதிய இணைப்பு” பயன்படுத்துங்கள்.')); await showLink(n, role); }); } }, h('h2', { style: 'margin-top:0' }, t('Add a person', 'நபரைச் சேர்')), a, h('div', { className: 'field' }, ro), er, h('div', { className: 'row' }, ok)));
   }
@@ -248,6 +255,7 @@ async function start() {
   const token = /^#setup=([\w-]+)$/.exec(location.hash)?.[1];
   if (token) return showSetup(token);
   try { S = await api('state'); } catch (e) { S = null; showLogin(); if (e.code !== 'sign-in') toast(e.message); return; }
+  if (!hasWords()) await loadWords();
   tab = 'home'; dirty = false; draw(); setupHelp();
 }
 addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });

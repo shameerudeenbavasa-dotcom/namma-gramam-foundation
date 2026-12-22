@@ -153,18 +153,28 @@ export function AboutPage() {
                 <article className="w-full overflow-hidden rounded-lg bg-white border border-[#E6E6E1] hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
                   <div className="relative aspect-[4/3] bg-gradient-to-br from-[#EEF0F7] via-[#FFFFFF] to-[#FBEAEA] flex items-center justify-center">
                     <div className="bg-editorial-grid absolute inset-0 opacity-60" aria-hidden="true" />
-                    <span className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-white border-4 border-[#586BB0] text-3xl font-extrabold text-[#586BB0] shadow-sm">
-                      {person.initials}
-                    </span>
-                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded bg-white/90 text-[10.5px] font-semibold text-[#5E6470]">
-                      <UserRound className="w-3 h-3" aria-hidden="true" />
-                      {c.common.pendingBadge}
-                    </span>
+                    {person.photo ? (
+                      <img src={person.photo} alt={person.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover object-[50%_25%]" />
+                    ) : (
+                      <span className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-white border-4 border-[#586BB0] text-3xl font-extrabold text-[#586BB0] shadow-sm">
+                        {person.initials}
+                      </span>
+                    )}
+                    {!person.photo && !person.bio && (
+                      <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded bg-white/90 text-[10.5px] font-semibold text-[#5E6470]">
+                        <UserRound className="w-3 h-3" aria-hidden="true" />
+                        {c.common.pendingBadge}
+                      </span>
+                    )}
                   </div>
                   <div className="p-6 border-t-4 border-[#CE272C]">
                     <h3 className="text-lg sm:text-xl font-bold text-[#111418] leading-snug">{person.name}</h3>
                     <p className="mt-1 text-sm font-semibold text-[#586BB0]">{person.role}</p>
-                    <p className="mt-4 text-xs text-[#5E6470] leading-relaxed">{a.leadership.pendingNote}</p>
+                    {person.bio ? (
+                      <p className="mt-4 text-sm text-[#5E6470] leading-relaxed whitespace-pre-line">{person.bio}</p>
+                    ) : (
+                      !person.photo && <p className="mt-4 text-xs text-[#5E6470] leading-relaxed">{a.leadership.pendingNote}</p>
+                    )}
                   </div>
                 </article>
               </Reveal>

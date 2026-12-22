@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { MainLayout } from './layouts/MainLayout';
 import { HomePage } from './pages/HomePage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 // Secondary pages are code-split so the home page loads with a smaller bundle.
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
@@ -38,7 +39,7 @@ export function App() {
                 <Route path="/our-work" element={<Navigate to="/initiatives" replace />} />
                 <Route path="/our-focus" element={<Navigate to="/initiatives" replace />} />
                 <Route path="/get-involved" element={<Navigate to="/be-a-part-of-change" replace />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </MainLayout>

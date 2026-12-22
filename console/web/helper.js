@@ -1,6 +1,7 @@
 // The assistant: asks one simple question at a time and makes the change with the admin.
 // It follows fixed steps (it is not an AI), so it never invents text or publishes without a clear "yes".
-import { api, byDate, choosePhoto, day, h, lang, missing, nameOf, photoUrl, PICTURES, refresh, S, SECTIONS, seen, sendPhoto, slotUrl, t, titleOf, told, when } from './app.js';
+import { api, byDate, choosePhoto, day, go, h, lang, missing, nameOf, photoUrl, PICTURES, refresh, S, SECTIONS, seen, sendPhoto, slotUrl, t, titleOf, told, when } from './app.js';
+import { asLink, change, fieldsOf, find, hasWords, INFO_TITLE, infoNow, lookFor, now, PAGES, partName, preview, saveWords, SOCIAL, toText, withChanges } from './text.js';
 
 const $ = (id) => document.getElementById(id);
 let run = 0, chat, ask;
@@ -60,17 +61,20 @@ async function save(path, body) {
 }
 
 /* ---------- what it can do ---------- */
-const JOBS = () => [[t('Add a new story', 'புதிய கதையைச் சேர்'), addStory], [t('Change a story', 'கதையை மாற்று'), editStory], [t('Change a picture on the website', 'இணையதளப் படத்தை மாற்று'), changePicture], [t('Undo the last change', 'கடைசி மாற்றத்தைத் திரும்பப் பெறு'), undo]];
+const JOBS = () => [[t('Add a new story', 'புதிய கதையைச் சேர்'), addStory], [t('Change a story', 'கதையை மாற்று'), editStory], [t('Change a picture on the website', 'இணையதளப் படத்தை மாற்று'), changePicture], [t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), changeWords], [t('Change contact details or links', 'தொடர்பு விவரங்களை அல்லது இணைப்புகளை மாற்று'), changeInfo], [t('Undo the last change', 'கடைசி மாற்றத்தைத் திரும்பப் பெறு'), undo]];
 const has = (s, ...w) => w.some((x) => s.includes(x));
 /** Works out what a typed request is about. */
 function understand(text) {
   const s = text.toLowerCase();
   if (has(s, 'password', 'login', 'sign in', 'கடவுச்சொல்', 'உள்நுழை')) return () => tell(t('Open the last tab at the top of this page to change your password. If you forgot it, the main admin can make a new link for you.', 'கடவுச்சொல்லை மாற்ற, மேலே உள்ள கடைசிப் பகுதியைத் திறங்கள். மறந்துவிட்டால், முதன்மை நிர்வாகி புதிய இணைப்பை உருவாக்கித் தருவார்.'));
   if (has(s, 'undo', 'mistake', 'wrong', 'go back', 'restore', 'bring back', 'திரும்ப', 'தவறு', 'மீட்')) return undo;
+  if (has(s, 'email', 'address', 'phone', 'contact', 'facebook', 'instagram', 'youtube', 'whatsapp', 'linkedin', 'social', 'volunteer form', 'google form', 'மின்னஞ்சல்', 'முகவரி', 'தொடர்பு', 'சமூக ஊடக')) return changeInfo;
+  if (has(s, 'leader', 'director', 'founder', 'team', 'தலைமை', 'இயக்குந')) return () => { say(t('I opened the list of leaders for you. Choose “Change” next to a name.', 'தலைமைக் குழுப் பட்டியலைத் திறந்துள்ளேன். பெயருக்கு அருகே “மாற்று” என்பதைத் தேர்ந்தெடுங்கள்.')); return go({ view: 'leaders' }); };
   const story = has(s, 'story', 'stories', 'article', 'news', 'கதை', 'செய்தி', 'கட்டுரை'), pic = has(s, 'picture', 'photo', 'image', 'banner', 'background', 'படம்', 'படத்', 'புகைப்பட');
   if (has(s, 'add', 'new', 'write', 'create', 'publish', 'post', 'சேர்', 'புதிய', 'எழுத', 'வெளியிட') && (story || !pic)) return addStory;
   if (story || has(s, 'delete', 'remove', 'hide', 'translate', 'நீக்', 'மறை', 'மொழிபெயர்')) return editStory;
   if (pic) return changePicture;
+  if (has(s, 'word', 'text', 'page', 'sentence', 'spelling', 'heading', 'about us', 'privacy', 'terms', 'mission', 'vision', 'உரை', 'சொல்', 'பக்க', 'வாக்கிய', 'எழுத்துப்பிழை')) return changeWords;
   const found = S.stories.find((x) => [x.title.en, x.title.ta].some((n) => n && s.length > 3 && n.toLowerCase().includes(s)));
   return found ? () => editStory(found) : null;
 }
@@ -80,7 +84,7 @@ async function menu() {
   try {
     for (;;) {
       const a = await type({ options: JOBS(), limit: 300 }); const job = typeof a === 'function' ? a : understand(a.typed);
-      if (job) await job(); else say(t('Sorry, I did not understand that. I can help with stories and pictures. For other changes to the website, ask the website team.', 'மன்னிக்கவும், புரியவில்லை. கதைகளுக்கும் படங்களுக்கும் நான் உதவ முடியும். மற்ற மாற்றங்களுக்கு இணையதளக் குழுவைக் கேளுங்கள்.'));
+      if (job) await job(); else say(t('Sorry, I did not understand that. I can help with stories, pictures, page text and contact details. For other changes to the website, ask the website team.', 'மன்னிக்கவும், புரியவில்லை. கதைகள், படங்கள், பக்க உரை, தொடர்பு விவரங்களுக்கு நான் உதவ முடியும். மற்ற மாற்றங்களுக்கு இணையதளக் குழுவைக் கேளுங்கள்.'));
       say(t('What next?', 'அடுத்து என்ன?'));
     }
   } catch (e) { if (e !== STOP && me === run) { console.error(e); say(t('Something went wrong. Choose “Start again”.', 'ஏதோ தவறு நேர்ந்தது. “மீண்டும் தொடங்கு” என்பதைத் தேர்ந்தெடுங்கள்.')); } }
@@ -137,6 +141,53 @@ async function changePicture() {
   say(t(`Put this picture on the website as “${nameOf(PICTURES, id)}”?`, `“${nameOf(PICTURES, id)}” ஆக இந்தப் படத்தை இணையதளத்தில் வைக்கவா?`));
   if (!(await choose([[t('Yes, put it on the website', 'ஆம், வெளியிடு'), true, true], [t('No, keep the old one', 'வேண்டாம், பழையதே இருக்கட்டும்'), false]]))) return say(t('Nothing was changed.', 'எதுவும் மாற்றப்படவில்லை.'));
   if (await save('image', { slot: id, photo: p })) say(t('Done. The new picture is on the website.', 'முடிந்தது. புதிய படம் இணையதளத்தில் உள்ளது.'));
+}
+/** Asks for new words in place of the old ones, which are already in the box. */
+const retype = (old, o) => { const p = type(o); ask.querySelector('textarea').value = old; return p; };
+/** Shows the change on the real page if wanted, then asks for a clear yes. */
+async function agree(look) {
+  for (;;) {
+    const a = await choose([[t('Yes, save it', 'ஆம், சேமி'), 'yes', true], [t('Show me the page first', 'முதலில் பக்கத்தைக் காட்டு'), 'look'], [t('No, leave it as it was', 'வேண்டாம், முன்பு போலவே இருக்கட்டும்'), 'no']]);
+    if (a !== 'look') { if (a === 'no') say(t('Nothing was changed.', 'எதுவும் மாற்றப்படவில்லை.')); return a === 'yes'; }
+    const me = run; await look(); if (me !== run) throw STOP; say(t('Save this on the website?', 'இதை இணையதளத்தில் சேமிக்கவா?'));
+  }
+}
+async function changeWords() {
+  if (!hasWords()) return say(t('The page text could not be loaded. Check the internet and open the panel again.', 'பக்க உரையை ஏற்ற முடியவில்லை. இணையத்தைச் சரிபார்த்து, பலகத்தை மீண்டும் திறங்கள்.'));
+  let hit = null; const short = (s) => (s.length > 80 ? s.slice(0, 80).trimEnd() + '…' : s);
+  say(t('Type a few of the words you want to change, exactly as you see them on the website. Or choose a page.', 'மாற்ற விரும்பும் சில சொற்களை இணையதளத்தில் உள்ளபடியே எழுதுங்கள். அல்லது ஒரு பக்கத்தைத் தேர்ந்தெடுங்கள்.'));
+  while (!hit) {
+    const a = await type({ options: PAGES.map((p) => [t(...p.name), p]), limit: 200 });
+    if (!a.typed) {
+      say(t('Which part of the page?', 'பக்கத்தின் எந்தப் பகுதி?')); const p = await choose(a.parts.map((x) => [partName(x), x])), fs = fieldsOf(p);
+      if (fs.length > 1) say(t('Which words?', 'எந்த உரை?')); hit = { pg: a, p, f: fs.length > 1 ? await choose(fs.map((f) => [`${f.label}: ${short(toText(now(lang(), f.place), 'words'))}`, f])) : fs[0] }; break;
+    }
+    const found = find(a.typed); if (!found.length) { say(t('I could not find these words. Try fewer words, or choose a page.', 'இந்தச் சொற்கள் கிடைக்கவில்லை. குறைவான சொற்களை எழுதுங்கள் அல்லது ஒரு பக்கத்தைத் தேர்ந்தெடுங்கள்.')); continue; }
+    say(found.length > 1 ? t('I found these. Which one?', 'இவை கிடைத்தன. எது?') : t('I found it. Is it this one?', 'கிடைத்தது. இதுவா?'));
+    hit = await choose([...found.slice(0, 8).map((x) => [`${t(...x.pg.name)}: ${short(x.text)}`, x]), [t('None of these', 'இவற்றில் எதுவும் இல்லை'), null]]);
+    if (!hit) say(t('Type other words, or choose a page.', 'வேறு சொற்களை எழுதுங்கள் அல்லது ஒரு பக்கத்தைத் தேர்ந்தெடுங்கள்.'));
+  }
+  const { pg, p, f } = hit, changes = [], long = f.kind !== 'line' && f.kind !== 'words', keep = t('Keep it as it is', 'அப்படியே இருக்கட்டும்');
+  for (const l of lang() === 'ta' ? ['ta', 'en'] : ['en', 'ta']) {
+    say((l === 'en' ? t('This is the English now. Change it in the box below.', 'இதுதான் இப்போதைய ஆங்கில உரை. கீழே உள்ள பெட்டியில் மாற்றுங்கள்.') : t('This is the Tamil now. Change it in the box below.', 'இதுதான் இப்போதைய தமிழ் உரை. கீழே உள்ள பெட்டியில் மாற்றுங்கள்.')) + (f.kind === 'list' ? t(' Write one on each line.', ' ஒவ்வொரு வரியிலும் ஒன்றை எழுதுங்கள்.') : ''));
+    const old = toText(now(l, f.place), f.kind), v = await retype(old, { long, skip: keep, limit: long ? 3000 : Math.max(80, Math.round(old.length * 2.5)), l });
+    if (v && v !== old.trim()) changes.push(change(l, f, v));
+  }
+  if (!changes.length) return say(t('Nothing was changed.', 'எதுவும் மாற்றப்படவில்லை.'));
+  if (changes.length === 1) say(changes[0].lang === 'en' ? t('Only the English changes. Tamil visitors still see the old words.', 'ஆங்கிலம் மட்டும் மாறும். தமிழ்ப் பார்வையாளர்களுக்குப் பழைய உரையே தெரியும்.') : t('Only the Tamil changes. English visitors still see the old words.', 'தமிழ் மட்டும் மாறும். ஆங்கிலப் பார்வையாளர்களுக்குப் பழைய உரையே தெரியும்.'));
+  say(t('Save this on the website?', 'இதை இணையதளத்தில் சேமிக்கவா?'));
+  if (await agree(() => preview(pg.url, { text: withChanges(changes) }, lookFor(changes))) && (await save(...saveWords(pg, p, changes)))) say(t('Done. The new words are on the website.', 'முடிந்தது. புதிய உரை இணையதளத்தில் உள்ளது.'));
+}
+async function changeInfo() {
+  if (!hasWords()) return changeWords();
+  const v = infoNow(); say(t('Which one?', 'எதை மாற்ற வேண்டும்?'));
+  const k = await choose([[t('Email shown to visitors', 'பார்வையாளர்களுக்குக் காட்டப்படும் மின்னஞ்சல்'), 'email'], [t('Registered office', 'பதிவு அலுவலகம்'), 'office'], [t('Volunteer form link', 'தன்னார்வலர் படிவ இணைப்பு'), 'volunteer'], ...SOCIAL.map(([id, n]) => [n, 'social.' + id])]);
+  const soc = k.startsWith('social.') && k.slice(7), old = soc ? v.social[soc] || '' : k === 'office' ? v.office.join('\n') : v[k];
+  say(k === 'email' ? t('Type the new email address.', 'புதிய மின்னஞ்சல் முகவரியை எழுதுங்கள்.') : k === 'office' ? t('Type the new address, one part on each line.', 'புதிய முகவரியை எழுதுங்கள்; ஒவ்வொரு பகுதியும் ஒரு வரியில்.') : t('Paste the whole link, starting with https://', 'https:// உடன் தொடங்கும் முழு இணைப்பை ஒட்டுங்கள்.'));
+  const a = await retype(old, { long: k === 'office', limit: 400, skip: old && k !== 'email' && k !== 'office' ? t('Remove it from the website', 'இணையதளத்திலிருந்து நீக்கு') : undefined });
+  if (soc) { if (a) v.social[soc] = asLink(a); else delete v.social[soc]; } else v[k] = k === 'office' ? a.split('\n').map((x) => x.trim()).filter(Boolean) : k === 'email' ? a : asLink(a);
+  say(t('Save this on the website?', 'இதை இணையதளத்தில் சேமிக்கவா?'));
+  if (await agree(() => preview('/contact', { info: v }, () => (soc ? '' : k === 'office' ? v.office[0] : k === 'email' ? v.email : ''))) && (await save('info', { was: S.info, value: v, title: INFO_TITLE }))) say(t('Done. It is on the website now.', 'முடிந்தது. இப்போது இணையதளத்தில் உள்ளது.'));
 }
 async function undo() {
   const x = S.history[0]; if (!x) return say(t('There is nothing to undo.', 'திரும்பப் பெற எதுவும் இல்லை.'));
