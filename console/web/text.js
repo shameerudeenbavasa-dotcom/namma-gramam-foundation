@@ -160,7 +160,7 @@ function partForm({ id, part: i, at }) {
 
 /* ---------- contact details and links ---------- */
 export const SOCIAL = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['x', 'X (Twitter)'], ['linkedin', 'LinkedIn'], ['whatsapp', 'WhatsApp']];
-export const infoNow = () => ({ email: S.info.email || D.info.email, office: S.info.office || D.info.office, volunteer: S.info.volunteer || D.info.volunteer, social: { ...S.info.social } });
+export const infoNow = () => ({ email: S.info.email || D.info.email, office: S.info.office || D.info.office, volunteer: S.info.volunteer ?? D.info.volunteer, social: { ...S.info.social } });
 export const INFO_TITLE = { en: 'Contact details and links', ta: 'தொடர்பு விவரங்கள், இணைப்புகள்' };
 /** People often copy addresses without https:// */
 export const asLink = (v) => { const s = v.trim().replace(/^http:\/\//i, 'https://'); return s && !/^[a-z]+:/i.test(s) ? 'https://' + s : s; };

@@ -86,7 +86,7 @@ function applyWords({ text, info, leaders }: Partial<SiteContentFile>) {
   }
   if (info?.email) ORGANISATION_DATA.contact.email = info.email;
   if (isTexts(info?.office)) ORGANISATION_DATA.contact.registeredOffice = info.office;
-  if (isWebLink(info?.volunteer)) ORGANISATION_DATA.volunteerFormUrl = info.volunteer;
+  if (typeof info?.volunteer === 'string') ORGANISATION_DATA.volunteerFormUrl = isWebLink(info.volunteer) ? info.volunteer : '';
   ORGANISATION_DATA.socialLinks = Object.entries(info?.social ?? {}).flatMap(([k, url]) => (SOCIAL_NAMES[k] && isWebLink(url) ? [{ label: SOCIAL_NAMES[k], url }] : []));
 }
 
