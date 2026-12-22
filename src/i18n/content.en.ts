@@ -1,3 +1,12 @@
+export interface Leader {
+  name: string;
+  role: string;
+  initials: string;
+  bio?: string;
+  /** Address of the photograph. */
+  photo?: string;
+}
+
 /**
  * English website copy, taken word-for-word from
  * "Website Content & Structure – Final Development Brief".
@@ -27,6 +36,11 @@ export const en = {
     organisation: 'Organisation',
     draftNoticeBadge: '',
     draftNoticeText: '',
+    notFound: {
+      title: 'We could not find this page',
+      text: 'The address may have changed, or it may have been typed differently.',
+      button: 'Go to the home page',
+    },
   },
 
   nav: {
@@ -196,7 +210,7 @@ export const en = {
         { name: 'Raman Govindan Metha', role: 'Founder & Managing Director', initials: 'RG' },
         { name: 'Mohamed Kalif Malim Nizamudeen', role: 'Director & Secretary', initials: 'MK' },
         { name: 'Praveen Kumar Chandrakumar', role: 'Director & Treasurer', initials: 'PK' },
-      ],
+      ] as Leader[],
     },
     inspire: {
       eyebrow: 'Inspiration',

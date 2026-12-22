@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { en, type SiteContent } from './content.en';
 import { ta } from './content.ta';
+import { previewLanguage } from '../data/siteContent';
 
 export type Language = 'en' | 'ta';
 
@@ -17,6 +18,7 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
 
 function readSavedLanguage(): Language {
+  if (previewLanguage) return previewLanguage;
   try {
     return window.localStorage.getItem(STORAGE_KEY) === 'ta' ? 'ta' : 'en';
   } catch {

@@ -1,3 +1,9 @@
+/** NGF can change the email, office, volunteer form and social links in the control panel (see siteContent.ts). */
+export interface SocialLink {
+  label: string;
+  url: string;
+}
+
 /**
  * Verified organisation facts, taken from the approved website brief.
  * Only publish details here once they are confirmed by NGF.
@@ -37,5 +43,5 @@ export const ORGANISATION_DATA = {
    */
   contactFormRecipient: 'shameerudeenbavasa@gmail.com',
   /** Official social media profiles. Add entries only once accounts are confirmed. */
-  socialLinks: [] as { label: string; url: string }[],
-} as const;
+  socialLinks: [] as SocialLink[],
+};

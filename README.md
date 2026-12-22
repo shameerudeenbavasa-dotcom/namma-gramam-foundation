@@ -48,3 +48,19 @@ Messages are delivered by [FormSubmit](https://formsubmit.co) to the address in 
 The first message sent from the live site triggers a one-time "Activate Form" email to that inbox:
 click it once and every later message arrives directly. If delivery ever fails, the form offers the
 visitor's own email app instead.
+
+## Page addresses and search engines
+
+`site-files.ts` runs at the end of every build. It writes one HTML file per page with its own title and description,
+`404.html`, `robots.txt`, `sitemap.xml`, and `page-text.json` (the original words, which the control panel offers for
+editing). When the site moves to another address, change `SITE` in that file. When a page is added, add it there too,
+otherwise the server answers "page not found". On the server, nginx needs:
+
+```
+location / {
+    rewrite ^/(.+)/$ /$1 permanent;
+    try_files $uri $uri.html $uri/ =404;
+    add_header Cache-Control "no-cache";
+}
+error_page 404 /404.html;
+```

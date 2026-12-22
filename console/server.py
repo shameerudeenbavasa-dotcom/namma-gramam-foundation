@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NGF control panel: lets NGF's own team change stories and pictures. Python standard library only.
+"""NGF control panel: lets NGF's own team change stories, pictures and page text. Python standard library only.
 
 Run:            DATA_DIR=/var/lib/ngf python3 server.py
 Invite someone: DATA_DIR=/var/lib/ngf python3 server.py invite "Name" owner|editor   (prints a one-time link)
@@ -17,6 +17,7 @@ WEB = Path(__file__).resolve().parent / 'web'
 PUBLIC = DATA / 'public' / 'content'
 UPLOADS = PUBLIC / 'uploads'
 SECTIONS = ('namma-oor-kathai', 'community-stories', 'perspectives', 'news')
+SOCIAL = ('facebook', 'instagram', 'youtube', 'x', 'linkedin', 'whatsapp')
 SLOTS = ('hero', 'belief', 'storytelling', 'education', 'livelihood', 'community')
 MAX_UPLOAD, MAX_JSON = 6 * 1024 * 1024, 300 * 1024
 IDLE, INVITE_LIFE, KEEP = 8 * 3600, 7 * 86400, 100
@@ -51,13 +52,14 @@ def write(path, value, mode=0o600):
 
 
 def content():
-    return read('content.json', {'stories': [], 'images': {}})
+    """text: changed words by language and place; info: contact details and links; leaders: None means the built-in ones."""
+    return {'stories': [], 'images': {}, 'text': {'en': {}, 'ta': {}}, 'info': {}, 'leaders': None, **read('content.json', {})}
 
 
 def publish(c):
     live = [{k: s[k] for k in ('id', 'section', 'date', 'title', 'body', 'photo')} for s in c['stories'] if s['live']]
     live.sort(key=lambda s: s['date'], reverse=True)
-    write(PUBLIC / 'site.json', {'stories': live, 'images': c['images']}, 0o644)
+    write(PUBLIC / 'site.json', {**content(), **c, 'stories': live}, 0o644)
 
 
 def change(user, what, title, edit):
@@ -86,6 +88,55 @@ def words(v, limit, need=False):
         out[lang] = t
     if need and not (out['en'] or out['ta']):
         raise Bad('need-title')
+    return out
+
+
+def text_value(v):
+    """New words for one place on a page: a text, a list of texts, or None for the original words."""
+    if v is None:
+        return None
+    if isinstance(v, list):
+        if not 1 <= len(v) <= 40:
+            raise Bad('too-long')
+        out = [words({'en': x}, 3000)['en'] for x in v]
+        return list(dict.fromkeys(x for x in out if x)) or None  # the website needs every line to be different
+    return words({'en': v}, 3000)['en']
+
+
+def link(v):
+    v = words({'en': v}, 400)['en']
+    if v and not re.fullmatch(r'https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#][^\s<>"\\]*)?', v):
+        raise Bad('bad-web-link')
+    return v
+
+
+def info(v):
+    v = v if isinstance(v, dict) else {}
+    out = {}
+    if v.get('email'):
+        out['email'] = words({'en': v['email']}, 120)['en']
+        if not re.fullmatch(r'[\w.+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+', out['email'], re.A):
+            raise Bad('bad-email')
+    if v.get('office'):
+        out['office'] = text_value(v['office'])
+        if not isinstance(out['office'], list) or len(out['office']) > 8:
+            raise Bad('invalid')
+    social = v.get('social') if isinstance(v.get('social'), dict) else {}
+    out['volunteer'] = link(v.get('volunteer'))
+    out['social'] = {k: link(social[k]) for k in SOCIAL if social.get(k)}
+    return out
+
+
+def leaders(v):
+    if not isinstance(v, list) or not 1 <= len(v) <= 12:
+        raise Bad('invalid')
+    out = []
+    for p in v:
+        if not isinstance(p, dict):
+            raise Bad('invalid')
+        if not any(words(p.get('name'), 80).values()):
+            raise Bad('need-name')
+        out.append({'name': words(p.get('name'), 80), 'role': words(p.get('role'), 120), 'bio': words(p.get('bio'), 3000), 'photo': photo(p.get('photo'))})
     return out
 
 
@@ -274,7 +325,7 @@ class Handler(BaseHTTPRequestHandler):
                 'me': {'name': me['name'], 'role': me['role']}, **content(),
                 'history': [{k: h[k] for k in ('id', 'at', 'who', 'what', 'title')} for h in reversed(read('history.json', []))][:40],
                 'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash'])} for x in people.values()] if me['role'] == 'owner' else None})
-        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/helper.js': 'helper.js', '/console/style.css': 'style.css'}.get(p)
+        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/style.css': 'style.css'}.get(p)
         if not name:
             raise Bad('not-found', 404)
         f = WEB / name
@@ -391,6 +442,35 @@ class Handler(BaseHTTPRequestHandler):
                 raise Bad('invalid')
             ph = photo(b.get('photo'))
             change(by, 'image' if ph else 'image-reset', slot, lambda c: c['images'].__setitem__(slot, ph) if ph else c['images'].pop(slot, None))
+            return self.send(200, {'ok': 1})
+        if p == 'text':
+            todo = b.get('changes')
+            if not isinstance(todo, list) or not 1 <= len(todo) <= 120:
+                raise Bad('invalid')
+            for x in todo:
+                if not isinstance(x, dict) or x.get('lang') not in ('en', 'ta') or not re.fullmatch(r'[A-Za-z]{2,30}(\.[A-Za-z0-9]{1,30}){1,6}', str(x.get('path'))):
+                    raise Bad('invalid')
+                x['value'] = text_value(x.get('value'))
+
+            def edit(c):
+                for x in todo:
+                    now = c['text'][x['lang']]
+                    if now.get(x['path']) != x.get('was'):  # someone else saved it in the meantime
+                        raise Bad('changed', 409)
+                    if x['value'] is None:
+                        now.pop(x['path'], None)
+                    else:
+                        now[x['path']] = x['value']
+            change(by, 'text', words(b.get('title'), 200), edit)
+            return self.send(200, {'ok': 1})
+        if p in ('info', 'leaders'):
+            value = {'info': info, 'leaders': leaders}[p](b.get('value'))
+
+            def edit(c):
+                if c[p] != b.get('was'):
+                    raise Bad('changed', 409)
+                c[p] = value
+            change(by, p, words(b.get('title'), 200), edit)
             return self.send(200, {'ok': 1})
         if p == 'undo':
             with LOCK:
