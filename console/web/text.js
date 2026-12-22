@@ -24,11 +24,12 @@ export const PAGES = [
   { id: 'terms', name: ['Terms & Conditions', 'விதிமுறைகள் & நிபந்தனைகள்'], url: '/terms-and-conditions', parts: [part(['terms.header', 'terms.draftNote', 'terms.contactLine'], 'Top and end of the page', 'பக்கத்தின் மேல் மற்றும் இறுதிப் பகுதி'), ...each('terms.sections', 5)] },
 ];
 /** Not shown to visitors, or not words. */
-const SKIP = new Set(['id', 'number', 'code', 'aria', 'imageAlt', 'people', 'pendingNote', 'photosNote', 'thirukkural']);
+const SKIP = new Set(['id', 'number', 'code', 'aria', 'imageAlt', 'people', 'pendingNote', 'photosNote']);
 const NAMES = {
   eyebrow: ['Small heading', 'சிறு தலைப்பு'], title: ['Heading', 'தலைப்பு'], heading: ['Heading', 'தலைப்பு'], name: ['Name', 'பெயர்'], lead: ['Introduction', 'அறிமுகம்'], intro: ['Introduction', 'அறிமுகம்'], sub: ['Text under the heading', 'தலைப்பின் கீழ் உரை'], text: ['Text', 'உரை'], paragraphs: ['Text', 'உரை'], desc: ['Text', 'உரை'], description: ['Text', 'உரை'], summary: ['Short text', 'சிறு உரை'], detail: ['Longer text', 'விரிவான உரை'], closing: ['Last line', 'இறுதி வரி'],
   button: ['Words on the button', 'பொத்தானில் உள்ள சொற்கள்'], link: ['Words on the link', 'இணைப்பில் உள்ள சொற்கள்'], cta: ['Words on the button', 'பொத்தானில் உள்ள சொற்கள்'], storiesCta: ['Words on the button', 'பொத்தானில் உள்ள சொற்கள்'], label: ['Label', 'பெயர்'], note: ['Note', 'குறிப்பு'], draftNote: ['Draft notice', 'வரைவு அறிவிப்பு'], status: ['Status', 'நிலை'], contactLine: ['Line before the email address', 'மின்னஞ்சலுக்கு முந்தைய வரி'],
   welcome: ['Welcome line', 'வரவேற்பு வரி'], words: ['Main heading', 'முதன்மைத் தலைப்பு'], with: ['Word before the changing words', 'மாறும் சொற்களுக்கு முந்தைய சொல்'], phrases: ['Changing words at the end', 'இறுதியில் மாறும் சொற்கள்'], titleStart: ['Heading', 'தலைப்பு'], titleEm: ['End of the heading, in colour', 'தலைப்பின் இறுதி, வண்ணத்தில்'], headingStart: ['Heading', 'தலைப்பு'], headingEm: ['End of the heading, in colour', 'தலைப்பின் இறுதி, வண்ணத்தில்'],
+  verse: ['Thirukkural verse', 'திருக்குறள்'], meaning: ['Meaning of the verse', 'குறளின் பொருள்'], connection: ['How it connects to NGF', 'NGF உடனான தொடர்பு'],
   focusAreas: ['List of focus areas', 'கவனப் பகுதிகளின் பட்டியல்'], values: ['List of values', 'மதிப்புகளின் பட்டியல்'], categories: ['List', 'பட்டியல்'], themes: ['List of themes', 'கருப்பொருள்களின் பட்டியல்'], topics: ['List of topics', 'தலைப்புகளின் பட்டியல்'], items: ['List', 'பட்டியல்'], partners: ['List of partners', 'கூட்டாளர்களின் பட்டியல்'], modes: ['List', 'பட்டியல்'], areas: ['List', 'பட்டியல்'], interestAreas: ['List of areas', 'பகுதிகளின் பட்டியல்'],
 };
 const get = (o, place) => place.split('.').reduce((x, k) => (x != null && Object.hasOwn(Object(x), k) ? x[k] : undefined), o);

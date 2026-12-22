@@ -193,12 +193,10 @@ export const en = {
       ],
       values: ['Shared Responsibility', 'Community Participation', 'Equal Opportunities'],
       thirukkural: {
-        label: 'Thirukkural',
-        verseLabel: 'Tamil verse',
-        meaningLabel: 'English meaning',
-        connectionLabel: 'How it connects to NGF',
-        pendingNote:
-          'A Thirukkural reflecting community welfare, shared prosperity and collective responsibility will be featured here, with its English meaning and how it connects to NGF’s philosophy. The final verse is being confirmed.',
+        verse: ['பகுத்துண்டு பல்லுயிர் ஓம்புதல் நூலோர்', 'தொகுத்தவற்றுள் எல்லாந் தலை.'],
+        number: '322',
+        meaning: 'Sharing what we have with others and caring for all living beings is among the highest virtues.',
+        connection: 'At Namma Gramam Foundation, we believe in building inclusive communities where everyone has equal opportunities to learn, grow and thrive.',
       },
     },
     leadership: {
