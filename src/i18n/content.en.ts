@@ -87,7 +87,7 @@ export const en = {
   home: {
     hero: {
       welcome: 'Welcome to Namma Gramam Foundation',
-      words: ['Rural', 'futures', 'are', 'built', 'together.'],
+      words: ['Rural', 'futures', 'are', 'built', 'together'],
       with: 'with',
       phrases: ['communities.', 'young people.', 'women.', 'every village.'],
       aria: 'Rural futures are built together, with communities, with young people, with women, with every village.',
