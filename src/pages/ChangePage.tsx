@@ -43,15 +43,15 @@ function WayBlock({ id, number, eyebrow, title, paragraphs, tone = 'white', asid
         >
           {number}
         </span>
-        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          <div className={aside ? 'lg:col-span-7 space-y-4' : 'lg:col-span-12 space-y-4 max-w-3xl'}>
+        <div className={aside ? 'relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start' : 'relative'}>
+          <div className={aside ? 'lg:col-span-7 space-y-4' : 'space-y-4 max-w-3xl'}>
             <div className="flex items-center gap-3">
               <span className={`inline-flex items-center justify-center w-11 h-11 rounded-full ${dark ? 'bg-[#CE272C]' : 'bg-[#586BB0]'} text-white`}>
                 <Icon className="w-5 h-5" aria-hidden="true" />
               </span>
               <span className={`text-xs font-bold uppercase tracking-[0.14em] ${dark ? 'text-[#B8C4EE]' : 'text-[#CE272C]'}`}>{eyebrow}</span>
             </div>
-            <h2 id={`${id}-title`} className={`text-2xl sm:text-3xl lg:text-[2.2rem] font-bold leading-tight ${dark ? 'text-white' : 'text-[#111418]'}`}>
+            <h2 id={`${id}-title`} className={`text-2xl sm:text-3xl ${aside ? 'lg:text-[2.2rem]' : 'lg:text-[1.65rem] xl:text-[2.2rem]'} font-bold leading-tight ${dark ? 'text-white' : 'text-[#111418]'}`}>
               {title}
             </h2>
             {paragraphs.map((p, i) => (
@@ -100,7 +100,7 @@ export function ChangePage() {
       <PageHeader eyebrow={ch.header.eyebrow} title={ch.header.title} lead={ch.header.lead}>
         <p className="text-base text-[#5E6470] leading-relaxed max-w-2xl">{ch.intro}</p>
         <p className="mt-6 text-xs font-bold uppercase tracking-[0.14em] text-[#586BB0]">{ch.waysLabel}</p>
-        <nav aria-label={ch.waysLabel} className="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <nav aria-label={ch.waysLabel} className="mt-3 grid grid-cols-2 sm:grid-cols-3 [&:lang(ta)]:grid-cols-1 sm:[&:lang(ta)]:grid-cols-3 gap-2.5">
           {ch.ways.map((way, i) => {
             const Icon = WAY_ICONS[way.id] ?? Users;
             return (
