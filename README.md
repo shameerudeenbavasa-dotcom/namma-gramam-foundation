@@ -19,15 +19,13 @@ npm run dev
 | --- | --- |
 | All English text | `src/i18n/content.en.ts` |
 | All Tamil text (same structure; TypeScript flags anything missing) | `src/i18n/content.ta.ts` |
-| Email, registered office, volunteer Google Form link, contact-form inbox, social links | `src/data/organisation.ts` |
+| Email, registered office, volunteer Google Form link, social links | `src/data/organisation.ts` |
 | Images (logo, hero, pillar photos) | `public/assets/` and `src/assets/assetPaths.ts` |
 
 ## Still to be supplied by NGF
 
 These spots are clearly marked on the site as "to be published" until the real content arrives:
 
-- **Volunteer Registration Google Form** — paste the link into `volunteerFormUrl`.
-- **Thirukkural** — the confirmed verse, English meaning and explanation (About Us).
 - **Leadership** — approved photographs and biographies.
 - **Leaders Who Inspire Change** — curated list and biographies.
 - **Namma Oor Kathai** — event photographs; **Stories** — verified stories.
@@ -38,16 +36,15 @@ These spots are clearly marked on the site as "to be published" until the real c
 
 ## Control panel
 
-NGF's own team changes stories and pictures at `/console/` (not linked from the site, sign-in needed).
+NGF's own team changes stories, pictures and page text, and reads contact messages, at `/console/` (not linked from the site, sign-in needed).
 The code is in `console/`; see `console/README.md`. What they save is kept on the server in `/var/lib/ngf`,
 never in this repository, so deploying the site does not overwrite it.
 
 ## Contact form
 
-Messages are delivered by [FormSubmit](https://formsubmit.co) to the address in `contactFormRecipient`.
-The first message sent from the live site triggers a one-time "Activate Form" email to that inbox:
-click it once and every later message arrives directly. If delivery ever fails, the form offers the
-visitor's own email app instead.
+The form sends to `/api/contact`, which the control panel's service answers. Messages are saved in
+`/var/lib/ngf/messages.json` and read under **Messages** in the panel; no email is sent. If saving fails, the form
+offers the visitor's own email app instead, which is also what the copy on GitHub Pages does.
 
 ## Page addresses and search engines
 

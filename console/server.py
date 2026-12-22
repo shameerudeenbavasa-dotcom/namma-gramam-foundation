@@ -17,10 +17,11 @@ WEB = Path(__file__).resolve().parent / 'web'
 PUBLIC = DATA / 'public' / 'content'
 UPLOADS = PUBLIC / 'uploads'
 SECTIONS = ('namma-oor-kathai', 'community-stories', 'perspectives', 'news')
+ENQUIRIES = ('general', 'volunteer', 'partnership', 'collaboration', 'other')
 SOCIAL = ('facebook', 'instagram', 'youtube', 'x', 'linkedin', 'whatsapp')
 SLOTS = ('hero', 'belief', 'storytelling', 'education', 'livelihood', 'community')
 MAX_UPLOAD, MAX_JSON = 6 * 1024 * 1024, 300 * 1024
-IDLE, INVITE_LIFE, KEEP = 8 * 3600, 7 * 86400, 100
+IDLE, INVITE_LIFE, KEEP, MAX_MESSAGES = 8 * 3600, 7 * 86400, 100, 2000
 LOCK = threading.RLock()
 HASHING = threading.Lock()  # one password check at a time keeps memory small
 FAILS = {}
@@ -125,6 +126,17 @@ def info(v):
     out['volunteer'] = link(v.get('volunteer'))
     out['social'] = {k: link(social[k]) for k in SOCIAL if social.get(k)}
     return out
+
+
+def message(b):
+    """A message from the website's contact form. The website checks these too, with friendlier words."""
+    line = lambda k, n: ' '.join(words({'en': b.get(k)}, n)['en'].split())
+    m = {'name': line('name', 120), 'email': line('email', 160), 'phone': line('phone', 40), 'organisation': line('organisation', 160), 'message': words({'en': b.get('message')}, 5000)['en']}
+    if not m['name'] or len(m['message']) < 10 or b.get('enquiry') not in ENQUIRIES:
+        raise Bad('invalid')
+    if not re.fullmatch(r'[^\s@<>?&"]+@[^\s@<>?&"]+\.[^\s@<>?&"]+', m['email']) or not re.fullmatch(r'\+?[\d\s()-]+', m['phone'], re.A) or not 10 <= len(re.sub(r'\D', '', m['phone'])) <= 15:
+        raise Bad('invalid')
+    return {'id': secrets.token_hex(8), 'at': int(time.time()), 'done': False, 'enquiry': b['enquiry'], **m}
 
 
 def leaders(v):
@@ -322,17 +334,46 @@ class Handler(BaseHTTPRequestHandler):
             key, me = self.who()
             people = read('people.json', {})
             return self.send(200, {
-                'me': {'name': me['name'], 'role': me['role']}, **content(),
+                'me': {'name': me['name'], 'role': me['role']}, **content(), 'newMessages': sum(not m['done'] for m in read('messages.json', [])),
                 'history': [{k: h[k] for k in ('id', 'at', 'who', 'what', 'title')} for h in reversed(read('history.json', []))][:40],
                 'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash'])} for x in people.values()] if me['role'] == 'owner' else None})
-        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/style.css': 'style.css'}.get(p)
+        if p == '/console/api/messages':
+            self.who()
+            return self.send(200, {'messages': read('messages.json', [])[::-1]})
+        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/messages.js': 'messages.js', '/console/style.css': 'style.css'}.get(p)
         if not name:
             raise Bad('not-found', 404)
         f = WEB / name
         self.send(200, f.read_bytes(), TYPES[f.suffix])
 
+    def contact(self):
+        """Open to everyone: it only ever adds a message, and never shows one."""
+        raw = self.body(40 * 1024)
+        if self.headers.get_content_type() != 'application/json' or self.headers.get('Origin', SITE) != SITE:  # only the website's own form
+            raise Bad('not-found', 404)
+        keys = {'msg:' + (self.headers.get('X-Real-IP') or self.client_address[0]): 10, 'msg:all': 100}  # many phones can share one address
+        limited(keys)
+        limited(keys, True)
+        try:
+            b = json.loads(raw)
+        except ValueError:
+            raise Bad('invalid')
+        if not isinstance(b, dict):
+            raise Bad('invalid')
+        if b.get('website'):  # a hidden box that only spam programs fill in
+            return self.send(200, {'ok': 1})
+        m = message(b)
+        with LOCK:
+            all_ = read('messages.json', [])
+            if len(all_) >= MAX_MESSAGES:
+                raise Bad('full', 503)
+            write(DATA / 'messages.json', all_ + [m])
+        self.send(200, {'ok': 1})
+
     def post(self):
         p = self.path.split('?')[0]
+        if p == '/api/contact':
+            return self.contact()
         raw = self.body(MAX_UPLOAD if p == '/console/api/upload' else MAX_JSON)  # always read it all, so a refusal cannot upset the next request
         if not p.startswith('/console/api/') or self.headers.get('X-NGF') != '1':  # other websites cannot send this header
             raise Bad('not-found', 404)
@@ -472,6 +513,18 @@ class Handler(BaseHTTPRequestHandler):
                 c[p] = value
             change(by, p, words(b.get('title'), 200), edit)
             return self.send(200, {'ok': 1})
+        if p in ('message-done', 'message-delete'):
+            with LOCK:
+                all_ = read('messages.json', [])
+                m = next((x for x in all_ if x['id'] == b.get('id')), None)
+                if not m:
+                    raise Bad('gone', 409)
+                if p == 'message-delete':
+                    all_.remove(m)
+                else:
+                    m['done'] = b.get('done') is True
+                write(DATA / 'messages.json', all_)
+            return self.send(200, {'ok': 1})
         if p == 'undo':
             with LOCK:
                 h = next((x for x in read('history.json', []) if x['id'] == b.get('id')), None)
@@ -508,6 +561,7 @@ def main():
     with LOCK:
         publish(content())
     print(f'NGF console on http://127.0.0.1:{PORT}/console/', flush=True)
+    ThreadingHTTPServer.request_queue_size = 128  # the default of 5 turns people away when several arrive at once
     server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
     server.daemon_threads = True
     server.serve_forever()
