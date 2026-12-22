@@ -35,7 +35,7 @@ export const ORGANISATION_DATA = {
    * TEMPORARY: switch to nammagramamfoundation@gmail.com once that inbox is ready.
    * If left empty, the form falls back to opening the visitor's own email app.
    */
-  contactFormRecipient: 'shameerbsya@gmail.com',
+  contactFormRecipient: 'shameerudeenbavasa@gmail.com',
   /** Official social media profiles. Add entries only once accounts are confirmed. */
   socialLinks: [] as { label: string; url: string }[],
 } as const;
