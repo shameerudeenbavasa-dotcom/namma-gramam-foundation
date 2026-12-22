@@ -12,49 +12,49 @@ interface Picture {
 export const OFFICIAL_ASSETS = {
   logo: {
     src: asset('ngf-logo.png'),
-    width: 1681,
-    height: 534,
+    width: 840,
+    height: 267,
   },
   // Hero photo with its branches removed; the branches are separate layers so they can sway.
   hero: {
-    src: asset('ngf-hero-background-v4.png'),
+    src: asset('ngf-hero-background-v4.webp'),
     width: 1024,
     height: 822,
   },
   // Top-left canopy, in three clusters that sway separately (x offsets in photo pixels)
   heroCanopy: [
-    { src: asset('ngf-hero-canopy-1.png'), x: 0, width: 251, height: 253 },
-    { src: asset('ngf-hero-canopy-2.png'), x: 251, width: 141, height: 130 },
-    { src: asset('ngf-hero-canopy-3.png'), x: 392, width: 179, height: 91 },
+    { src: asset('ngf-hero-canopy-1.webp'), x: 0, width: 251, height: 253 },
+    { src: asset('ngf-hero-canopy-2.webp'), x: 251, width: 141, height: 130 },
+    { src: asset('ngf-hero-canopy-3.webp'), x: 392, width: 179, height: 91 },
   ],
   heroBranch: {
-    src: asset('ngf-hero-branch-v2.png'),
+    src: asset('ngf-hero-branch-v2.webp'),
     width: 108,
     height: 165,
   },
   beliefBackground: {
-    src: asset('ngf-guiding-belief-bg.png'),
+    src: asset('ngf-guiding-belief-bg.webp'),
     width: 1024,
     height: 384,
   },
   storytelling: {
-    src: asset('nok-storytelling.jpg'),
+    src: asset('nok-storytelling.webp'),
     width: 960,
     height: 720,
   },
   pillars: {
     education: {
-      src: asset('pillar-education.jpg'),
+      src: asset('pillar-education.webp'),
       width: 1280,
       height: 960,
     },
     livelihood: {
-      src: asset('pillar-livelihood.jpg'),
+      src: asset('pillar-livelihood.webp'),
       width: 1280,
       height: 960,
     },
     community: {
-      src: asset('pillar-community.jpg'),
+      src: asset('pillar-community.webp'),
       width: 1280,
       height: 720,
     },

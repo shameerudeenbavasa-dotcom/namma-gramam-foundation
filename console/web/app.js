@@ -20,12 +20,12 @@ export const SECTIONS = [
   ['perspectives', 'Perspectives & Articles', 'பார்வைகள் & கட்டுரைகள்'], ['news', 'News & Updates', 'செய்திகள் & புதுப்பிப்புகள்'],
 ];
 export const PICTURES = [
-  ['hero', 'Main picture', 'முதன்மைப் படம்', 'The large picture at the top of the home page, and on About Us', 'முகப்புப் பக்கத்தின் மேலே உள்ள பெரிய படம்; எங்களைப் பற்றி பக்கத்திலும் வரும்', 'ngf-hero-background-v4.png'],
-  ['belief', 'Our belief background', 'நம்பிக்கைப் பகுதியின் பின்னணி', 'Behind the quotation on the home page', 'முகப்புப் பக்கத்தில் மேற்கோளுக்குப் பின்னால்', 'ngf-guiding-belief-bg.png'],
-  ['education', 'Education', 'கல்வி', 'Education on the home page and Our Initiatives', 'முகப்பு மற்றும் முன்னெடுப்புகள் பக்கங்களில் கல்விப் பகுதி', 'pillar-education.jpg'],
-  ['livelihood', 'Livelihood', 'வாழ்வாதாரம்', 'Livelihood on the home page and Our Initiatives', 'முகப்பு மற்றும் முன்னெடுப்புகள் பக்கங்களில் வாழ்வாதாரப் பகுதி', 'pillar-livelihood.jpg'],
-  ['community', 'Community', 'சமூகம்', 'Community on the home page and Our Initiatives', 'முகப்பு மற்றும் முன்னெடுப்புகள் பக்கங்களில் சமூகப் பகுதி', 'pillar-community.jpg'],
-  ['storytelling', 'Namma Oor Kathai picture', 'நம்ம ஊர் கதை படம்', 'The storytelling picture on the home page and Our Initiatives', 'முகப்பு மற்றும் முன்னெடுப்புகள் பக்கங்களில் கதை சொல்லும் படம்', 'nok-storytelling.jpg'],
+  ['hero', 'Main picture', 'முதன்மைப் படம்', 'The large picture at the top of the home page, and on About Us', 'முகப்புப் பக்கத்தின் மேலே உள்ள பெரிய படம்; எங்களைப் பற்றி பக்கத்திலும் வரும்', 'ngf-hero-background-v4.webp'],
+  ['belief', 'Our belief background', 'நம்பிக்கைப் பகுதியின் பின்னணி', 'Behind the quotation on the home page', 'முகப்புப் பக்கத்தில் மேற்கோளுக்குப் பின்னால்', 'ngf-guiding-belief-bg.webp'],
+  ['education', 'Education', 'கல்வி', 'Education on the home page and Our Initiatives', 'முகப்பு மற்றும் முன்னெடுப்புகள் பக்கங்களில் கல்விப் பகுதி', 'pillar-education.webp'],
+  ['livelihood', 'Livelihood', 'வாழ்வாதாரம்', 'Livelihood on the home page and Our Initiatives', 'முகப்பு மற்றும் முன்னெடுப்புகள் பக்கங்களில் வாழ்வாதாரப் பகுதி', 'pillar-livelihood.webp'],
+  ['community', 'Community', 'சமூகம்', 'Community on the home page and Our Initiatives', 'முகப்பு மற்றும் முன்னெடுப்புகள் பக்கங்களில் சமூகப் பகுதி', 'pillar-community.webp'],
+  ['storytelling', 'Namma Oor Kathai picture', 'நம்ம ஊர் கதை படம்', 'The storytelling picture on the home page and Our Initiatives', 'முகப்பு மற்றும் முன்னெடுப்புகள் பக்கங்களில் கதை சொல்லும் படம்', 'nok-storytelling.webp'],
 ];
 export const nameOf = (list, id) => { const x = list.find((s) => s[0] === id); return x ? t(x[1], x[2]) : id; };
 export const photoUrl = (p) => `/content/uploads/${p.file}`;
