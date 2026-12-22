@@ -20,7 +20,7 @@ export function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
           {page.sections.map((s, idx) => (
             <Reveal key={s.heading} delay={Math.min(idx * 0.03, 0.12)}>
               <h2 className="text-xl sm:text-2xl font-bold text-[#111418] flex items-baseline gap-3">
-                <span className="text-sm font-extrabold tabular-nums text-[#CE272C]">{String(idx + 1).padStart(2, '0')}</span>
+                <span className="shrink-0 text-sm font-extrabold tabular-nums text-[#CE272C]">{String(idx + 1).padStart(2, '0')}</span>
                 {s.heading}
               </h2>
               <div className="mt-3 space-y-3 text-[15px] sm:text-base text-[#5E6470] leading-relaxed">

@@ -15,8 +15,8 @@
   --color-ngf-border: #E6E6E1;
 
   /* Same type pairing as the team handover design: Fraunces headings, Inter body */
-  --font-display: "Fraunces", "Noto Sans Tamil", Georgia, serif;
-  --font-sans: "Inter", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", "Noto Serif Tamil", Georgia, serif;
+  --font-sans: "Inter", "Hind Madurai", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
@@ -40,9 +40,9 @@
     letter-spacing: -0.02em;
   }
 
-  /* Tamil pages use one font, Noto Sans Tamil, for headings and body alike. */
+  /* Tamil pages: Noto Serif Tamil for headings, to match Fraunces in English, and Hind Madurai for text. */
   :root:lang(ta) {
-    --font-display: "Noto Sans Tamil", "Inter", system-ui, sans-serif;
+    --font-display: "Noto Serif Tamil", "Fraunces", Georgia, serif;
   }
 
   /* Tamil has no italic: never let the browser slant it artificially. */
@@ -97,4 +97,16 @@ h3 {
 :lang(ta) h2,
 :lang(ta) h3 {
   font-weight: 600;
+}
+/* Phones: long Tamil words need a smaller heading to stay whole (home.css sizes the home page itself). */
+@media (max-width: 479px) {
+  :lang(ta) h1 {
+    font-size: clamp(1.3rem, 6.6vw, 1.75rem);
+  }
+  :lang(ta) :is(h2, h3).text-2xl {
+    font-size: clamp(1.1rem, 5.5vw, 1.5rem);
+  }
+  :lang(ta) :is(h2, h3).text-xl {
+    font-size: clamp(1rem, 4.8vw, 1.25rem);
+  }
 }
