@@ -39,6 +39,7 @@ export const ORGANISATION_DATA = {
    * After activation, FormSubmit also emails a random alias string: put that here instead of the address
    * to keep the address out of the public page source.
    * TEMPORARY: switch to nammagramamfoundation@gmail.com once that inbox is ready.
+   * Then also remove the line about the website team from the privacy policy (content.en.ts and content.ta.ts).
    * If left empty, the form falls back to opening the visitor's own email app.
    */
   contactFormRecipient: 'shameerudeenbavasa@gmail.com',

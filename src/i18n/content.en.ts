@@ -673,9 +673,10 @@ export const en = {
       {
         heading: 'Information you share with us',
         paragraphs: [
-          'This website does not have user accounts and does not store the details you type into it. When you use the contact form, your details are placed into an email in your own email app, and nothing is sent until you press send there.',
-          'If you register as a volunteer, you will fill in a Google Form. Information submitted there is handled by Google and shared with NGF to coordinate volunteering.',
-          'We use the information you send us only to respond to you and to follow up on your enquiry, volunteering or partnership.',
+          'This website does not have user accounts for visitors. When you press “Send Message” on the contact form, your name, email address, phone number, organisation (if you give one) and message are sent to us by email through a service called FormSubmit. FormSubmit keeps a copy of each message for 30 days. If the form cannot send your message, you can choose to send it from your own email app instead.',
+          'At present, our website team receives these messages and passes them on to NGF.',
+          'If you register as a volunteer through our Google Form, the information you submit there is handled by Google and shared with NGF to coordinate volunteering.',
+          'We use the information you send us only to respond to you and to follow up on your enquiry, volunteering or partnership. We keep it only for as long as we need it for this.',
         ],
       },
       {
@@ -685,9 +686,10 @@ export const en = {
         ],
       },
       {
-        heading: 'Third-party services',
+        heading: 'Website hosting and third-party services',
         paragraphs: [
-          'The website is hosted on GitHub Pages and loads fonts from Google Fonts. These services may receive technical information such as your IP address, as described in their own privacy policies.',
+          'This website runs on an Oracle Cloud server in Hyderabad, India. Like most websites, the server records each visit: your IP address, the page you opened, the time and the type of browser. We use these records only to keep the website safe and working, and they are deleted after about two weeks. A second copy of the website is hosted on GitHub Pages.',
+          'The website loads fonts from Google Fonts. Google, GitHub and FormSubmit may receive technical information such as your IP address, as described in their own privacy policies.',
         ],
       },
       {
