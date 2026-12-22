@@ -61,13 +61,14 @@ async function save(path, body) {
 }
 
 /* ---------- what it can do ---------- */
-const JOBS = () => [[t('Add a new story', 'புதிய கதையைச் சேர்'), addStory], [t('Change a story', 'கதையை மாற்று'), editStory], [t('Change a picture on the website', 'இணையதளப் படத்தை மாற்று'), changePicture], [t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), changeWords], [t('Change contact details or links', 'தொடர்பு விவரங்களை அல்லது இணைப்புகளை மாற்று'), changeInfo], [t('Undo the last change', 'கடைசி மாற்றத்தைத் திரும்பப் பெறு'), undo]];
+const JOBS = () => [[t('Add a new story', 'புதிய கதையைச் சேர்'), addStory], [t('Change a story', 'கதையை மாற்று'), editStory], [t('Change a picture on the website', 'இணையதளப் படத்தை மாற்று'), changePicture], [t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), changeWords], [t('Change contact details or links', 'தொடர்பு விவரங்களை அல்லது இணைப்புகளை மாற்று'), changeInfo], [t('Read messages from visitors', 'பார்வையாளர்களின் செய்திகளைப் படி'), readMessages], [t('Undo the last change', 'கடைசி மாற்றத்தைத் திரும்பப் பெறு'), undo]];
 const has = (s, ...w) => w.some((x) => s.includes(x));
 /** Works out what a typed request is about. */
 function understand(text) {
   const s = text.toLowerCase();
   if (has(s, 'password', 'login', 'sign in', 'கடவுச்சொல்', 'உள்நுழை')) return () => tell(t('Open the last tab at the top of this page to change your password. If you forgot it, the main admin can make a new link for you.', 'கடவுச்சொல்லை மாற்ற, மேலே உள்ள கடைசிப் பகுதியைத் திறங்கள். மறந்துவிட்டால், முதன்மை நிர்வாகி புதிய இணைப்பை உருவாக்கித் தருவார்.'));
   if (has(s, 'undo', 'mistake', 'wrong', 'go back', 'restore', 'bring back', 'திரும்ப', 'தவறு', 'மீட்')) return undo;
+  if (has(s, 'message', 'enquir', 'inbox', 'who wrote', 'செய்திகளை', 'விசாரணை')) return readMessages;
   if (has(s, 'email', 'address', 'phone', 'contact', 'facebook', 'instagram', 'youtube', 'whatsapp', 'linkedin', 'social', 'volunteer form', 'google form', 'மின்னஞ்சல்', 'முகவரி', 'தொடர்பு', 'சமூக ஊடக')) return changeInfo;
   if (has(s, 'leader', 'director', 'founder', 'team', 'தலைமை', 'இயக்குந')) return () => { say(t('I opened the list of leaders for you. Choose “Change” next to a name.', 'தலைமைக் குழுப் பட்டியலைத் திறந்துள்ளேன். பெயருக்கு அருகே “மாற்று” என்பதைத் தேர்ந்தெடுங்கள்.')); return go({ view: 'leaders' }); };
   const story = has(s, 'story', 'stories', 'article', 'news', 'கதை', 'செய்தி', 'கட்டுரை'), pic = has(s, 'picture', 'photo', 'image', 'banner', 'background', 'படம்', 'படத்', 'புகைப்பட');
@@ -188,6 +189,9 @@ async function changeInfo() {
   if (soc) { if (a) v.social[soc] = asLink(a); else delete v.social[soc]; } else v[k] = k === 'office' ? a.split('\n').map((x) => x.trim()).filter(Boolean) : k === 'email' ? a : asLink(a);
   say(t('Save this on the website?', 'இதை இணையதளத்தில் சேமிக்கவா?'));
   if (await agree(() => preview('/contact', { info: v }, () => (soc ? '' : k === 'office' ? v.office[0] : k === 'email' ? v.email : ''))) && (await save('info', { was: S.info, value: v, title: INFO_TITLE }))) say(t('Done. It is on the website now.', 'முடிந்தது. இப்போது இணையதளத்தில் உள்ளது.'));
+}
+async function readMessages() {
+  await go('messages'); say(S.newMessages ? t(`I opened Messages. ${S.newMessages} new.`, `செய்திகளைத் திறந்துள்ளேன். புதியவை: ${S.newMessages}.`) : t('I opened Messages. There are no new ones.', 'செய்திகளைத் திறந்துள்ளேன். புதியவை இல்லை.'));
 }
 async function undo() {
   const x = S.history[0]; if (!x) return say(t('There is nothing to undo.', 'திரும்பப் பெற எதுவும் இல்லை.'));

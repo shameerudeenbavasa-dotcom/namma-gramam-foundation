@@ -23,6 +23,9 @@ const EMPTY: ContactFormState = { name: '', email: '', phone: '', organisation: 
 const inputClass =
   'w-full min-h-[46px] px-3.5 py-2.5 rounded-md border bg-[#FFFFFF] text-sm sm:text-base text-[#111418] placeholder:text-[#5E6470]/55 focus:border-[#586BB0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#586BB0]/25 transition-colors';
 
+/** Only NGF's own server can store messages. The copy on GitHub Pages opens the visitor's email app instead. */
+const directDelivery = import.meta.env.BASE_URL === '/';
+
 export function ContactForm() {
   const { c } = useLanguage();
   const f = c.contact.form;
@@ -35,7 +38,6 @@ export function ContactForm() {
   const [sentVia, setSentVia] = useState<'delivered' | 'mailto'>('mailto');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(false);
-  const directDelivery = Boolean(ORGANISATION_DATA.contactFormRecipient);
   const [copied, setCopied] = useState(false);
 
   // Pre-fill from links such as /contact?intent=partnership
@@ -90,31 +92,17 @@ export function ContactForm() {
     window.location.href = mailtoFor(data);
   };
 
-  /** Delivers the message straight to the configured inbox through FormSubmit. */
-  const deliver = async (data: ContactFormState, honeypot: string) => {
+  /** Saves the message on NGF's own server, where NGF's team reads it in the control panel. */
+  const deliver = async (data: ContactFormState, website: string) => {
     setSending(true);
     setSendError(false);
     try {
-      const endpoint = `https://formsubmit.co/ajax/${encodeURIComponent(ORGANISATION_DATA.contactFormRecipient)}`;
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/contact', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          _subject: `${f.emailSubjectPrefix} — ${englishCategory(data.enquiry)} (${data.name.trim()})`,
-          _replyto: data.email.trim(),
-          _template: 'table',
-          _captcha: 'false',
-          _honey: honeypot,
-          Name: data.name.trim(),
-          Email: data.email.trim(),
-          Phone: data.phone.trim(),
-          Organisation: data.organisation.trim() || f.emailLabels.notProvided,
-          'Enquiry Type': englishCategory(data.enquiry),
-          Message: data.message.trim(),
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, website }),
       });
-      const json = (await res.json().catch(() => ({}))) as { success?: boolean | string };
-      if (!res.ok || String(json.success) !== 'true') throw new Error('Delivery failed');
+      if (!res.ok) throw new Error('Delivery failed');
       setSentVia('delivered');
       setSent(data);
     } catch {
@@ -135,8 +123,7 @@ export function ContactForm() {
     }
     const data = { ...form };
     if (directDelivery) {
-      const honeypot = (new FormData(e.currentTarget).get('_honey') as string | null) ?? '';
-      void deliver(data, honeypot);
+      void deliver(data, String(new FormData(e.currentTarget).get('website') ?? ''));
     } else {
       openEmailApp(data);
     }
@@ -372,6 +359,7 @@ export function ContactForm() {
         <textarea
           id="contact-message"
           rows={5}
+          maxLength={5000}
           value={form.message}
           onChange={(e) => update('message', e.target.value)}
           placeholder={f.placeholders.message}
@@ -383,7 +371,7 @@ export function ContactForm() {
       </div>
 
       {/* Spam trap for bots (hidden from people and screen readers) */}
-      <input type="text" name="_honey" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
       {!directDelivery && (
         <div className="flex items-start gap-2.5 rounded-md bg-[#EEF0F7] border border-[#586BB0]/25 p-3.5 text-xs sm:text-sm text-[#111418]">
