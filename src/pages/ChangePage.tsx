@@ -1,10 +1,8 @@
-import { ArrowRight, ArrowUpRight, Building2, CheckCircle2, Handshake, HeartHandshake, Lightbulb, UserPlus, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2, Handshake, HeartHandshake, Lightbulb, UserPlus, Users, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ExternalLinkButton, LinkButton } from '../components/Button';
+import { LinkButton } from '../components/Button';
 import { PageHeader } from '../components/PageHeader';
-import { PendingNote } from '../components/PendingNote';
 import { Reveal } from '../components/Reveal';
-import { ORGANISATION_DATA } from '../data/organisation';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { contactLink } from '../i18n/routes';
@@ -96,7 +94,6 @@ export function ChangePage() {
   const { c } = useLanguage();
   usePageTitle(c.pageTitles.change);
   const ch = c.change;
-  const formUrl = ORGANISATION_DATA.volunteerFormUrl;
 
   return (
     <>
@@ -150,20 +147,10 @@ export function ChangePage() {
               </div>
             }
             action={
-              formUrl ? (
-                <ExternalLinkButton href={formUrl} target="_blank" rel="noopener noreferrer" variant="primary" size="lg">
-                  <span>{ch.volunteer.button}</span>
-                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </ExternalLinkButton>
-              ) : (
-                <div className="space-y-4">
-                  <LinkButton to={contactLink('volunteer')} variant="primary" size="lg">
-                    <span>{ch.volunteer.button}</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </LinkButton>
-                  <PendingNote>{ch.volunteer.formPendingNote}</PendingNote>
-                </div>
-              )
+              <LinkButton to="/volunteer" variant="primary" size="lg">
+                <span>{ch.volunteer.button}</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </LinkButton>
             }
           />
 

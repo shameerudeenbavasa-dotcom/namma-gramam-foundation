@@ -221,7 +221,6 @@ export function HomePage() {
   // A photo chosen in the control panel may be dark, so a light veil keeps the heading readable.
   const heroImage = `${hasCustomHero() ? 'linear-gradient(rgba(255,255,255,.66), rgba(255,255,255,.5)), ' : ''}url(${OFFICIAL_ASSETS.hero.src})`;
   const { nok, nol } = c.initiatives.flagship;
-  const volunteerUrl = ORGANISATION_DATA.volunteerFormUrl;
 
   return (
     <div className="ngf-home" ref={pageRef}>
@@ -520,15 +519,9 @@ export function HomePage() {
               </Link>
             ))}
           </div>
-          {volunteerUrl ? (
-            <a className="btn btn-line" style={{ alignSelf: 'flex-start' }} href={volunteerUrl} target="_blank" rel="noopener noreferrer">
-              {h.ways.button}
-            </a>
-          ) : (
-            <Link className="btn btn-line" style={{ alignSelf: 'flex-start' }} to="/be-a-part-of-change#volunteer">
-              {h.ways.button}
-            </Link>
-          )}
+          <Link className="btn btn-line" style={{ alignSelf: 'flex-start' }} to="/volunteer">
+            {h.ways.button}
+          </Link>
         </div>
       </section>
 

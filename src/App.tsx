@@ -11,6 +11,7 @@ const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default:
 const InitiativesPage = lazy(() => import('./pages/InitiativesPage').then((m) => ({ default: m.InitiativesPage })));
 const ApproachPage = lazy(() => import('./pages/ApproachPage').then((m) => ({ default: m.ApproachPage })));
 const ChangePage = lazy(() => import('./pages/ChangePage').then((m) => ({ default: m.ChangePage })));
+const VolunteerPage = lazy(() => import('./pages/VolunteerPage').then((m) => ({ default: m.VolunteerPage })));
 const StoriesPage = lazy(() => import('./pages/StoriesPage').then((m) => ({ default: m.StoriesPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const ImpactPage = lazy(() => import('./pages/ImpactPage').then((m) => ({ default: m.ImpactPage })));
@@ -30,6 +31,7 @@ export function App() {
                 <Route path="/initiatives" element={<InitiativesPage />} />
                 <Route path="/approach" element={<ApproachPage />} />
                 <Route path="/be-a-part-of-change" element={<ChangePage />} />
+                <Route path="/volunteer" element={<VolunteerPage />} />
                 <Route path="/stories" element={<StoriesPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/impact-and-transparency" element={<ImpactPage />} />

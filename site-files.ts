@@ -14,6 +14,7 @@ const PAGES: [address: string, title: string, description: string][] = [
   ['/initiatives', en.pageTitles.initiatives, en.initiatives.header.lead],
   ['/approach', en.pageTitles.approach, en.about.belief.paragraphs.join(' ')],
   ['/be-a-part-of-change', en.pageTitles.change, en.change.header.lead],
+  ['/volunteer', en.pageTitles.volunteer, en.volunteer.header.lead],
   ['/stories', en.pageTitles.stories, en.stories.intro.join(' ')],
   ['/contact', en.pageTitles.contact, en.contact.intro.join(' ')],
   ['/impact-and-transparency', en.pageTitles.impact, en.impact.header.lead],
@@ -65,8 +66,8 @@ export function siteFiles(): Plugin {
         'sitemap.xml',
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map(([a]) => `  <url><loc>${SITE}${a}</loc></url>`).join('\n')}\n</urlset>\n`,
       );
-      const { contact, volunteerFormUrl } = ORGANISATION_DATA;
-      save('page-text.json', JSON.stringify({ en, ta, info: { email: contact.email, office: contact.registeredOffice, volunteer: volunteerFormUrl } }));
+      const { contact } = ORGANISATION_DATA;
+      save('page-text.json', JSON.stringify({ en, ta, info: { email: contact.email, office: contact.registeredOffice } }));
     },
   };
 }

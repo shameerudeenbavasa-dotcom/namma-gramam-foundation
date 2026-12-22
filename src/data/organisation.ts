@@ -1,4 +1,4 @@
-/** NGF can change the email, office, volunteer form and social links in the control panel (see siteContent.ts). */
+/** NGF can change the email, office and social links in the control panel (see siteContent.ts). */
 export interface SocialLink {
   label: string;
   url: string;
@@ -27,11 +27,6 @@ export const ORGANISATION_DATA = {
       'Chennai – 600003, Tamil Nadu',
     ],
   },
-  /**
-   * Link to the approved "NGF Volunteer Registration" Google Form.
-   * Leave empty until the form is ready: the button then falls back to a volunteer enquiry on the Contact page.
-   */
-  volunteerFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSeeVqfV2-EQPqjVmXRasDFGCFqLxuZCqOqtRLJywBi_zC5Yxg/viewform',
   /** Official social media profiles. Add entries only once accounts are confirmed. */
   socialLinks: [] as SocialLink[],
 };
