@@ -26,6 +26,13 @@ ssh -t wcc 'sudo -u ngf-console python3 /opt/ngf-console/server.py invite "Name"
 
 An `owner` can add and remove people in the panel. An `editor` can change the website, read messages and see volunteers.
 
+## Email alerts
+
+A main admin turns them on in the panel under **People**, with a Gmail address and its app password. Alerts say how many
+messages and volunteers are new, never who they are, and come at most once in ten minutes. A failed alert is tried
+again, and the panel shows the reason. The setting, with the app password, is in `/var/lib/ngf-mail/alerts.json`,
+which is not in the backup: after a restore on a new server, turn the alerts on again.
+
 ## Backup
 
 `deploy/backup.sh` runs every night at 20:30 UTC (2:00 am in India) on a second server, from that user's crontab. It fetches

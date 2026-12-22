@@ -6,11 +6,13 @@ Invite someone: DATA_DIR=/var/lib/ngf python3 server.py invite "Name" owner|edit
 
 Everything the public can read is under DATA_DIR/public, which nginx serves. Accounts, drafts and history are private.
 """
-import hashlib, hmac, json, os, re, secrets, sys, threading, time
+import hashlib, hmac, json, os, re, secrets, smtplib, ssl, sys, threading, time, traceback
+from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 DATA = Path(os.environ.get('DATA_DIR', '/var/lib/ngf'))
+MAIL = Path(os.environ.get('MAIL_DIR', DATA)) / 'alerts.json'  # holds an email password, so on the server it is outside DATA and the nightly backup
 PORT = int(os.environ.get('PORT', '4200'))
 SITE = os.environ.get('SITE_URL', 'https://ngf.euvantage.co.in').rstrip('/')
 WEB = Path(__file__).resolve().parent / 'web'
@@ -182,6 +184,96 @@ def leaders(v):
             raise Bad('need-name')
         out.append({'name': words(p.get('name'), 80), 'role': words(p.get('role'), 120), 'bio': words(p.get('bio'), 3000), 'photo': photo(p.get('photo'))})
     return out
+
+
+# ---------- email alerts ----------
+NEWS = threading.Event()
+GAP = int(os.environ.get('ALERT_GAP', '600'))  # at most one alert in this many seconds; later ones are counted together
+EMAIL = re.compile(r'[\w.+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+', re.A)
+
+
+def alerts():
+    try:
+        return json.loads(MAIL.read_text('utf-8'))
+    except FileNotFoundError:
+        return None
+
+
+def send_mail(c, subject, text):
+    """Sends through the Gmail account NGF chose. MAIL_TEST is a local stand-in for Gmail, used by the tests."""
+    m = EmailMessage()
+    m['Subject'], m['From'], m['To'], m['Auto-Submitted'] = subject, f'NGF website <{c["from"]}>', ', '.join(c['to']), 'auto-generated'
+    m.set_content(text)
+    test = os.environ.get('MAIL_TEST')
+    try:
+        with smtplib.SMTP('127.0.0.1', int(test), timeout=20) if test else smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=20, context=ssl.create_default_context()) as s:
+            s.login(c['from'], c['password'])
+            refused = s.send_message(m)
+    except smtplib.SMTPAuthenticationError:
+        raise Bad('mail-login')
+    except smtplib.SMTPRecipientsRefused:
+        raise Bad('mail-to')
+    except (OSError, smtplib.SMTPException) as e:
+        print('email alert:', type(e).__name__, flush=True)
+        raise Bad('mail-fail')
+    if refused:
+        raise Bad('mail-to')
+
+
+def send_alerts():
+    """Says how many messages and volunteers are new, never who they are. Returns how long to wait before looking again."""
+    c, now = alerts(), time.time()
+    if not c:
+        return 3600
+    upto = int(now) - 1  # this second is not over yet, so more may still arrive in it
+    n = {k: sum(not m['done'] and c['last'] < m['at'] <= upto for m in read(INBOX[k][0], [])) for k in INBOX}
+    if not any(n.values()):
+        return 3600
+    due = c['tried'] + (GAP * 6 if c['problem'] == 'mail-login' else GAP)
+    if now < due:
+        return due - now
+    en = [f'{n[k]} new {w}{"s" if n[k] > 1 else ""}' for k, w in (('message', 'message'), ('volunteer', 'volunteer registration')) if n[k]]
+    ta = [f'{w}: {n[k]}' for k, w in (('message', 'புதிய செய்திகள்'), ('volunteer', 'புதிய தன்னார்வலர் பதிவுகள்')) if n[k]]
+    try:
+        send_mail(c, 'NGF website: ' + ', '.join(en), f'{" and ".join(en)} on the NGF website.\n{", ".join(ta)}\n\nSign in to read / படிக்க உள்நுழைக:\n{SITE}/console/\n')
+        done = {'last': upto, 'problem': ''}
+    except Bad as e:
+        done = {'problem': e.code}
+    with LOCK:
+        latest = alerts()
+        if latest and latest['id'] == c['id']:  # not turned off or set up again meanwhile
+            write(MAIL, {**latest, **done, 'tried': int(now)})
+    return GAP
+
+
+def alert_loop():
+    while True:
+        try:
+            wait = send_alerts()
+        except Exception:
+            traceback.print_exc()
+            wait = GAP
+        NEWS.wait(max(wait, 1))
+        NEWS.clear()
+        time.sleep(2)
+
+
+def set_alerts(b):
+    """Saves only what works: a test email is sent first."""
+    old, to = alerts(), b.get('to')
+    if not isinstance(to, list) or not 1 <= len(to) <= 5:
+        raise Bad('bad-email')
+    c = {'id': secrets.token_hex(8), 'from': line(b.get('from'), 120), 'to': list(dict.fromkeys(line(x, 120) for x in to)), 'last': int(time.time()) - 1, 'tried': 0, 'problem': ''}
+    if not all(EMAIL.fullmatch(x) for x in [c['from'], *c['to']]):
+        raise Bad('bad-email')
+    c['password'] = re.sub(r'\s', '', str(b.get('password') or ''))[:100] or (old['password'] if old and old['from'] == c['from'] else '')
+    if not c['password']:
+        raise Bad('need-app-password')
+    if not c['password'].isascii():
+        raise Bad('mail-login')
+    send_mail(c, 'NGF website: email alerts are on', f'You will get an email like this when someone sends a message or registers as a volunteer.\nயாராவது செய்தி அனுப்பும்போது அல்லது தன்னார்வலராகப் பதிவு செய்யும்போது உங்களுக்கு இதுபோன்ற மின்னஞ்சல் வரும்.\n\n{SITE}/console/\n')
+    with LOCK:
+        write(MAIL, c)
 
 
 def photo(p):
@@ -364,8 +456,9 @@ class Handler(BaseHTTPRequestHandler):
         p = self.path.split('?')[0]
         if p == '/console/api/state':
             key, me = self.who()
-            people = read('people.json', {})
+            people, a = read('people.json', {}), alerts()
             return self.send(200, {
+                'alerts': {'on': bool(a), 'problem': a['problem'] if a else '', **({'from': a['from'], 'to': a['to']} if a and me['role'] == 'owner' else {})},
                 'me': {'name': me['name'], 'role': me['role']}, **content(), 'newMessages': waiting('message'), 'newVolunteers': waiting('volunteer'),
                 'history': [{k: h[k] for k in ('id', 'at', 'who', 'what', 'title')} for h in reversed(read('history.json', []))][:40],
                 'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash'])} for x in people.values()] if me['role'] == 'owner' else None})
@@ -401,6 +494,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(all_) >= MAX_MESSAGES:
                 raise Bad('full', 503)
             write(DATA / file, all_ + [m])
+        NEWS.set()
         self.send(200, {'ok': 1})
 
     def post(self):
@@ -574,6 +668,15 @@ class Handler(BaseHTTPRequestHandler):
             if k == key:
                 raise Bad('yourself')
             return self.send(200, {'link': invite(b.get('name'), b.get('role'))})
+        if p == 'alerts':
+            limited({'mail': 15})
+            limited({'mail': 15}, True)
+            set_alerts(b)
+            return self.send(200, {'ok': 1})
+        if p == 'alerts-off':
+            with LOCK:
+                MAIL.unlink(missing_ok=True)
+            return self.send(200, {'ok': 1})
         if p == 'person-remove':
             k, _ = person_id(b.get('name'))
             if k == key:
@@ -594,6 +697,7 @@ def main():
         return print(invite(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'editor'))
     with LOCK:
         publish(content())
+    threading.Thread(target=alert_loop, daemon=True).start()
     print(f'NGF console on http://127.0.0.1:{PORT}/console/', flush=True)
     ThreadingHTTPServer.request_queue_size = 128  # the default of 5 turns people away when several arrive at once
     server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)

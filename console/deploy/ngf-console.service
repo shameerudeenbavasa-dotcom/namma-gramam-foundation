@@ -5,9 +5,9 @@ After=network.target
 [Service]
 User=ngf-console
 Group=ngf-console
-Environment=DATA_DIR=/var/lib/ngf PORT=4200 SITE_URL=https://ngf.euvantage.co.in PYTHONDONTWRITEBYTECODE=1
+Environment=DATA_DIR=/var/lib/ngf MAIL_DIR=/var/lib/ngf-mail PORT=4200 SITE_URL=https://ngf.euvantage.co.in PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 -I /opt/ngf-console/server.py
-StateDirectory=ngf
+StateDirectory=ngf ngf-mail
 StateDirectoryMode=0755
 Restart=on-failure
 RestartSec=3

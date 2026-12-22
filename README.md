@@ -43,8 +43,8 @@ never in this repository, so deploying the site does not overwrite it.
 ## Contact form and volunteer registration
 
 The forms send to `/api/contact` and `/api/volunteer`, which the control panel's service answers. They are saved in
-`/var/lib/ngf/messages.json` and `volunteers.json`, and read under **Messages** and **Volunteers** in the panel; no
-email is sent. If saving fails, the form offers the visitor's own email app instead, which is also what the copy on GitHub Pages does.
+`/var/lib/ngf/messages.json` and `volunteers.json`, and read under **Messages** and **Volunteers** in the panel.
+A main admin can turn on email alerts there, under **People**. If saving fails, the form offers the visitor's own email app instead, which is also what the copy on GitHub Pages does.
 
 ## Page addresses and search engines
 
