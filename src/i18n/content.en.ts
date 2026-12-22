@@ -469,6 +469,8 @@ export const en = {
       'At Namma Gramam Foundation, we believe stories help people understand communities, recognise local strengths and bring different perspectives together.',
       'This space brings together rural voices, community experiences, ideas and updates from our journey.',
     ],
+    readMore: 'Read the full story',
+    readLess: 'Show less',
     emptyNote: 'Stories will be published here as they are documented and verified.',
     share: {
       title: 'Have a story to share?',

@@ -3,6 +3,8 @@ import { LinkButton } from '../components/Button';
 import { PageHeader } from '../components/PageHeader';
 import { PendingNote } from '../components/PendingNote';
 import { Reveal } from '../components/Reveal';
+import { StoryList } from '../components/StoryList';
+import { storiesIn } from '../data/siteContent';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { contactLink } from '../i18n/routes';
@@ -43,9 +45,11 @@ export function StoriesPage() {
           {st.sections.map((s, idx) => {
             const Icon = ICONS[idx] ?? BookOpenText;
             const accent = ACCENTS[idx] ?? '#586BB0';
-            const featured = idx === 0;
+            const stories = storiesIn(s.id);
+            const featured = idx === 0 && !stories.length;
+            const wide = idx === 0 || stories.length > 0;
             return (
-              <Reveal key={s.id} delay={(idx % 2) * 0.06} className={`flex ${featured ? 'md:col-span-2' : ''}`}>
+              <Reveal key={s.id} delay={(idx % 2) * 0.06} className={`flex ${wide ? 'md:col-span-2' : ''}`}>
                 <article
                   id={s.id}
                   className="scroll-mt-28 relative w-full overflow-hidden rounded-lg bg-white border border-[#E6E6E1] p-6 sm:p-8 lg:p-10"
@@ -70,7 +74,7 @@ export function StoriesPage() {
                       </ul>
                     </div>
                     <div className={featured ? 'lg:col-span-5' : 'mt-6'}>
-                      <PendingNote>{st.emptyNote}</PendingNote>
+                      {stories.length ? <StoryList stories={stories} /> : <PendingNote>{st.emptyNote}</PendingNote>}
                     </div>
                   </div>
                 </article>

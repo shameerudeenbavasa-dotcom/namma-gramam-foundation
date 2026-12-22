@@ -2,6 +2,13 @@
 // so every path must be prefixed with BASE_URL rather than hardcoded from the domain root.
 const asset = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
 
+interface Picture {
+  src: string;
+  width: number;
+  height: number;
+}
+
+// The control panel can replace the photos: see src/data/siteContent.ts.
 export const OFFICIAL_ASSETS = {
   logo: {
     src: asset('ngf-logo.png'),
@@ -52,4 +59,4 @@ export const OFFICIAL_ASSETS = {
       height: 720,
     },
   },
-} as const;
+} satisfies Record<string, Picture | object>;

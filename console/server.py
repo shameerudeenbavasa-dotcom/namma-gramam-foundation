@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""NGF control panel: lets NGF's own team change stories and pictures. Python standard library only.
+
+Run:            DATA_DIR=/var/lib/ngf python3 server.py
+Invite someone: DATA_DIR=/var/lib/ngf python3 server.py invite "Name" owner|editor   (prints a one-time link)
+
+Everything the public can read is under DATA_DIR/public, which nginx serves. Accounts, drafts and history are private.
+"""
+import hashlib, hmac, json, os, re, secrets, sys, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+DATA = Path(os.environ.get('DATA_DIR', '/var/lib/ngf'))
+PORT = int(os.environ.get('PORT', '4200'))
+SITE = os.environ.get('SITE_URL', 'https://ngf.euvantage.co.in').rstrip('/')
+WEB = Path(__file__).resolve().parent / 'web'
+PUBLIC = DATA / 'public' / 'content'
+UPLOADS = PUBLIC / 'uploads'
+SECTIONS = ('namma-oor-kathai', 'community-stories', 'perspectives', 'news')
+SLOTS = ('hero', 'belief', 'storytelling', 'education', 'livelihood', 'community')
+MAX_UPLOAD, MAX_JSON = 6 * 1024 * 1024, 300 * 1024
+IDLE, INVITE_LIFE, KEEP = 8 * 3600, 7 * 86400, 100
+LOCK = threading.RLock()
+HASHING = threading.Lock()  # one password check at a time keeps memory small
+FAILS = {}
+
+
+class Bad(Exception):
+    def __init__(self, code, status=400):
+        super().__init__(code)
+        self.code, self.status = code, status
+
+
+def read(name, default):
+    try:
+        return json.loads((DATA / name).read_text('utf-8'))
+    except FileNotFoundError:
+        return default
+
+
+def write(path, value, mode=0o600):
+    """Writes to a new file, then swaps it in, so a crash never leaves half a file."""
+    tmp = path.with_name(path.name + '.new')
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        json.dump(value, f, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def content():
+    return read('content.json', {'stories': [], 'images': {}})
+
+
+def publish(c):
+    live = [{k: s[k] for k in ('id', 'section', 'date', 'title', 'body', 'photo')} for s in c['stories'] if s['live']]
+    live.sort(key=lambda s: s['date'], reverse=True)
+    write(PUBLIC / 'site.json', {'stories': live, 'images': c['images']}, 0o644)
+
+
+def change(user, what, title, edit):
+    """Applies one change, keeping a copy of everything as it was before so it can be undone."""
+    with LOCK:
+        before, now = content(), content()
+        result = edit(now)
+        h = read('history.json', [])
+        h.append({'id': secrets.token_hex(6), 'at': int(time.time()), 'who': user, 'what': what, 'title': title, 'before': before})
+        write(DATA / 'history.json', h[-KEEP:])
+        write(DATA / 'content.json', now)
+        publish(now)
+        return result
+
+
+def words(v, limit, need=False):
+    v = v if isinstance(v, dict) else {}
+    out = {}
+    for lang in ('en', 'ta'):
+        t = v.get(lang) or ''
+        if not isinstance(t, str):
+            raise Bad('invalid')
+        t = re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', t.replace('\r\n', '\n')).strip()
+        if len(t) > limit:
+            raise Bad('too-long')
+        out[lang] = t
+    if need and not (out['en'] or out['ta']):
+        raise Bad('need-title')
+    return out
+
+
+def photo(p):
+    if not p:
+        return None
+    f, w, h = p.get('file'), p.get('w'), p.get('h')
+    if not isinstance(f, str) or not re.fullmatch(r'[0-9a-f]{24}\.(jpg|webp|png)', f) or not (UPLOADS / f).is_file():
+        raise Bad('photo-missing')
+    if not all(isinstance(n, int) and not isinstance(n, bool) and 0 < n <= 6000 for n in (w, h)):
+        raise Bad('invalid')
+    return {'file': f, 'w': w, 'h': h, 'alt': words(p.get('alt'), 200)}
+
+
+def kind(b):
+    if b[:3] == b'\xff\xd8\xff':
+        return 'jpg'
+    if b[:8] == b'\x89PNG\r\n\x1a\n':
+        return 'png'
+    if b[:4] == b'RIFF' and b[8:12] == b'WEBP':
+        return 'webp'
+    raise Bad('not-photo')
+
+
+def tidy():
+    """Deletes uploads that no story, picture or undo step uses, once they are a day old."""
+    with LOCK:
+        used = set(re.findall(r'[0-9a-f]{24}\.(?:jpg|webp|png)', json.dumps([content(), read('history.json', [])])))
+        for f in UPLOADS.iterdir():
+            if f.name not in used and time.time() - f.stat().st_mtime > 86400:
+                f.unlink()
+
+
+# ---------- people ----------
+def sha(t):
+    return hashlib.sha256(t.encode()).hexdigest()
+
+
+def pw_hash(pw, salt):
+    with HASHING:
+        return hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1).hex()
+
+
+def person_id(name):
+    name = ' '.join(str(name or '').split())
+    if not 2 <= len(name) <= 40:
+        raise Bad('need-name')
+    return name.casefold(), name
+
+
+def invite(name, role):
+    """Makes a one-time link where the person chooses their own password. For someone who exists it is a reset."""
+    if role not in ('owner', 'editor'):
+        raise Bad('invalid')
+    key, name = person_id(name)
+    token = secrets.token_urlsafe(24)
+    with LOCK:
+        people = read('people.json', {})
+        p = people.setdefault(key, {'name': name, 'role': role, 'salt': '', 'hash': ''})
+        p['role'] = role
+        p['invite'] = {'hash': sha(token), 'until': int(time.time()) + INVITE_LIFE}
+        write(DATA / 'people.json', people)
+    return f'{SITE}/console/#setup={token}'
+
+
+def invited(people, token):
+    want = sha(str(token or ''))
+    for key, p in people.items():
+        i = p.get('invite')
+        if i and i['until'] > time.time() and hmac.compare_digest(i['hash'], want):
+            return key
+    raise Bad('bad-link', 403)
+
+
+def set_password(p, pw):
+    if not isinstance(pw, str) or not 10 <= len(pw) <= 200:
+        raise Bad('short-password')
+    p['salt'] = secrets.token_hex(16)
+    p['hash'] = pw_hash(pw, p['salt'])
+    p.pop('invite', None)
+
+
+def new_session(key):
+    token = secrets.token_urlsafe(32)
+    with LOCK:
+        s = {k: v for k, v in read('sessions.json', {}).items() if v['until'] > time.time()}
+        s[sha(token)] = {'who': key, 'until': int(time.time()) + IDLE}
+        write(DATA / 'sessions.json', s)
+    return token
+
+
+def end_sessions(key, keep=None):
+    s = read('sessions.json', {})
+    write(DATA / 'sessions.json', {k: v for k, v in s.items() if v['who'] != key or k == keep})
+
+
+def limited(keys, failed=False):
+    now = time.time()
+    with LOCK:
+        for k in [k for k, v in FAILS.items() if v[-1] < now - 900]:
+            del FAILS[k]
+        if failed:
+            for k in keys:
+                FAILS.setdefault(k, []).append(now)
+        elif any(len([t for t in FAILS.get(k, []) if t > now - 900]) >= n for k, n in keys.items()):
+            raise Bad('wait', 429)
+
+
+# ---------- web ----------
+TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    server_version, sys_version, timeout = 'ngf', '', 40
+
+    def log_message(self, *a):
+        pass
+
+    def send(self, status, body, ctype='application/json; charset=utf-8', extra=()):
+        if not isinstance(body, bytes):
+            body = json.dumps(body, ensure_ascii=False).encode()
+        self.send_response(status)
+        for k, v in (('Content-Type', ctype), ('Content-Length', str(len(body))), ('Cache-Control', 'no-store'), ('X-Robots-Tag', 'noindex, nofollow'),
+                     ('X-Content-Type-Options', 'nosniff'), ('Referrer-Policy', 'same-origin'), ('Content-Security-Policy',
+                      "default-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"), *extra):
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def cookie(self, token, age):
+        return ('Set-Cookie', f'ngf_console={token}; Path=/console/; Max-Age={age}; HttpOnly; Secure; SameSite=Strict')
+
+    def who(self):
+        m = re.search(r'(?:^|;\s*)ngf_console=([\w-]+)', self.headers.get('Cookie', ''))
+        if m:
+            with LOCK:
+                all_, k = read('sessions.json', {}), sha(m[1])
+                s = all_.get(k)
+                p = s and read('people.json', {}).get(s['who'])
+                if s and p and s['until'] > time.time():
+                    if s['until'] < time.time() + IDLE - 600:  # still in use: keep it going
+                        s['until'] = int(time.time()) + IDLE
+                        write(DATA / 'sessions.json', all_)
+                    self.session = k
+                    return s['who'], p
+        raise Bad('sign-in', 401)
+
+    def body(self, limit):
+        try:
+            n = int(self.headers.get('Content-Length', ''))
+        except ValueError:
+            n = -1
+        if not 0 <= n <= limit:
+            self.close_connection = True
+            raise Bad('too-big', 413)
+        b = self.rfile.read(n)
+        if len(b) != n:
+            raise Bad('invalid')
+        return b
+
+    def run(self, work):
+        try:
+            work()
+        except Bad as e:
+            self.send(e.status, {'error': e.code})
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True
+        except Exception as e:  # never show details to the browser
+            print('error', self.path.split('?')[0], type(e).__name__, e, file=sys.stderr, flush=True)
+            self.close_connection = True
+            self.send(500, {'error': 'server'})
+
+    def do_GET(self):
+        self.run(self.get)
+
+    def do_POST(self):
+        self.run(self.post)
+
+    def get(self):
+        p = self.path.split('?')[0]
+        if p == '/console/api/state':
+            key, me = self.who()
+            people = read('people.json', {})
+            return self.send(200, {
+                'me': {'name': me['name'], 'role': me['role']}, **content(),
+                'history': [{k: h[k] for k in ('id', 'at', 'who', 'what', 'title')} for h in reversed(read('history.json', []))][:40],
+                'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash'])} for x in people.values()] if me['role'] == 'owner' else None})
+        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/helper.js': 'helper.js', '/console/style.css': 'style.css'}.get(p)
+        if not name:
+            raise Bad('not-found', 404)
+        f = WEB / name
+        self.send(200, f.read_bytes(), TYPES[f.suffix])
+
+    def post(self):
+        p = self.path.split('?')[0]
+        raw = self.body(MAX_UPLOAD if p == '/console/api/upload' else MAX_JSON)  # always read it all, so a refusal cannot upset the next request
+        if not p.startswith('/console/api/') or self.headers.get('X-NGF') != '1':  # other websites cannot send this header
+            raise Bad('not-found', 404)
+        p = p[len('/console/api/'):]
+        if p == 'upload':
+            self.who()
+            name = f'{secrets.token_hex(12)}.{kind(raw)}'
+            tidy()
+            if sum(f.stat().st_size for f in UPLOADS.iterdir()) > 3 * 1024 ** 3:
+                raise Bad('full')
+            with open(UPLOADS / name, 'wb') as f:
+                f.write(raw)
+            os.chmod(UPLOADS / name, 0o644)
+            return self.send(200, {'file': name})
+        try:
+            b = json.loads(raw or b'{}')
+        except ValueError:
+            raise Bad('invalid')
+        if not isinstance(b, dict):
+            raise Bad('invalid')
+        ip = self.headers.get('X-Real-IP') or self.client_address[0]
+
+        if p == 'login':
+            key = ' '.join(str(b.get('name') or '').split()).casefold()[:40]
+            keys = {'ip:' + ip: 10, 'who:' + key: 40}
+            limited(keys)
+            who = read('people.json', {}).get(key)
+            h = pw_hash(str(b.get('password') or '')[:200], who['salt'] if who and who['hash'] else '00' * 16)
+            if not who or not who['hash'] or not hmac.compare_digest(h, who['hash']):
+                limited(keys, True)
+                raise Bad('wrong-login', 403)
+            return self.send(200, {'ok': 1}, extra=[self.cookie(new_session(key), IDLE * 3)])
+        if p in ('setup-name', 'setup'):
+            keys = {'link:' + ip: 20}
+            limited(keys)
+            with LOCK:
+                people = read('people.json', {})
+                try:
+                    key = invited(people, b.get('token'))
+                except Bad:
+                    limited(keys, True)
+                    raise
+                if p == 'setup-name':
+                    return self.send(200, {'name': people[key]['name']})
+                set_password(people[key], b.get('password'))
+                write(DATA / 'people.json', people)
+                end_sessions(key)
+            return self.send(200, {'ok': 1}, extra=[self.cookie(new_session(key), IDLE * 3)])
+
+        key, me = self.who()
+        by = me['name']
+        if p == 'logout':
+            with LOCK:
+                s = read('sessions.json', {})
+                s.pop(self.session, None)
+                write(DATA / 'sessions.json', s)
+            return self.send(200, {'ok': 1}, extra=[self.cookie('', 0)])
+        if p == 'password':
+            keys = {'pw:' + key: 10}
+            limited(keys)
+            if not hmac.compare_digest(pw_hash(str(b.get('old') or '')[:200], me['salt']), me['hash']):
+                limited(keys, True)
+                raise Bad('wrong-old', 403)
+            with LOCK:
+                people = read('people.json', {})
+                set_password(people[key], b.get('password'))
+                write(DATA / 'people.json', people)
+                end_sessions(key, self.session)
+            return self.send(200, {'ok': 1})
+
+        if p == 'story':
+            if b.get('section') not in SECTIONS or not isinstance(b.get('live'), bool):
+                raise Bad('invalid')
+            date = b.get('date') or ''
+            if not isinstance(date, str) or not re.fullmatch(r'20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])', date):
+                raise Bad('need-date')
+            s = {'section': b['section'], 'live': b['live'], 'date': date, 'title': words(b.get('title'), 160, True), 'body': words(b.get('body'), 20000), 'photo': photo(b.get('photo'))}
+            sid = b.get('id')
+
+            def edit(c):
+                s['updated'] = str(time.time_ns())
+                if not sid:
+                    if len(c['stories']) >= 500:
+                        raise Bad('full')
+                    s['id'] = secrets.token_hex(6)
+                    c['stories'].append(s)
+                    return s
+                old = next((x for x in c['stories'] if x['id'] == sid), None)
+                if not old:
+                    raise Bad('gone', 409)
+                if old['updated'] != b.get('updated'):  # someone else saved it in the meantime
+                    raise Bad('changed', 409)
+                old.update(s)
+                return old
+            out = change(by, 'story-edit' if sid else 'story-add', s['title'], edit)
+            return self.send(200, {'ok': 1, 'story': out})
+        if p == 'story-delete':
+            with LOCK:
+                s = next((x for x in content()['stories'] if x['id'] == b.get('id')), None)
+                if not s:
+                    raise Bad('gone', 409)
+                change(by, 'story-delete', s['title'], lambda c: c.update(stories=[x for x in c['stories'] if x['id'] != s['id']]))
+            return self.send(200, {'ok': 1})
+        if p == 'image':
+            slot = b.get('slot')
+            if slot not in SLOTS:
+                raise Bad('invalid')
+            ph = photo(b.get('photo'))
+            change(by, 'image' if ph else 'image-reset', slot, lambda c: c['images'].__setitem__(slot, ph) if ph else c['images'].pop(slot, None))
+            return self.send(200, {'ok': 1})
+        if p == 'undo':
+            with LOCK:
+                h = next((x for x in read('history.json', []) if x['id'] == b.get('id')), None)
+                if not h:
+                    raise Bad('gone', 409)
+                change(by, 'undo', {'what': h['what'], 'title': h['title']}, lambda c: (c.clear(), c.update(h['before'])))
+            return self.send(200, {'ok': 1})
+
+        if me['role'] != 'owner':
+            raise Bad('owner-only', 403)
+        if p == 'invite':
+            k, _ = person_id(b.get('name'))
+            if k == key:
+                raise Bad('yourself')
+            return self.send(200, {'link': invite(b.get('name'), b.get('role'))})
+        if p == 'person-remove':
+            k, _ = person_id(b.get('name'))
+            if k == key:
+                raise Bad('yourself')
+            with LOCK:
+                people = read('people.json', {})
+                people.pop(k, None)
+                write(DATA / 'people.json', people)
+                end_sessions(k)
+            return self.send(200, {'ok': 1})
+        raise Bad('not-found', 404)
+
+
+def main():
+    os.umask(0o022)
+    UPLOADS.mkdir(parents=True, exist_ok=True)
+    if sys.argv[1:2] == ['invite']:
+        return print(invite(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'editor'))
+    with LOCK:
+        publish(content())
+    print(f'NGF console on http://127.0.0.1:{PORT}/console/', flush=True)
+    server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    server.daemon_threads = True
+    server.serve_forever()
+
+
+if __name__ == '__main__':
+    main()
