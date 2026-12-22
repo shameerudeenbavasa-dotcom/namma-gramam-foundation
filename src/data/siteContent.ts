@@ -89,7 +89,7 @@ function applyWords({ text, info, leaders }: Partial<SiteContentFile>) {
   ORGANISATION_DATA.socialLinks = Object.entries(info?.social ?? {}).flatMap(([k, url]) => (SOCIAL_NAMES[k] && isWebLink(url) ? [{ label: SOCIAL_NAMES[k], url }] : []));
 }
 
-/** Waits briefly for the file. Without it (for example on GitHub Pages) the built-in pictures are used. */
+/** Waits briefly for the file. Without it (for example in local development) the built-in pictures are used. */
 export async function loadSiteContent() {
   const late = new Promise<null>((done) => window.setTimeout(() => done(null), 2500));
   const data = await Promise.race([window.__ngfSite ?? null, late]).catch(() => null);

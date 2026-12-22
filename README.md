@@ -3,8 +3,8 @@
 Bilingual (English / தமிழ்) website for Namma Gramam Foundation, built from the
 "Website Content & Structure – Final Development Brief".
 
-React 19 · Vite · Tailwind CSS 4 · Framer Motion. Deployed to GitHub Pages by `.github/workflows/deploy.yml`
-on every push to `main` (Settings → Pages → Source must be **GitHub Actions**).
+React 19 · Vite · Tailwind CSS 4 · Framer Motion. Deployed to the Oracle server by `.github/workflows/deploy-oracle.yml`
+on every push to `main` (see `deploy/README.md`).
 
 ## Run locally
 
@@ -44,7 +44,7 @@ never in this repository, so deploying the site does not overwrite it.
 
 The forms send to `/api/contact` and `/api/volunteer`, which the control panel's service answers. They are saved in
 `/var/lib/ngf/messages.json` and `volunteers.json`, and read under **Messages** and **Volunteers** in the panel.
-A main admin can turn on email alerts there, under **People**. If saving fails, the form offers the visitor's own email app instead, which is also what the copy on GitHub Pages does.
+A main admin can turn on email alerts there, under **People**. If saving fails, the form offers the visitor's own email app instead.
 
 ## Page addresses and search engines
 
