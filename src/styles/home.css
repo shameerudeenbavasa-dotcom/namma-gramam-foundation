@@ -492,6 +492,8 @@ section { scroll-margin-top: 86px; }
   line-height: 1.68;
   margin: 0;
   text-wrap: pretty;
+  /* Only around the letters: keeps them readable over trees without fading the photo. */
+  text-shadow: 0 0 3px rgba(255, 255, 255, .9), 0 0 8px rgba(255, 255, 255, .7);
 }
 
 .hero-actions {
