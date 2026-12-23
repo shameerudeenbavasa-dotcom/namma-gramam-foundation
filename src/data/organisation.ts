@@ -20,7 +20,7 @@ export const ORGANISATION_DATA = {
   areaOfWork: 'Rural Development',
   geographicalScope: 'India',
   contact: {
-    email: 'nammagramamfoundation@gmail.com',
+    email: 'info@nammagramam.org',
     registeredOffice: [
       '11, Al Mamoor Apartment, 23/11, Vepery High Road',
       'Ripon Buildings, Tondiarpet Fort St George',
