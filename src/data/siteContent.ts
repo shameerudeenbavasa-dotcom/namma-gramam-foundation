@@ -89,16 +89,22 @@ function applyWords({ text, info, leaders }: Partial<SiteContentFile>) {
   ORGANISATION_DATA.socialLinks = Object.entries(info?.social ?? {}).flatMap(([k, url]) => (SOCIAL_NAMES[k] && isWebLink(url) ? [{ label: SOCIAL_NAMES[k], url }] : []));
 }
 
-/** Waits briefly for the file. Without it (for example in local development) the built-in pictures are used. */
-export async function loadSiteContent() {
-  const late = new Promise<null>((done) => window.setTimeout(() => done(null), 2500));
-  const data = await Promise.race([window.__ngfSite ?? null, late]).catch(() => null);
-  if (!data || !Array.isArray(data.stories) || !data.images) return;
-  site = { ...data, ...preview };
-  applyWords(site);
+/** The built-in words and pictures, so that newer content never mixes with an older copy shown before it. */
+const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
+const BUILT_IN = copy({ en, ta, organisation: ORGANISATION_DATA, assets: OFFICIAL_ASSETS });
+
+function show(data: SiteContentFile) {
+  const fresh = copy(BUILT_IN);
+  Object.assign(en, fresh.en);
+  Object.assign(ta, fresh.ta);
+  Object.assign(ORGANISATION_DATA, fresh.organisation);
   const { pillars } = OFFICIAL_ASSETS;
   const places = { hero: OFFICIAL_ASSETS.hero, belief: OFFICIAL_ASSETS.beliefBackground, storytelling: OFFICIAL_ASSETS.storytelling, ...pillars };
+  const original = { hero: fresh.assets.hero, belief: fresh.assets.beliefBackground, storytelling: fresh.assets.storytelling, ...fresh.assets.pillars };
+  site = { ...data, ...preview };
+  applyWords(site);
   for (const [slot, place] of Object.entries(places)) {
+    Object.assign(place, original[slot as keyof typeof places]);
     const p = data.images[slot as keyof typeof places];
     if (!p) continue;
     Object.assign(place, { src: photoUrl(p), width: p.w, height: p.h });
@@ -109,6 +115,57 @@ export async function loadSiteContent() {
       if (pillar) pillar.imageAlt = alt;
     }
   }
+}
+
+const usable = (d: SiteContentFile | null): d is SiteContentFile => !!d && Array.isArray(d.stories) && !!d.images;
+const KEPT = 'ngf-site-copy';
+const readCopy = (): SiteContentFile | null => {
+  try {
+    return JSON.parse(window.localStorage.getItem(KEPT) ?? 'null');
+  } catch {
+    return null;
+  }
+};
+const keepCopy = (data: SiteContentFile) => {
+  try {
+    window.localStorage.setItem(KEPT, JSON.stringify(data));
+  } catch {
+    // No room or not allowed: the site works without it.
+  }
+};
+
+let version = 0;
+const listeners = new Set<() => void>();
+/** For LanguageContext: draws the pages again when newer content arrives after they were first shown. */
+export const siteVersion = () => version;
+export const onSiteChange = (redraw: () => void) => {
+  listeners.add(redraw);
+  return () => void listeners.delete(redraw);
+};
+
+/**
+ * Waits briefly for the file. On a slow connection the page starts with the copy from the last visit (or the built-in
+ * content), and changes when the file arrives.
+ */
+export async function loadSiteContent() {
+  const arriving = Promise.resolve(window.__ngfSite ?? null).catch(() => null);
+  const late = new Promise<'late'>((done) => window.setTimeout(() => done('late'), 2500));
+  const first = await Promise.race([arriving, late]);
+  if (first !== 'late' && usable(first)) {
+    show(first);
+    keepCopy(first);
+    return;
+  }
+  const old = readCopy();
+  if (usable(old)) show(old);
+  void arriving.then((data) => {
+    if (!usable(data)) return;
+    keepCopy(data);
+    if (JSON.stringify(data) === JSON.stringify(old)) return;
+    show(data);
+    version += 1;
+    listeners.forEach((redraw) => redraw());
+  });
 }
 
 /** The swaying branches are cut from the original hero photo, so they only fit that one. */

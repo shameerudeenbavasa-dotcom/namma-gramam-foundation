@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { en, type SiteContent } from './content.en';
 import { ta } from './content.ta';
-import { previewLanguage } from '../data/siteContent';
+import { onSiteChange, previewLanguage, siteVersion } from '../data/siteContent';
 
 export type Language = 'en' | 'ta';
 
@@ -28,6 +28,8 @@ function readSavedLanguage(): Language {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(readSavedLanguage);
+
+  useSyncExternalStore(onSiteChange, siteVersion); // newer content from the control panel can arrive after the first drawing
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);

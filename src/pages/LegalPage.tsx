@@ -16,7 +16,7 @@ export function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
       <PageHeader eyebrow={page.header.eyebrow} title={page.header.title} lead={page.header.lead} />
       <section className="py-14 sm:py-18 bg-[#FAFAF8]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <PendingNote>{page.draftNote}</PendingNote>
+          {page.draftNote && <PendingNote>{page.draftNote}</PendingNote>}
           {page.sections.map((s, idx) => (
             <Reveal key={s.heading} delay={Math.min(idx * 0.03, 0.12)}>
               <h2 className="text-xl sm:text-2xl font-bold text-[#111418] flex items-baseline gap-3">

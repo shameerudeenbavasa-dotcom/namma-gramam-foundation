@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ErrorScreen } from './components/ErrorScreen';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { MainLayout } from './layouts/MainLayout';
 import { HomePage } from './pages/HomePage';
@@ -24,26 +25,28 @@ export function App() {
         {/* basename keeps routes working when the site is served from a sub-path such as /namma-gramam-foundation/ */}
         <BrowserRouter basename={import.meta.env.BASE_URL}>
           <MainLayout>
-            <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="/initiatives" element={<InitiativesPage />} />
-                <Route path="/approach" element={<ApproachPage />} />
-                <Route path="/be-a-part-of-change" element={<ChangePage />} />
-                <Route path="/volunteer" element={<VolunteerPage />} />
-                <Route path="/stories" element={<StoriesPage />} />
-                <Route path="/contact" element={<ContactPage />} />
-                <Route path="/impact-and-transparency" element={<ImpactPage />} />
-                <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
-                <Route path="/terms-and-conditions" element={<LegalPage kind="terms" />} />
-                {/* Old addresses from the previous site keep working */}
-                <Route path="/our-work" element={<Navigate to="/initiatives" replace />} />
-                <Route path="/our-focus" element={<Navigate to="/initiatives" replace />} />
-                <Route path="/get-involved" element={<Navigate to="/be-a-part-of-change" replace />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Suspense>
+            <ErrorScreen>
+              <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/initiatives" element={<InitiativesPage />} />
+                  <Route path="/approach" element={<ApproachPage />} />
+                  <Route path="/be-a-part-of-change" element={<ChangePage />} />
+                  <Route path="/volunteer" element={<VolunteerPage />} />
+                  <Route path="/stories" element={<StoriesPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/impact-and-transparency" element={<ImpactPage />} />
+                  <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
+                  <Route path="/terms-and-conditions" element={<LegalPage kind="terms" />} />
+                  {/* Old addresses from the previous site keep working */}
+                  <Route path="/our-work" element={<Navigate to="/initiatives" replace />} />
+                  <Route path="/our-focus" element={<Navigate to="/initiatives" replace />} />
+                  <Route path="/get-involved" element={<Navigate to="/be-a-part-of-change" replace />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
+            </ErrorScreen>
           </MainLayout>
         </BrowserRouter>
       </LanguageProvider>

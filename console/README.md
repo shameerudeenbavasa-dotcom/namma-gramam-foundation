@@ -7,7 +7,7 @@ sign-in is what protects it: this repository is public, so treat the address as 
 - `server.py`: the service. Python standard library only. Runs as `ngf-console` on port 4200, behind nginx.
 - `web/`: the pages. `app.js` is the panel, `helper.js` the assistant. The assistant follows fixed steps; it is not an AI.
 - `/var/lib/ngf`: everything saved. `public/content/` is what visitors can read. Accounts, drafts and the
-  last 100 versions are private, and so are visitors' messages and volunteers
+  last 100 versions (`history.json` and `versions/`) are private, and so are visitors' messages and volunteers
   (`messages.json`, `volunteers.json`). It is backed up every night (see below).
 
 ## Install or update

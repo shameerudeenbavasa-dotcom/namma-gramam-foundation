@@ -1,20 +1,17 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Loader2, Mail, RotateCcw, Send } from 'lucide-react';
+import { AlertCircle, Loader2, Mail, RotateCcw, Send } from 'lucide-react';
 import { Button } from '../components/Button';
-import { ORGANISATION_DATA } from '../data/organisation';
+import { EmailFallback, FormResult } from '../components/FormResult';
 import { en } from '../i18n/content.en';
 import { useLanguage } from '../i18n/LanguageContext';
-import { buildMailtoHref, chipClass, HAS_SERVER, inputClass, isValidEmail, isValidPhone, sendToServer } from '../utils/forms';
+import { buildMailtoHref, chipClass, HAS_SERVER, inputClass, isValidEmail, isValidPhone, newOnce, sendToServer } from '../utils/forms';
 
 /** Areas and modes are kept by position, so they stay chosen when the visitor switches language. */
 const EMPTY = { name: '', phone: '', email: '', city: '', status: '', statusOther: '', interests: [] as number[], mode: -1, why: '' };
 type Form = typeof EMPTY;
 type Key = keyof Form;
 type TextKey = 'name' | 'phone' | 'email' | 'city' | 'statusOther' | 'why';
-
-/** The form is long, so the short thank-you box would otherwise be above the visible part of the page. */
-const showThanks = (box: HTMLDivElement | null) => box?.scrollIntoView({ block: 'center' });
 
 export function VolunteerForm() {
   const { c } = useLanguage();
@@ -25,6 +22,7 @@ export function VolunteerForm() {
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Key, boolean>>>({});
   const [state, setState] = useState<'' | 'sending' | 'sent' | 'failed' | 'email'>('');
+  const once = useRef(newOnce());
 
   const errorText: Partial<Record<Key, string>> = { name: contact.errors.name, phone: contact.errors.phone, email: contact.errors.email, ...f.errors };
 
@@ -38,19 +36,19 @@ export function VolunteerForm() {
     setErrors((prev) => ({ ...prev, interests: false }));
   };
 
-  /** NGF always receives the areas and modes in English, so the list stays consistent. */
-  const answers = () => ({
-    ...form,
-    interests: form.interests.map((i) => en.change.volunteer.interestAreas[i] ?? interestAreas[i]),
-    mode: en.change.volunteer.modes[form.mode] ?? modes[form.mode],
-  });
+  /** NGF receives the areas and modes in English, so the list stays consistent. If the two lists do not match, it gets the words the visitor saw. */
+  const inEnglish = (list: 'interestAreas' | 'modes', i: number) => {
+    const shown = c.change.volunteer[list];
+    const english = en.change.volunteer[list];
+    return english.length === shown.length ? english[i] : shown[i];
+  };
+  const answers = () => ({ ...form, interests: form.interests.map((i) => inEnglish('interestAreas', i)), mode: inEnglish('modes', form.mode) });
 
-  const openEmailApp = () => {
+  const emailText = () => {
     const a = answers();
     const q = en.volunteer.form.fields;
     const status = a.status === 'other' ? a.statusOther : en.volunteer.form.statuses.find((s) => s.id === a.status)?.label;
-    setState('email');
-    window.location.href = buildMailtoHref(`NGF Website — Volunteer Registration (${a.name.trim()})`, [
+    return [
       `${q.name}: ${a.name.trim()}`,
       `${q.phone}: ${a.phone.trim()}`,
       `${q.email}: ${a.email.trim()}`,
@@ -59,7 +57,12 @@ export function VolunteerForm() {
       `${q.interests}: ${a.interests.join(', ')}`,
       `${q.mode}: ${a.mode}`,
       `${q.why}: ${a.why.trim()}`,
-    ]);
+    ].join('\n');
+  };
+  const mailto = () => buildMailtoHref(`NGF Website — Volunteer Registration (${form.name.trim()})`, emailText(), contact.tooLong);
+  const openEmailApp = () => {
+    setState('email');
+    window.location.href = mailto();
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -81,35 +84,19 @@ export function VolunteerForm() {
     if (!HAS_SERVER) return openEmailApp();
     setState('sending');
     try {
-      await sendToServer('volunteer', { ...answers(), website });
+      await sendToServer('volunteer', { ...answers(), website, once: once.current });
+      once.current = newOnce();
       setState('sent');
     } catch {
       setState('failed');
     }
   };
 
-  if (state === 'sent' || state === 'email') {
-    const byEmail = state === 'email';
+  if (state === 'email') return <EmailFallback href={mailto()} message={emailText()} onBack={() => setState('')} />;
+
+  if (state === 'sent') {
     return (
-      <div ref={showThanks} role="status" className="scroll-mt-28 rounded-lg bg-white border border-[#E6E6E1] border-t-4 border-t-[#586BB0] p-6 sm:p-8 space-y-5 shadow-xs">
-        <div className="flex items-start gap-3">
-          <CheckCircle2 className="w-7 h-7 text-[#586BB0] shrink-0" aria-hidden="true" />
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#111418]">{byEmail ? contact.sentTitle : f.sentTitle}</h2>
-            <p className="mt-2 text-sm sm:text-base text-[#5E6470] leading-relaxed">
-              {byEmail ? (
-                <>
-                  {contact.sentBody}{' '}
-                  <a href={buildMailtoHref('', [])} className="font-semibold text-[#586BB0] underline underline-offset-4 break-all">
-                    {ORGANISATION_DATA.contact.email}
-                  </a>
-                </>
-              ) : (
-                f.sentBody
-              )}
-            </p>
-          </div>
-        </div>
+      <FormResult title={f.sentTitle} text={f.sentBody}>
         <Button
           variant="secondary"
           size="md"
@@ -121,7 +108,7 @@ export function VolunteerForm() {
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
           <span>{f.again}</span>
         </Button>
-      </div>
+      </FormResult>
     );
   }
 

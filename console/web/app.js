@@ -1,6 +1,6 @@
 // NGF control panel. Every label is written as t('English', 'தமிழ்').
-import { openHelp, setupHelp } from './helper.js';
-import { alertsCard, messages, volunteers } from './messages.js';
+import { openHelp, setupHelp, unsaid } from './helper.js';
+import { alertsCard, fullNotes, messages, volunteers } from './messages.js';
 import { hasWords, loadWords, VIEWS } from './text.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,6 +9,8 @@ export const t = (en, ta) => (ui === 'ta' ? ta : en);
 export const lang = () => ui;
 export let S = null;
 let tab = 'home', dirty = false;
+/** A number for one new thing, so that saving it again after a lost reply does not add it twice. */
+export const newOnce = () => [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join('');
 /** Remembers that something typed is not saved yet; after saving, says which screen comes next. */
 export const mark = (v, next) => { dirty = v; if (next) tab = next; };
 
@@ -54,6 +56,8 @@ const ERRORS = {
   'bad-web-link': () => t('One of the links is not right. Copy the whole address, starting with https://', 'இணைப்புகளில் ஒன்று சரியில்லை. https:// உடன் தொடங்கும் முழு முகவரியை நகலெடுங்கள்.'),
   'photo-missing': () => t('The photo was not saved. Choose it again.', 'படம் சேமிக்கப்படவில்லை. மீண்டும் தேர்ந்தெடுங்கள்.'),
   changed: () => t('Someone else changed this while you had it open. Copy your words, then reload this page.', 'நீங்கள் திறந்திருந்தபோது வேறொருவர் இதை மாற்றியுள்ளார். உங்கள் உரையை நகலெடுத்து, இந்தப் பக்கத்தை மீண்டும் ஏற்றுங்கள்.'),
+  newer: () => t('Someone made another change after you opened this list. The list is up to date now. Please look again.', 'நீங்கள் இந்தப் பட்டியலைத் திறந்த பிறகு வேறொருவர் மாற்றம் செய்துள்ளார். பட்டியல் இப்போது புதுப்பிக்கப்பட்டுள்ளது. மீண்டும் பாருங்கள்.'),
+  busy: () => t('Many people are using this right now. Please try again in a minute.', 'இப்போது பலர் பயன்படுத்துகிறார்கள். ஒரு நிமிடம் கழித்து மீண்டும் முயலுங்கள்.'),
   'mail-login': () => t('Gmail did not accept this address and app password. Check both. If the Google password was changed, make a new app password.', 'இந்த முகவரியையும் App password-ஐயும் Gmail ஏற்கவில்லை. இரண்டையும் சரிபாருங்கள். Google கடவுச்சொல் மாற்றப்பட்டிருந்தால், புதிய App password உருவாக்குங்கள்.'),
   'mail-to': () => t('Gmail could not send to one of the addresses. Check who gets the alerts.', 'முகவரிகளில் ஒன்றுக்கு Gmail-ஆல் அனுப்ப முடியவில்லை. யாருக்கு அறிவிப்பு வர வேண்டும் என்பதைச் சரிபாருங்கள்.'),
   'mail-fail': () => t('The email could not be sent just now. Please try again later.', 'இப்போது மின்னஞ்சலை அனுப்ப முடியவில்லை. பிறகு மீண்டும் முயலுங்கள்.'),
@@ -76,11 +80,16 @@ export async function api(path, body) {
     const j = await r.json().catch(() => ({ error: r.status === 413 ? 'too-big' : 'server' }));
     if (r.ok) return j;
     // Signed out in the middle of work: sign in on top of the page, then carry on, so nothing typed is lost.
-    if (j.error === 'sign-in' && S) { signingIn ||= signInAgain().finally(() => { signingIn = null; }); await signingIn; continue; }
+    if (j.error === 'sign-in' && S && path !== 'logout') { signingIn ||= signInAgain().finally(() => { signingIn = null; }); await signingIn; continue; }
     throw fail(j.error);
   }
 }
-export async function refresh() { S = await api('state'); if (dirty) return; if (tab.id && !tab.view) tab = S.stories.find((s) => s.id === tab.id) || 'stories'; draw(); }
+/** Reads everything again. What was saved is saved, even if this fails, so it never reports an error: it tries again by itself. */
+export async function refresh() {
+  clearTimeout(refresh.t);
+  try { S = await api('state'); } catch { refresh.t = setTimeout(() => { if (S) refresh(); }, 5000); }
+  if (!S || dirty) return; if (tab.id && !tab.view) tab = S.stories.find((s) => s.id === tab.id) || 'stories'; draw();
+}
 export function toast(text) { const e = $('toast'); e.textContent = text; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 4500); }
 
 /** Shrinks a photo in the browser before sending. This also removes hidden details such as where it was taken. */
@@ -125,9 +134,10 @@ function loginForm(after) {
     h('p', { className: 'note', style: 'margin-top:16px' }, t('Forgot your password? Ask the main admin for a new link.', 'கடவுச்சொல் மறந்துவிட்டதா? முதன்மை நிர்வாகியிடம் புதிய இணைப்பைக் கேளுங்கள்.')));
 }
 const signInAgain = () => new Promise((done) => {
-  const d = $('dlg'); if (d.open) d.close();
-  d.replaceChildren(h('h2', {}, t('Please sign in again', 'மீண்டும் உள்நுழையுங்கள்')), h('p', {}, t('Your work is still here.', 'உங்கள் வேலை அப்படியே உள்ளது.')), loginForm(async () => { d.oncancel = null; d.close(); done(); }));
-  d.onclose = null; d.oncancel = (e) => e.preventDefault(); d.showModal();
+  const d = $('dlg'); if (d.open) { d.close(); d.onclose?.(); }
+  d.replaceChildren(h('h2', {}, t('Please sign in again', 'மீண்டும் உள்நுழையுங்கள்')), h('p', {}, t('Your work is still here.', 'உங்கள் வேலை அப்படியே உள்ளது.')), loginForm(async () => { d.oncancel = d.onclose = null; d.close(); done(); }));
+  d.onclose = () => { if (!d.open) d.showModal(); }; // pressing Esc twice closes it anyway, and everything would wait for ever
+  d.oncancel = (e) => e.preventDefault(); d.showModal();
 });
 function showLogin() { shell(false); $('main').replaceChildren(h('div', { className: 'card login' }, h('h1', {}, t('NGF control panel', 'NGF கட்டுப்பாட்டுப் பலகம்')), h('p', { className: 'note' }, t('Sign in to change the website.', 'இணையதளத்தை மாற்ற உள்நுழையுங்கள்.')), loginForm(start))); }
 async function showSetup(token) {
@@ -147,12 +157,24 @@ async function showSetup(token) {
 /* ---------- page frame ---------- */
 const leave = async () => !dirty || (await sure(t('Leave without saving?', 'சேமிக்காமல் வெளியேறவா?'), t('What you changed here will be lost.', 'இங்கே செய்த மாற்றங்கள் இழக்கப்படும்.'), t('Leave', 'வெளியேறு')));
 export async function go(where) { if (!(await leave())) return false; dirty = false; tab = where; draw(); scrollTo(0, 0); $('main').focus({ preventScroll: true }); return true; }
+/** What was typed to the assistant is only in the assistant until it is saved. */
+export const dropTalk = async () => !unsaid() || (await sure(t('Leave the assistant?', 'உதவியாளரை விட்டு வெளியேறவா?'), t('What you told the assistant is not saved yet and will be lost.', 'உதவியாளரிடம் நீங்கள் எழுதியது இன்னும் சேமிக்கப்படவில்லை; இழக்கப்படும்.'), t('Leave', 'வெளியேறு')));
+async function signOut() {
+  if (!(await leave()) || !(await dropTalk())) return;
+  for (;;) {
+    try { await api('logout', {}); break; } catch (e) {
+      if (e.code === 'sign-in') break; // was signed out already
+      if (!(await dialog(t('You are still signed in', 'நீங்கள் இன்னும் வெளியேறவில்லை'), [h('p', {}, e.message), h('p', {}, t('On a shared computer, do not leave until signing out has worked.', 'பலர் பயன்படுத்தும் கணினி என்றால், வெளியேறும் வரை அங்கிருந்து செல்ல வேண்டாம்.'))], [[t('Try again', 'மீண்டும் முயல்க'), true, 'main'], [t('Stay signed in', 'உள்ளேயே இரு'), false]]))) return;
+    }
+  }
+  clearTimeout(refresh.t); dirty = false; S = null; showLogin();
+}
 function shell(inside) {
   document.documentElement.lang = ui; document.title = t('NGF control panel', 'NGF கட்டுப்பாட்டுப் பலகம்');
-  const pickLang = (l) => async () => { if (l === ui || !(await leave())) return; dirty = false; ui = l; localStorage.setItem('ngf-console-lang', l); if (S) { draw(); setupHelp(); } else start(); };
+  const pickLang = (l) => async () => { if (l === ui || !(await leave()) || !(await dropTalk())) return; dirty = false; ui = l; localStorage.setItem('ngf-console-lang', l); if (S) { draw(); setupHelp(); } else start(); };
   $('topRight').replaceChildren(h('a', { href: '/', target: '_blank', rel: 'noopener' }, t('Open the website', 'இணையதளத்தைத் திற')),
     h('div', { className: 'lang' }, h('button', { type: 'button', lang: 'en', 'aria-pressed': ui === 'en', onclick: pickLang('en') }, 'English'), h('button', { type: 'button', lang: 'ta', 'aria-pressed': ui === 'ta', onclick: pickLang('ta') }, 'தமிழ்')));
-  if (inside) $('topRight').append(h('button', { type: 'button', className: 'link', onclick: async () => { if (!(await leave())) return; dirty = false; await api('logout', {}).catch(() => {}); S = null; showLogin(); } }, t('Sign out', 'வெளியேறு')));
+  if (inside) $('topRight').append(h('button', { type: 'button', className: 'link', onclick: signOut }, t('Sign out', 'வெளியேறு')));
   $('tabs').hidden = $('helpBtn').hidden = !inside; if (!inside) $('help').hidden = true;
 }
 function draw() {
@@ -171,7 +193,7 @@ export function showCount() {
 /* ---------- home ---------- */
 function home() {
   const live = S.stories.filter((s) => s.live).length, tile = (a, b, f) => h('button', { type: 'button', className: 'tile', onclick: f }, h('b', {}, a), h('span', {}, b));
-  return [h('h1', {}, t(`Welcome, ${S.me.name}`, `வணக்கம், ${S.me.name}`)), h('p', { className: 'note' }, t('What would you like to do?', 'என்ன செய்ய விரும்புகிறீர்கள்?')),
+  return [h('h1', {}, t(`Welcome, ${S.me.name}`, `வணக்கம், ${S.me.name}`)), h('p', { className: 'note' }, t('What would you like to do?', 'என்ன செய்ய விரும்புகிறீர்கள்?')), ...fullNotes(),
     h('div', { className: 'tiles' }, tile(t('Add a story', 'கதையைச் சேர்'), t('Write a new story with a photo', 'படத்துடன் புதிய கதையை எழுதுங்கள்'), () => go({ section: SECTIONS[0][0] })),
       tile(t('Change a story', 'கதையை மாற்று'), t(`${live} on the website, ${S.stories.length - live} not shown`, `இணையதளத்தில் ${live}, காட்டப்படாதவை ${S.stories.length - live}`), () => go('stories')),
       tile(t('Change a picture', 'படத்தை மாற்று'), t('Pictures on the home page and other pages', 'முகப்பு மற்றும் பிற பக்கங்களில் உள்ள படங்கள்'), () => go('pictures')),
@@ -201,13 +223,14 @@ export function seen(s, l) {
   return h('div', { className: 'seen' }, s.photo && h('img', { src: photoUrl(s.photo), alt: '' }), h('div', {}, h('span', { className: 'note' }, niceDate(s.date)), h('h3', {}, at(s.title)), ...at(s.body).split(/\n\s*\n/).map((p) => h('p', {}, p))));
 }
 function storyForm(s) {
+  const first = s.id ? undefined : newOnce();
   let section = s.section, pic = s.photo ? structuredClone(s.photo) : null; const touch = () => { dirty = true; };
   const secs = h('div', { className: 'opts', role: 'group', 'aria-label': t('Where it appears', 'எங்கே தோன்றும்') }), drawSecs = () => secs.replaceChildren(...SECTIONS.map(([id]) => h('button', { type: 'button', 'aria-pressed': id === section, onclick: () => { section = id; touch(); drawSecs(); } }, nameOf(SECTIONS, id)))); drawSecs();
   const f = {}; const mk = (k, label, props, v) => { const [l, i] = input(label, { value: v || '', oninput: touch, ...props }); f[k] = i; return l; };
   const both = (k, en, ta, small, props, v) => h('div', { className: 'field' }, small && h('p', { className: 'note', style: 'margin-bottom:8px' }, small), h('div', { className: 'two' }, mk(k + 'En', en, { lang: 'en', ...props }, v?.en), mk(k + 'Ta', ta, { lang: 'ta', ...props }, v?.ta)));
   const er = errP(), shot = h('div', { className: 'shot' }), alts = both('alt', t('What the photo shows, in English', 'படத்தில் என்ன உள்ளது, ஆங்கிலத்தில்'), t('What the photo shows, in Tamil', 'படத்தில் என்ன உள்ளது, தமிழில்'), t('Read aloud to visitors who cannot see the photo. You can leave this empty.', 'படத்தைப் பார்க்க முடியாதவர்களுக்கு வாசிக்கப்படும். காலியாக விடலாம்.'), { maxLength: 200 }, pic?.alt);
   const drawShot = () => { alts.hidden = !pic; shot.replaceChildren(...[pic && h('img', { src: photoUrl(pic), alt: '' }), h('button', { type: 'button', className: 'btn', onclick: async (e) => { const b = e.currentTarget, file = await choosePhoto(); if (file) await busy(b, er, async () => { b.textContent = t('Sending the photo…', 'படம் அனுப்பப்படுகிறது…'); try { pic = await sendPhoto(file); touch(); } finally { drawShot(); } }); } }, pic ? t('Choose another photo', 'வேறு படத்தைத் தேர்ந்தெடு') : t('Choose a photo', 'படத்தைத் தேர்ந்தெடு')), pic && h('button', { type: 'button', className: 'link', onclick: () => { pic = null; touch(); drawShot(); } }, t('Remove the photo', 'படத்தை நீக்கு'))].filter(Boolean)); }; drawShot();
-  const value = (live) => ({ id: s.id, updated: s.updated, section, live, date: f.date.value, title: { en: f.titleEn.value, ta: f.titleTa.value }, body: { en: f.bodyEn.value, ta: f.bodyTa.value }, photo: pic && { ...pic, alt: { en: f.altEn.value, ta: f.altTa.value } } });
+  const value = (live) => ({ id: s.id, updated: s.updated, once: first, section, live, date: f.date.value, title: { en: f.titleEn.value, ta: f.titleTa.value }, body: { en: f.bodyEn.value, ta: f.bodyTa.value }, photo: pic && { ...pic, alt: { en: f.altEn.value, ta: f.altTa.value } } });
   const save = (live) => (e) => { const b = e.currentTarget; busy(b, er, async () => { await api('story', value(live)); dirty = false; tab = 'stories'; await refresh(); scrollTo(0, 0); toast(live ? t('Saved. It is on the website now.', 'சேமிக்கப்பட்டது. இப்போது இணையதளத்தில் உள்ளது.') : t('Saved. Visitors cannot see it.', 'சேமிக்கப்பட்டது. பார்வையாளர்களுக்குத் தெரியாது.')); }); };
   const look = async () => { const v = value(true); if (!v.title.en.trim() && !v.title.ta.trim()) { er.textContent = errorText('need-title'); return; } if (!v.date) { er.textContent = errorText('need-date'); return; } let l = ui; for (;;) { const r = await dialog(t('How it will look', 'எப்படித் தெரியும்'), [seen(v, l)], [[l === 'en' ? 'தமிழ்' : 'English', 'swap'], [t('Close', 'மூடு'), null, 'main']]); if (r !== 'swap') return; l = l === 'en' ? 'ta' : 'en'; } };
   const date = h('div', { className: 'field', style: 'max-width:260px' }, mk('date', t('Date', 'தேதி'), { type: 'date' }, s.date || day()));
@@ -241,8 +264,9 @@ export function told(x) {
 }
 export const when = (at) => new Date(at * 1000).toLocaleString(ui === 'ta' ? 'ta-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 function changes() {
+  const newest = S.history[0]?.id; // as on the screen
   return [h('h1', {}, t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')), h('p', { className: 'note' }, t('The newest change is first. Going back also undoes every change above it.', 'புதிய மாற்றம் முதலில் உள்ளது. பின்செல்லும்போது அதற்கு மேலே உள்ள மாற்றங்களும் திரும்பப் பெறப்படும்.')),
-    S.history.length ? h('ul', { className: 'list', style: 'margin-top:20px' }, S.history.map((x, i) => { const er = errP(); return h('li', { className: 'item' }, h('div', {}, h('b', {}, told(x)), h('span', { className: 'note' }, `${x.who}, ${when(x.at)}`), er), h('button', { type: 'button', className: 'btn', onclick: async (e) => { const b = e.currentTarget; if (await sure(i ? t('Go back to before this change?', 'இந்த மாற்றத்திற்கு முன் திரும்பவா?') : t('Undo this change?', 'இந்த மாற்றத்தைத் திரும்பப் பெறவா?'), i ? t(`This also undoes the ${i} newer ${i > 1 ? 'changes' : 'change'}.`, `இதற்குப் பிந்தைய ${i} மாற்றங்களும் திரும்பப் பெறப்படும்.`) : told(x), i ? t('Go back', 'பின்செல்') : t('Undo', 'திரும்பப் பெறு'), 'main')) busy(b, er, async () => { await api('undo', { id: x.id }); await refresh(); toast(t('Done. The website is as it was before.', 'முடிந்தது. இணையதளம் முன்பு இருந்தபடி உள்ளது.')); }); } }, i ? t('Go back', 'பின்செல்') : t('Undo', 'திரும்பப் பெறு'))); })) : h('p', { className: 'card' }, t('No changes yet.', 'இன்னும் மாற்றங்கள் இல்லை.'))];
+    S.history.length ? h('ul', { className: 'list', style: 'margin-top:20px' }, S.history.map((x, i) => { const er = errP(); return h('li', { className: 'item' }, h('div', {}, h('b', {}, told(x)), h('span', { className: 'note' }, `${x.who}, ${when(x.at)}`), er), h('button', { type: 'button', className: 'btn', onclick: async (e) => { const b = e.currentTarget; if (await sure(i ? t('Go back to before this change?', 'இந்த மாற்றத்திற்கு முன் திரும்பவா?') : t('Undo this change?', 'இந்த மாற்றத்தைத் திரும்பப் பெறவா?'), i ? t(`This also undoes the ${i} newer ${i > 1 ? 'changes' : 'change'}.`, `இதற்குப் பிந்தைய ${i} மாற்றங்களும் திரும்பப் பெறப்படும்.`) : told(x), i ? t('Go back', 'பின்செல்') : t('Undo', 'திரும்பப் பெறு'), 'main')) busy(b, er, async () => { try { await api('undo', { id: x.id, newest }); } catch (e) { if (e.code !== 'newer') throw e; await refresh(); return toast(e.message); } await refresh(); toast(t('Done. The website is as it was before.', 'முடிந்தது. இணையதளம் முன்பு இருந்தபடி உள்ளது.')); }); } }, i ? t('Go back', 'பின்செல்') : t('Undo', 'திரும்பப் பெறு'))); })) : h('p', { className: 'card' }, t('No changes yet.', 'இன்னும் மாற்றங்கள் இல்லை.'))];
 }
 
 /* ---------- people and password ---------- */
@@ -272,7 +296,7 @@ async function start() {
   if (!hasWords()) await loadWords();
   tab = 'home'; dirty = false; draw(); setupHelp();
 }
-addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+addEventListener('beforeunload', (e) => { if (dirty || unsaid()) e.preventDefault(); });
 addEventListener('hashchange', () => { if (location.hash.startsWith('#setup=')) start(); });
 $('helpBtn').onclick = () => openHelp();
 start();

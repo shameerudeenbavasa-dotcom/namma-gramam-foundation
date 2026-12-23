@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AlertCircle, Check, CheckCircle2, Copy, Info, Loader2, Mail, RotateCcw, Send } from 'lucide-react';
-import { Button, ExternalLinkButton } from '../components/Button';
-import { ORGANISATION_DATA } from '../data/organisation';
+import { AlertCircle, Info, Loader2, Mail, RotateCcw, Send } from 'lucide-react';
+import { Button } from '../components/Button';
+import { EmailFallback, FormResult } from '../components/FormResult';
 import { useLanguage } from '../i18n/LanguageContext';
-import { buildMailtoHref, chipClass, HAS_SERVER, inputClass, isValidEmail, isValidPhone, sendToServer } from '../utils/forms';
+import { buildMailtoHref, chipClass, HAS_SERVER, inputClass, isValidEmail, isValidPhone, newOnce, sendToServer } from '../utils/forms';
 
 interface ContactFormState {
   name: string;
@@ -32,7 +32,7 @@ export function ContactForm() {
   const [sentVia, setSentVia] = useState<'delivered' | 'mailto'>('mailto');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const once = useRef(newOnce());
 
   // Pre-fill from links such as /contact?intent=partnership
   useEffect(() => {
@@ -47,7 +47,6 @@ export function ContactForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
-  const categoryLabel = (id: string) => c.contact.categories.find((cat) => cat.id === id)?.label ?? id;
   /** The email to NGF always uses English category names so the inbox stays consistent. */
   const englishCategory = (id: string) => ENGLISH_CATEGORIES[id] ?? id;
 
@@ -66,9 +65,9 @@ export function ContactForm() {
     return next;
   };
 
-  const mailtoFor = (data: ContactFormState) => {
+  const emailText = (data: ContactFormState) => {
     const L = f.emailLabels;
-    return buildMailtoHref(`${f.emailSubjectPrefix} — ${englishCategory(data.enquiry)} (${data.name.trim()})`, [
+    return [
       `${L.name}: ${data.name.trim()}`,
       `${L.email}: ${data.email.trim()}`,
       `${L.phone}: ${data.phone.trim()}`,
@@ -77,8 +76,10 @@ export function ContactForm() {
       '',
       `${L.message}:`,
       data.message.trim(),
-    ]);
+    ].join('\n');
   };
+  const mailtoFor = (data: ContactFormState) =>
+    buildMailtoHref(`${f.emailSubjectPrefix} — ${englishCategory(data.enquiry)} (${data.name.trim()})`, emailText(data), f.tooLong);
 
   const openEmailApp = (data: ContactFormState) => {
     setSentVia('mailto');
@@ -90,7 +91,8 @@ export function ContactForm() {
     setSending(true);
     setSendError(false);
     try {
-      await sendToServer('contact', { ...data, website });
+      await sendToServer('contact', { ...data, website, once: once.current });
+      once.current = newOnce();
       setSentVia('delivered');
       setSent(data);
     } catch {
@@ -117,31 +119,16 @@ export function ContactForm() {
     }
   };
 
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(ORGANISATION_DATA.contact.email);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard unavailable: the email address is still shown as a link.
-    }
-  };
-
   if (sent && sentVia === 'delivered') {
     return (
-      <div
-        role="status"
-        className="rounded-lg bg-white border border-[#E6E6E1] border-t-4 border-t-[#586BB0] p-6 sm:p-8 space-y-5 shadow-xs"
+      <FormResult
+        title={f.deliveredTitle}
+        text={
+          <>
+            {f.deliveredBody} <span className="font-semibold text-[#111418] break-all">{sent.email}</span>
+          </>
+        }
       >
-        <div className="flex items-start gap-3">
-          <CheckCircle2 className="w-7 h-7 text-[#586BB0] shrink-0" aria-hidden="true" />
-          <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#111418]">{f.deliveredTitle}</h3>
-            <p className="mt-2 text-sm sm:text-base text-[#5E6470] leading-relaxed">
-              {f.deliveredBody} <span className="font-semibold text-[#111418] break-all">{sent.email}</span>
-            </p>
-          </div>
-        </div>
         <Button
           variant="secondary"
           size="md"
@@ -153,64 +140,11 @@ export function ContactForm() {
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
           <span>{f.newMessage}</span>
         </Button>
-      </div>
+      </FormResult>
     );
   }
 
-  if (sent) {
-    return (
-      <div
-        role="status"
-        className="rounded-lg bg-white border border-[#E6E6E1] border-t-4 border-t-[#586BB0] p-6 sm:p-8 space-y-5 shadow-xs"
-      >
-        <div className="flex items-start gap-3">
-          <CheckCircle2 className="w-7 h-7 text-[#586BB0] shrink-0" aria-hidden="true" />
-          <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#111418]">{f.sentTitle}</h3>
-            <p className="mt-2 text-sm sm:text-base text-[#5E6470] leading-relaxed">
-              {f.sentBody}{' '}
-              <a href={`mailto:${ORGANISATION_DATA.contact.email}`} className="font-semibold text-[#586BB0] underline underline-offset-4 break-all">
-                {ORGANISATION_DATA.contact.email}
-              </a>
-            </p>
-          </div>
-        </div>
-
-        <dl className="rounded-md bg-[#FFFFFF] border border-[#E6E6E1] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-          <div>
-            <dt className="text-xs font-bold uppercase text-[#5E6470]">{f.fields.name}</dt>
-            <dd className="mt-0.5 font-semibold text-[#111418]">{sent.name}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold uppercase text-[#5E6470]">{f.fields.enquiry}</dt>
-            <dd className="mt-0.5 font-semibold text-[#111418]">{categoryLabel(sent.enquiry)}</dd>
-          </div>
-        </dl>
-
-        <div className="flex flex-wrap gap-3">
-          <ExternalLinkButton href={mailtoFor(sent)} variant="primary" size="md">
-            <Mail className="w-4 h-4" aria-hidden="true" />
-            <span>{f.openAgain}</span>
-          </ExternalLinkButton>
-          <Button variant="secondary" size="md" onClick={copyEmail}>
-            {copied ? <Check className="w-4 h-4 text-[#586BB0]" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
-            <span>{copied ? f.copied : f.copyEmail}</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="md"
-            onClick={() => {
-              setSent(null);
-              setForm(EMPTY);
-            }}
-          >
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            <span>{f.newMessage}</span>
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  if (sent) return <EmailFallback href={mailtoFor(sent)} message={emailText(sent)} onBack={() => setSent(null)} />;
 
   const fieldError = (key: keyof ContactFormState) =>
     errors[key] ? (

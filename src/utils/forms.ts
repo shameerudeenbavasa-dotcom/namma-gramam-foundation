@@ -6,11 +6,13 @@ export function isValidEmail(value: string) {
   return EMAIL_PATTERN.test(value.trim());
 }
 
-/** Builds a mailto: link to the NGF inbox with a pre-filled subject and body. */
-export function buildMailtoHref(subject: string, bodyLines: string[]) {
-  return `mailto:${ORGANISATION_DATA.contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-    bodyLines.join('\n')
-  )}`;
+/** Many systems do not open a longer link. One Tamil letter takes nine places in it. */
+const LONGEST_LINK = 1900;
+
+/** Builds a mailto: link to the NGF inbox with a pre-filled subject and body. A message that does not fit is replaced by `tooLong`. */
+export function buildMailtoHref(subject: string, body: string, tooLong: string) {
+  const link = (text: string) => `mailto:${ORGANISATION_DATA.contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  return link(body).length > LONGEST_LINK ? link(tooLong) : link(body);
 }
 
 /** Accepts Indian and international numbers: optional +, then 10–15 digits (spaces, dashes and brackets allowed). */
@@ -24,10 +26,19 @@ export function isValidPhone(value: string) {
 /** Only NGF's own server can store what visitors send. A copy served from anywhere else (a sub-path) opens the visitor's email app instead. */
 export const HAS_SERVER = import.meta.env.BASE_URL === '/';
 
-/** Saves a form on NGF's own server, where NGF's team reads it in the control panel. */
+/** A number for one filled-in form. The server uses it to save the form once, even if it is sent again after a lost reply. */
+export const newOnce = () => [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+/** Saves a form on NGF's own server, where NGF's team reads it in the control panel. Gives up after 20 seconds, so the visitor can try again. */
 export async function sendToServer(form: 'contact' | 'volunteer', data: object) {
-  const res = await fetch(`/api/${form}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-  if (!res.ok) throw new Error('Delivery failed');
+  const giveUp = new AbortController();
+  const timer = window.setTimeout(() => giveUp.abort(), 20000);
+  try {
+    const res = await fetch(`/api/${form}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: giveUp.signal });
+    if (!res.ok) throw new Error('Delivery failed');
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 export const inputClass =

@@ -24,6 +24,7 @@ export const en = {
     menuOpen: 'Open navigation menu',
     menuClose: 'Close navigation menu',
     languageLabel: 'Choose website language',
+    topicsLabel: 'Topics',
     partnerCta: 'Partner with Us',
     focusAreas: 'Focus Areas',
     learnMore: 'Learn more',
@@ -36,6 +37,11 @@ export const en = {
     organisation: 'Organisation',
     draftNoticeBadge: '',
     draftNoticeText: '',
+    loadError: {
+      title: 'This page could not be loaded',
+      text: 'The internet connection may have been interrupted. Please check it and try again.',
+      button: 'Try again',
+    },
     notFound: {
       title: 'We could not find this page',
       text: 'The address may have changed, or it may have been typed differently.',
@@ -50,6 +56,28 @@ export const en = {
     change: 'Be a Part of Change',
     stories: 'Stories',
     contact: 'Contact',
+  },
+
+  /** Short names of the topics listed under the main menu. Each id is the topic's place on its page. */
+  menuTopics: {
+    about: [
+      { id: 'who-we-are', label: 'Who We Are' },
+      { id: 'vision-mission', label: 'Vision & Mission' },
+      { id: 'values', label: 'Our Values' },
+      { id: 'leadership', label: 'Leadership' },
+      { id: 'inspiring-leaders', label: 'Inspiring Leaders' },
+    ],
+    initiatives: [
+      { id: 'education', label: 'Education & Youth' },
+      { id: 'livelihood', label: 'Livelihood' },
+      { id: 'community', label: 'Community' },
+      { id: 'flagship', label: 'Flagship Initiatives' },
+    ],
+    approach: [
+      { id: 'six-steps', label: 'Six Steps' },
+      { id: 'full-journey', label: 'Full Journey' },
+      { id: 'get-involved', label: 'Get Involved' },
+    ],
   },
 
   pageTitles: {
@@ -606,6 +634,9 @@ export const en = {
       sentTitle: 'Your message is ready in your email app',
       sentBody: 'Please press send in your email app to deliver it. If your email app did not open, you can write to us directly at',
       copyEmail: 'Copy email address',
+      copyMessage: 'Copy the message',
+      backToForm: 'Back to the form',
+      tooLong: 'Please paste your message here. You can copy it from the NGF website.',
       copied: 'Copied',
       openAgain: 'Open email app again',
       newMessage: 'Write another message',
@@ -723,14 +754,13 @@ export const en = {
       {
         heading: 'Cookies and preferences',
         paragraphs: [
-          'We do not use advertising or analytics cookies. Your browser remembers your language choice (English or Tamil) on your own device so the site opens in the same language next time.',
+          'We do not use advertising or analytics cookies. Your browser remembers your language choice (English or Tamil) on your own device so the site opens in the same language next time. It also keeps a copy of the public text of this site, so pages open on slow connections.',
         ],
       },
       {
         heading: 'Website hosting and third-party services',
         paragraphs: [
           'This website runs on an Oracle Cloud server in Hyderabad, India. Like most websites, the server records each visit: your IP address, the page you opened, the time and the type of browser. We use these records only to keep the website safe and working, and they are deleted after about two weeks.',
-          'The website loads fonts from Google Fonts. Google may receive technical information such as your IP address, as described in its own privacy policy.',
         ],
       },
       {

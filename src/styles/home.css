@@ -750,11 +750,13 @@ section { scroll-margin-top: 86px; }
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows .36s var(--ease), opacity .28s ease;
+  visibility: hidden; /* closed: not reachable by keyboard or screen reader */
+  transition: grid-template-rows .36s var(--ease), opacity .28s ease, visibility .36s;
 }
 .pillar-body.open {
   grid-template-rows: 1fr;
   opacity: 1;
+  visibility: visible;
 }
 .pillar-body-inner {
   overflow: hidden;
@@ -910,6 +912,7 @@ section { scroll-margin-top: 86px; }
   .pillar-panel .pillar-body.open {
     grid-template-rows: 0fr;
     opacity: 0;
+    visibility: visible; /* reaching the link by keyboard opens the panel */
     transition: grid-template-rows .45s var(--ease), opacity .35s ease;
   }
   .pillar-panel:hover .pillar-body,

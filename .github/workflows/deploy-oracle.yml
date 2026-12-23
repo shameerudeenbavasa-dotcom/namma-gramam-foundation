@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: oracle-deploy
-  cancel-in-progress: true
+  cancel-in-progress: false # stopping an upload halfway would leave the site half updated
 
 jobs:
   deploy:
@@ -53,6 +53,8 @@ jobs:
           SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
           TARGET: ${{ secrets.ORACLE_USER }}@${{ secrets.ORACLE_HOST }}
+          # Set the repository variable ORACLE_PATH to / once the key can only write to the website folder (deploy/README.md).
+          FOLDER: ${{ vars.ORACLE_PATH || '/var/www/nammagramam/' }}
         run: |
           install -m 700 -d ~/.ssh
           # Tolerate copy-paste damage: Windows line endings and indented lines.
@@ -62,5 +64,8 @@ jobs:
             echo "::error::ORACLE_SSH_KEY is not a readable private key. Paste the whole file, from -----BEGIN OPENSSH PRIVATE KEY----- to -----END OPENSSH PRIVATE KEY-----."
             exit 1
           fi
-          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
-            dist/ "$TARGET:/var/www/nammagramam/"
+          export RSYNC_RSH="ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          # New scripts and styles go first, then the pages that use them. Old ones in assets/ are kept, because a
+          # visitor who already has the site open still needs them.
+          rsync -az dist/assets/ "$TARGET:${FOLDER}assets/"
+          rsync -az --delay-updates --delete-after --filter='P /assets/**' dist/ "$TARGET:$FOLDER"
