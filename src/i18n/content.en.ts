@@ -34,6 +34,7 @@ export const en = {
     pendingBadge: 'To be published',
     registeredOffice: 'Registered Office',
     email: 'Email',
+    phone: 'Phone',
     organisation: 'Organisation',
     draftNoticeBadge: '',
     draftNoticeText: '',

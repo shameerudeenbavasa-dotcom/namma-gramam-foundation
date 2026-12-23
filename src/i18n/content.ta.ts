@@ -25,6 +25,7 @@ export const ta: SiteContent = {
     pendingBadge: 'விரைவில் வெளியிடப்படும்',
     registeredOffice: 'பதிவு அலுவலகம்',
     email: 'மின்னஞ்சல்',
+    phone: 'தொலைபேசி',
     organisation: 'நிறுவனம்',
     draftNoticeBadge: 'தமிழ் மொழிபெயர்ப்பு வரைவு',
     draftNoticeText: 'இந்தத் தமிழ் உரை NGF இன் இறுதி ஒப்புதலுக்காகக் காத்திருக்கிறது.',
