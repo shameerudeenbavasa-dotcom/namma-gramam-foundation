@@ -115,3 +115,10 @@ h3 {
     font-size: clamp(1rem, 4.8vw, 1.25rem);
   }
 }
+
+/* Topics opened from the menu stop just below it. Navbar.tsx measures --site-header-h, as the menu is taller in Tamil. */
+:root { --site-header-h: 83px; }
+main section[id] { scroll-margin-top: calc(var(--site-header-h) - 1px); }
+main article[id] { scroll-margin-top: calc(var(--site-header-h) + 18px); }
+/* A topic receives focus when it is opened from a link; it is not a control, so it needs no outline. */
+main[tabindex='-1']:focus, main :is(section, article, form)[tabindex='-1']:focus { outline: none; }

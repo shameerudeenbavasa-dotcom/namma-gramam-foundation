@@ -15,6 +15,7 @@ export const ta: SiteContent = {
     menuOpen: 'வழிசெலுத்தல் பட்டியைத் திறக்கவும்',
     menuClose: 'வழிசெலுத்தல் பட்டியை மூடவும்',
     languageLabel: 'வலைத்தள மொழியைத் தேர்ந்தெடுக்கவும்',
+    topicsLabel: 'தலைப்புகள்',
     partnerCta: 'எங்களுடன் கூட்டு சேருங்கள்',
     focusAreas: 'கவனப் பகுதிகள்',
     learnMore: 'மேலும் அறிய',
@@ -41,6 +42,28 @@ export const ta: SiteContent = {
     change: 'மாற்றத்தின் பங்காளராகுங்கள்',
     stories: 'கதைகள்',
     contact: 'தொடர்பு',
+  },
+
+  /** Short names of the topics listed under the main menu. Each id is the topic's place on its page. */
+  menuTopics: {
+    about: [
+      { id: 'who-we-are', label: 'நாங்கள் யார்' },
+      { id: 'vision-mission', label: 'தொலைநோக்கு & இலக்கு' },
+      { id: 'values', label: 'விழுமியங்கள்' },
+      { id: 'leadership', label: 'தலைமை' },
+      { id: 'inspiring-leaders', label: 'உத்வேகத் தலைவர்கள்' },
+    ],
+    initiatives: [
+      { id: 'education', label: 'கல்வி & இளைஞர்' },
+      { id: 'livelihood', label: 'வாழ்வாதாரம்' },
+      { id: 'community', label: 'சமூகம்' },
+      { id: 'flagship', label: 'முதன்மை முன்னெடுப்புகள்' },
+    ],
+    approach: [
+      { id: 'six-steps', label: 'ஆறு படிகள்' },
+      { id: 'full-journey', label: 'முழுப் பயணம்' },
+      { id: 'get-involved', label: 'இணையுங்கள்' },
+    ],
   },
 
   pageTitles: {

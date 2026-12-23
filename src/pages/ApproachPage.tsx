@@ -27,7 +27,7 @@ export function ApproachPage() {
       </PageHeader>
 
       {/* Interactive six-step journey */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#FAFAF8]">
+      <section id="six-steps" className="py-16 sm:py-20 lg:py-24 bg-[#FAFAF8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10 sm:mb-14">
             <SectionHeading eyebrow={ap.header.eyebrow} title={ap.stepsTitle} />
@@ -38,7 +38,7 @@ export function ApproachPage() {
       </section>
 
       {/* All six steps at a glance */}
-      <section className="py-16 sm:py-20 bg-[#FFFFFF] border-y border-[#E6E6E1]">
+      <section id="full-journey" className="py-16 sm:py-20 bg-[#FFFFFF] border-y border-[#E6E6E1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="mb-10">
             <SectionHeading eyebrow={ap.stepsTitle} title={ap.overviewTitle} accentColor="red" />
@@ -73,7 +73,7 @@ export function ApproachPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-16 sm:py-20 bg-[#111418] text-[#FAFAF8]">
+      <section id="get-involved" className="py-16 sm:py-20 bg-[#111418] text-[#FAFAF8]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Reveal className="space-y-5">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">{ap.cta.title}</h2>

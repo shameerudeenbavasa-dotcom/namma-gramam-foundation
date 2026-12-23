@@ -10,6 +10,25 @@ export const NAV_ROUTES: { to: string; key: keyof SiteContent['nav'] }[] = [
   { to: '/contact', key: 'contact' },
 ];
 
+/** The topics listed under a main menu title. Contact has none: it is a single form. */
+export function menuTopics(key: keyof SiteContent['nav'], c: SiteContent): { to: string; label: string }[] {
+  const onPage = (path: string, topics: readonly { id: string; label: string }[]) => topics.map((t) => ({ to: `${path}#${t.id}`, label: t.label }));
+  switch (key) {
+    case 'about':
+      return [...onPage('/about', c.menuTopics.about), { to: '/impact-and-transparency', label: c.about.transparency.title }];
+    case 'initiatives':
+      return onPage('/initiatives', c.menuTopics.initiatives);
+    case 'approach':
+      return onPage('/approach', c.menuTopics.approach);
+    case 'change':
+      return onPage('/be-a-part-of-change', c.change.ways);
+    case 'stories':
+      return onPage('/stories', c.stories.sections.map((s) => ({ id: s.id, label: s.title })));
+    default:
+      return [];
+  }
+}
+
 export const PARTNER_ROUTE = '/be-a-part-of-change#partner';
 
 export const FOOTER_EXTRA_ROUTES: { to: string; key: 'impact' | 'privacy' | 'terms' }[] = [

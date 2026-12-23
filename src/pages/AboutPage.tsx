@@ -33,7 +33,7 @@ export function AboutPage() {
       </PageHeader>
 
       {/* 1.1 Who we are */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#FAFAF8]">
+      <section id="who-we-are" className="py-16 sm:py-20 lg:py-24 bg-[#FAFAF8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           <Reveal className="lg:col-span-6 space-y-5">
             <SectionHeading eyebrow={a.whoWeAre.eyebrow} title={a.whoWeAre.title} accentColor="red" />
@@ -67,7 +67,7 @@ export function AboutPage() {
       </section>
 
       {/* 1.2 – 1.4 Vision, mission, guiding belief */}
-      <section className="py-16 sm:py-20 bg-[#FFFFFF] border-y border-[#E6E6E1]">
+      <section id="vision-mission" className="py-16 sm:py-20 bg-[#FFFFFF] border-y border-[#E6E6E1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
           {pillars3.map((item, idx) => (
             <Reveal key={item.title} delay={idx * 0.06} className="flex">
@@ -94,7 +94,7 @@ export function AboutPage() {
       </section>
 
       {/* 1.5 Values + Thirukkural */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#111418] text-[#FAFAF8]">
+      <section id="values" className="py-16 sm:py-20 lg:py-24 bg-[#111418] text-[#FAFAF8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           <Reveal className="lg:col-span-6 space-y-5">
             <SectionHeading eyebrow={a.philosophy.eyebrow} title={a.philosophy.title} theme="dark" accentColor="red" />
@@ -179,7 +179,7 @@ export function AboutPage() {
       </section>
 
       {/* 1.7 Leaders who inspire change */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-y border-[#E6E6E1]">
+      <section id="inspiring-leaders" className="py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-y border-[#E6E6E1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           <Reveal className="lg:col-span-7 space-y-5">
             <SectionHeading eyebrow={a.inspire.eyebrow} title={a.inspire.title} accentColor="red" />

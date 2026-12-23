@@ -5,28 +5,49 @@ import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 
 export function MainLayout({ children }: { children: ReactNode }) {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
 
   useEffect(() => {
     if (hash) {
       const id = decodeURIComponent(hash.slice(1));
-      // Pages are lazy-loaded, so the target may not exist yet: retry briefly.
-      let attempts = 0;
-      let timer = 0;
-      const tryScroll = () => {
+      // Text and pictures that finish loading during the scroll can move the topic, so go there once more at the end.
+      const settle = () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const goTo = () => {
         const target = document.getElementById(id);
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else if (attempts++ < 30) {
-          timer = window.setTimeout(tryScroll, 50);
-        }
+        if (!target) return false;
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Move focus too, so keyboard and screen reader users continue from the topic they chose.
+        if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        window.addEventListener('scrollend', settle, { once: true });
+        return true;
       };
-      timer = window.setTimeout(tryScroll, 60);
-      return () => window.clearTimeout(timer);
+      // Pages are lazy-loaded, so on a slow connection the target can take a while: wait at the top until it is there,
+      // or until the visitor starts moving around the page.
+      const events = ['wheel', 'touchmove', 'keydown'] as const;
+      const stop = () => {
+        observer.disconnect();
+        window.removeEventListener('scrollend', settle);
+        events.forEach((e) => window.removeEventListener(e, stop));
+      };
+      const observer = new MutationObserver(() => {
+        if (goTo()) observer.disconnect();
+      });
+      const timer = window.setTimeout(() => {
+        events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+        if (goTo()) return;
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }, 60);
+      return () => {
+        window.clearTimeout(timer);
+        stop();
+      };
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     document.documentElement.scrollTop = 0;
-  }, [pathname, hash]);
+    // key: choosing the same topic again goes back to it.
+  }, [pathname, hash, key]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAF8] text-[#111418]">

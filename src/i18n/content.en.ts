@@ -24,6 +24,7 @@ export const en = {
     menuOpen: 'Open navigation menu',
     menuClose: 'Close navigation menu',
     languageLabel: 'Choose website language',
+    topicsLabel: 'Topics',
     partnerCta: 'Partner with Us',
     focusAreas: 'Focus Areas',
     learnMore: 'Learn more',
@@ -50,6 +51,28 @@ export const en = {
     change: 'Be a Part of Change',
     stories: 'Stories',
     contact: 'Contact',
+  },
+
+  /** Short names of the topics listed under the main menu. Each id is the topic's place on its page. */
+  menuTopics: {
+    about: [
+      { id: 'who-we-are', label: 'Who We Are' },
+      { id: 'vision-mission', label: 'Vision & Mission' },
+      { id: 'values', label: 'Our Values' },
+      { id: 'leadership', label: 'Leadership' },
+      { id: 'inspiring-leaders', label: 'Inspiring Leaders' },
+    ],
+    initiatives: [
+      { id: 'education', label: 'Education & Youth' },
+      { id: 'livelihood', label: 'Livelihood' },
+      { id: 'community', label: 'Community' },
+      { id: 'flagship', label: 'Flagship Initiatives' },
+    ],
+    approach: [
+      { id: 'six-steps', label: 'Six Steps' },
+      { id: 'full-journey', label: 'Full Journey' },
+      { id: 'get-involved', label: 'Get Involved' },
+    ],
   },
 
   pageTitles: {
