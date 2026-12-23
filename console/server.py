@@ -531,14 +531,14 @@ class Handler(BaseHTTPRequestHandler):
             new, kept = zip(*(waiting(k) for k in ('message', 'volunteer')))
             return self.send(200, {
                 'alerts': {'on': bool(a), 'problem': a['problem'] if a else '', **({'from': a['from'], 'to': a['to']} if a and me['role'] == 'owner' else {})},
-                'me': {'name': me['name'], 'role': me['role']}, **content(), 'newMessages': new[0], 'newVolunteers': new[1],
+                'me': {'name': me['name'], 'role': me['role']}, **content(), 'approvals': read('approvals.json', {}), 'newMessages': new[0], 'newVolunteers': new[1],
                 'nearlyFull': {'message': kept[0] >= NEARLY_FULL, 'volunteer': kept[1] >= NEARLY_FULL}, 'room': {'message': MAX_MESSAGES - kept[0], 'volunteer': MAX_MESSAGES - kept[1]}, 'most': MAX_MESSAGES, 'nearly': NEARLY_FULL,
                 'history': [{k: h[k] for k in ('id', 'at', 'who', 'what', 'title')} for h in reversed(read('history.json', []))][:40],
                 'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash'])} for x in people.values()] if me['role'] == 'owner' else None})
         if p in ('/console/api/messages', '/console/api/volunteers'):
             self.who()
             return self.send(200, {'list': read(INBOX[p[len('/console/api/'):-1]][0], [])[::-1]})
-        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/messages.js': 'messages.js', '/console/style.css': 'style.css'}.get(p)
+        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/approve.js': 'approve.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/messages.js': 'messages.js', '/console/style.css': 'style.css'}.get(p)
         if not name:
             raise Bad('not-found', 404)
         f = WEB / name
@@ -713,9 +713,9 @@ class Handler(BaseHTTPRequestHandler):
             ph = photo(b.get('photo'))
             change(by, 'image' if ph else 'image-reset', slot, lambda c: c['images'].__setitem__(slot, ph) if ph else c['images'].pop(slot, None))
             return self.send(200, {'ok': 1})
-        if p == 'text':
+        if p in ('text', 'approve'):
             todo = b.get('changes')
-            if not isinstance(todo, list) or not 1 <= len(todo) <= 120:
+            if not isinstance(todo, list) or not (p == 'text') <= len(todo) <= 120:
                 raise Bad('invalid')
             for x in todo:
                 if not isinstance(x, dict) or x.get('lang') not in ('en', 'ta') or not re.fullmatch(r'[A-Za-z]{2,30}(\.[A-Za-z0-9]{1,30}){1,6}', str(x.get('path'))):
@@ -731,7 +731,27 @@ class Handler(BaseHTTPRequestHandler):
                         now.pop(x['path'], None)
                     else:
                         now[x['path']] = x['value']
-            change(by, 'text', words(b.get('title'), 200), edit)
+            if p == 'text':
+                change(by, 'text', words(b.get('title'), 200), edit)
+                return self.send(200, {'ok': 1})
+            # approving Tamil text (web/approve.js); a correction to the website is saved together with its approval
+            items = b.get('items')
+            if not isinstance(items, list) or not 1 <= len(items) <= 60 or not all(isinstance(x, dict) and type(x.get('n')) is int and 1 <= x['n'] <= 60 for x in items):
+                raise Bad('invalid')
+            new = {str(x['n']): words({'ta': x.get('text')}, 1500, True)['ta'] for x in items}
+            with LOCK:
+                all_ = read('approvals.json', {})
+                for x in items:
+                    old = all_.get(str(x['n']))
+                    if old and old['at'] != x.get('seen') and old['text'] != new[str(x['n'])]:  # a colleague answered in the meantime
+                        raise Bad('changed', 409)
+                if todo:
+                    change(by, 'text', words(b.get('title'), 200), edit)
+                at = int(time.time())
+                for n, text in new.items():
+                    if all_.get(n, {}).get('text') != text:
+                        all_[n] = {'text': text, 'who': by, 'at': at}
+                write(DATA / 'approvals.json', all_)
             return self.send(200, {'ok': 1})
         if p in ('info', 'leaders'):
             value = {'info': info, 'leaders': leaders}[p](b.get('value'))
