@@ -736,21 +736,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {'ok': 1})
             # approving Tamil text (web/approve.js); a correction to the website is saved together with its approval
             items = b.get('items')
-            if not isinstance(items, list) or not 1 <= len(items) <= 60 or not all(isinstance(x, dict) and type(x.get('n')) is int and 1 <= x['n'] <= 60 for x in items):
+            if not isinstance(items, list) or not 1 <= len(items) <= 120 or not all(isinstance(x, dict) and re.fullmatch(r'\d{1,2}|[A-Za-z]{2,30}(\.[A-Za-z0-9]{1,30}){1,6}', str(x.get('key'))) for x in items):
                 raise Bad('invalid')
-            new = {str(x['n']): words({'ta': x.get('text')}, 1500, True)['ta'] for x in items}
+            new = {str(x['key']): words({'ta': x.get('text')}, 21000, True)['ta'] for x in items}
             with LOCK:
                 all_ = read('approvals.json', {})
                 for x in items:
-                    old = all_.get(str(x['n']))
-                    if old and old['at'] != x.get('seen') and old['text'] != new[str(x['n'])]:  # a colleague answered in the meantime
+                    old = all_.get(str(x['key']))
+                    if old and old['at'] != x.get('seen') and old['text'] != new[str(x['key'])]:  # a colleague answered in the meantime
                         raise Bad('changed', 409)
                 if todo:
                     change(by, 'text', words(b.get('title'), 200), edit)
                 at = int(time.time())
-                for n, text in new.items():
-                    if all_.get(n, {}).get('text') != text:
-                        all_[n] = {'text': text, 'who': by, 'at': at}
+                for k, text in new.items():
+                    if all_.get(k, {}).get('text') != text:
+                        all_[k] = {'text': text, 'who': by, 'at': at}
+                if len(all_) > 2000:
+                    raise Bad('full')
                 write(DATA / 'approvals.json', all_)
             return self.send(200, {'ok': 1})
         if p in ('info', 'leaders'):
