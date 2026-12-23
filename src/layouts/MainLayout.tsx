@@ -4,12 +4,22 @@ import { motion } from 'framer-motion';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 
+/** The topic named in the address. A badly copied link can hold a stray %, which cannot be decoded. */
+function topicId(hash: string) {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return hash.slice(1);
+  }
+}
+
 export function MainLayout({ children }: { children: ReactNode }) {
   const { pathname, hash, key } = useLocation();
 
   useEffect(() => {
     if (hash) {
-      const id = decodeURIComponent(hash.slice(1));
+      const id = topicId(hash);
+      let check = 0;
       // Text and pictures that finish loading during the scroll can move the topic, so go there once more at the end.
       const settle = () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       const goTo = () => {
@@ -20,11 +30,16 @@ export function MainLayout({ children }: { children: ReactNode }) {
         if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
         target.focus({ preventScroll: true });
         window.addEventListener('scrollend', settle, { once: true });
+        // Already there: nothing scrolls, so a later scroll is the visitor's own and must not be pulled back.
+        const from = window.scrollY;
+        check = window.setTimeout(() => {
+          if (window.scrollY === from) window.removeEventListener('scrollend', settle);
+        }, 200);
         return true;
       };
       // Pages are lazy-loaded, so on a slow connection the target can take a while: wait at the top until it is there,
       // or until the visitor starts moving around the page.
-      const events = ['wheel', 'touchmove', 'keydown'] as const;
+      const events = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
       const stop = () => {
         observer.disconnect();
         window.removeEventListener('scrollend', settle);
@@ -41,6 +56,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
       }, 60);
       return () => {
         window.clearTimeout(timer);
+        window.clearTimeout(check);
         stop();
       };
     }
