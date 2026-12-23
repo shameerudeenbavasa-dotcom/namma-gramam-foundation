@@ -34,9 +34,9 @@ const NAMES = {
   focusAreas: ['List of focus areas', 'கவனப் பகுதிகளின் பட்டியல்'], values: ['List of values', 'மதிப்புகளின் பட்டியல்'], categories: ['List', 'பட்டியல்'], themes: ['List of themes', 'கருப்பொருள்களின் பட்டியல்'], topics: ['List of topics', 'தலைப்புகளின் பட்டியல்'], items: ['List', 'பட்டியல்'], partners: ['List of partners', 'கூட்டாளர்களின் பட்டியல்'], modes: ['List', 'பட்டியல்'], areas: ['List', 'பட்டியல்'], interestAreas: ['List of areas', 'பகுதிகளின் பட்டியல்'],
 };
 const get = (o, place) => place.split('.').reduce((x, k) => (x != null && Object.hasOwn(Object(x), k) ? x[k] : undefined), o);
-const first = (l, place) => get(D[l], place);
+export const first = (l, place) => get(D[l], place);
 export const now = (l, place) => S.text[l][place] ?? first(l, place);
-const kindOf = (place, v) => {
+export const kindOf = (place, v) => {
   if (!Array.isArray(v)) return v.length > 90 ? 'long' : 'line';
   const k = place.split('.').pop(); return k === 'words' ? 'words' : k === 'paragraphs' || k === 'intro' ? 'paras' : 'list';
 };
@@ -191,7 +191,7 @@ function infoForm() {
 }
 
 /* ---------- leaders ---------- */
-const leadersNow = () => structuredClone(S.leaders) || D.en.about.leadership.people.map((p, i) => ({ name: { en: p.name, ta: D.ta.about.leadership.people[i].name }, role: { en: p.role, ta: D.ta.about.leadership.people[i].role }, bio: { en: '', ta: '' }, photo: null }));
+export const leadersNow = () => structuredClone(S.leaders) || D.en.about.leadership.people.map((p, i) => ({ name: { en: p.name, ta: D.ta.about.leadership.people[i].name }, role: { en: p.role, ta: D.ta.about.leadership.people[i].role }, bio: { en: '', ta: '' }, photo: null }));
 const nameIn = (w) => w[lang()] || w.en || w.ta;
 const saveLeaders = async (was, list, name, done) => { await api('leaders', { was, value: list, title: name }); mark(false, { view: 'leaders' }); await refresh(); toast(done); };
 function leaders() {

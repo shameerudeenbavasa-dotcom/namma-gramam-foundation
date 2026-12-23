@@ -1,4 +1,5 @@
 // NGF control panel. Every label is written as t('English', 'தமிழ்').
+import { approve, toApprove } from './approve.js';
 import { openHelp, setupHelp, unsaid } from './helper.js';
 import { alertsCard, fullNotes, messages, volunteers } from './messages.js';
 import { hasWords, loadWords, VIEWS } from './text.js';
@@ -85,10 +86,10 @@ export async function api(path, body) {
   }
 }
 /** Reads everything again. What was saved is saved, even if this fails, so it never reports an error: it tries again by itself. */
-export async function refresh() {
+export async function refresh(quiet) {
   clearTimeout(refresh.t);
   try { S = await api('state'); } catch { refresh.t = setTimeout(() => { if (S) refresh(); }, 5000); }
-  if (!S || dirty) return; if (tab.id && !tab.view) tab = S.stories.find((s) => s.id === tab.id) || 'stories'; draw();
+  if (!S || dirty || quiet === true) return; if (tab.id && !tab.view) tab = S.stories.find((s) => s.id === tab.id) || 'stories'; draw();
 }
 export function toast(text) { const e = $('toast'); e.textContent = text; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 4500); }
 
@@ -182,7 +183,7 @@ function draw() {
   const tabs = [['home', t('Home', 'முகப்பு')], ['stories', t('Stories', 'கதைகள்')], ['pictures', t('Pictures', 'படங்கள்')], ['text', t('Page text', 'பக்க உரை')], ['messages', t('Messages', 'செய்திகள்')], ['volunteers', t('Volunteers', 'தன்னார்வலர்கள்')], ['changes', t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')], ['account', S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்')]];
   $('tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { type: 'button', 'aria-current': tab === k || (typeof tab === 'object' && k === (tab.view ? 'text' : 'stories')) ? 'page' : null, onclick: () => go(k), id: 'tab-' + k }, l))); showCount();
   const on = $('tabs').querySelector('[aria-current]'); if (on) $('tabs').scrollLeft = on.offsetLeft - ($('tabs').clientWidth - on.offsetWidth) / 2; // on a phone the row of tabs is wider than the screen
-  $('main').replaceChildren(...(tab.view ? VIEWS[tab.view](tab) : typeof tab === 'object' ? storyForm(tab) : { home, stories, pictures, text: VIEWS.text, messages, volunteers, changes, account }[tab]()));
+  $('main').replaceChildren(...(tab.view === 'approve' ? approve() : tab.view ? VIEWS[tab.view](tab) : typeof tab === 'object' ? storyForm(tab) : { home, stories, pictures, text: VIEWS.text, messages, volunteers, changes, account }[tab]()));
 }
 
 /** Shows how many messages and volunteers are waiting. */
@@ -194,7 +195,7 @@ export function showCount() {
 function home() {
   const live = S.stories.filter((s) => s.live).length, tile = (a, b, f) => h('button', { type: 'button', className: 'tile', onclick: f }, h('b', {}, a), h('span', {}, b));
   return [h('h1', {}, t(`Welcome, ${S.me.name}`, `வணக்கம், ${S.me.name}`)), h('p', { className: 'note' }, t('What would you like to do?', 'என்ன செய்ய விரும்புகிறீர்கள்?')), ...fullNotes(),
-    h('div', { className: 'tiles' }, tile(t('Add a story', 'கதையைச் சேர்'), t('Write a new story with a photo', 'படத்துடன் புதிய கதையை எழுதுங்கள்'), () => go({ section: SECTIONS[0][0] })),
+    h('div', { className: 'tiles' }, ...(toApprove() ? [tile(t('Approve the Tamil text', 'தமிழ் உரைக்கு ஒப்புதல்'), t(`${toApprove()} waiting for NGF’s approval`, `NGF-இன் ஒப்புதலுக்காகக் காத்திருப்பவை: ${toApprove()}`), () => go({ view: 'approve' }))] : []), tile(t('Add a story', 'கதையைச் சேர்'), t('Write a new story with a photo', 'படத்துடன் புதிய கதையை எழுதுங்கள்'), () => go({ section: SECTIONS[0][0] })),
       tile(t('Change a story', 'கதையை மாற்று'), t(`${live} on the website, ${S.stories.length - live} not shown`, `இணையதளத்தில் ${live}, காட்டப்படாதவை ${S.stories.length - live}`), () => go('stories')),
       tile(t('Change a picture', 'படத்தை மாற்று'), t('Pictures on the home page and other pages', 'முகப்பு மற்றும் பிற பக்கங்களில் உள்ள படங்கள்'), () => go('pictures')),
       tile(t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), t('About Us, contact details, leaders and more', 'எங்களைப் பற்றி, தொடர்பு விவரங்கள், தலைமைக் குழு மற்றும் பல'), () => go('text')),
@@ -294,9 +295,9 @@ async function start() {
   if (token) return showSetup(token);
   try { S = await api('state'); } catch (e) { S = null; showLogin(); if (e.code !== 'sign-in') toast(e.message); return; }
   if (!hasWords()) await loadWords();
-  tab = 'home'; dirty = false; draw(); setupHelp();
+  tab = location.hash === '#tamil' ? { view: 'approve' } : 'home'; dirty = false; draw(); setupHelp();
 }
 addEventListener('beforeunload', (e) => { if (dirty || unsaid()) e.preventDefault(); });
-addEventListener('hashchange', () => { if (location.hash.startsWith('#setup=')) start(); });
+addEventListener('hashchange', () => { if (location.hash.startsWith('#setup=')) start(); else if (location.hash === '#tamil' && S) go({ view: 'approve' }); });
 $('helpBtn').onclick = () => openHelp();
 start();
