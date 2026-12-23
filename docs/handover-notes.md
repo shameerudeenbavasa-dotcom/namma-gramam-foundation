@@ -4,9 +4,7 @@ Points to carry into the NGF handover document. Newest first.
 
 ## Full website review: what to expect after the fixes (recorded 2026-12-23)
 
-A review of the whole website, control panel and server setup led to the changes below. They take effect in two steps: the
-website part when the pull request is merged, and the control panel part when it is installed on the server
-(see "To put this live").
+A review of the whole website, control panel and server setup led to the changes below. They are live since that day.
 
 ### What visitors will notice
 
@@ -37,13 +35,12 @@ website part when the pull request is merged, and the control panel part when it
 | Messages or volunteers nearly full | A warning from 1,600 of 2,000 entries, on the home screen and in the email alert. "Delete all finished ones" clears them together. Download the volunteer list for Excel first |
 | One wrong alert address | The others get each alert once, and the panel shows the problem |
 
-### To put this live
+### Live since 2026-12-23
 
-1. Merge the pull request. The website updates by itself.
-2. Install the control panel: see "Install or update" in `console/README.md`. Until then, admins still see the old panel.
-   Stories, pictures, accounts and the undo list are kept. The first start moves the undo list to a new form, so make sure
-   last night's backup worked before installing.
-3. Move deployment to its own limited user: "Changing a server that still deploys as `ubuntu`" in `deploy/README.md`.
+- The website and the control panel are both updated on the server.
+- GitHub now uploads with its own limited user, `ngf-deploy`, which can only write to the website folder.
+- If the panel must go back to the version before: the old panel and its data are on the server in
+  `/root/ngf-before-review-fixes-20261223.tgz`. It holds visitors' messages, so delete it once it is no longer needed.
 
 ### For whoever maintains the site
 
@@ -54,7 +51,8 @@ website part when the pull request is merged, and the control panel part when it
 
 ### Still open
 
-- Tested in Chrome on a Mac, with a local copy of the server. Not tested on the live server, in Safari or on a real phone.
+- Tested in Chrome on a Mac. On the live server, only opening the pages and the sign-in page was tested. Not tested in Safari or
+  on a real phone.
 - The new Tamil sentences, on the website and in the panel, need NGF's approval.
 
 ## Menu dropdowns: review findings (recorded 2026-12-23)
