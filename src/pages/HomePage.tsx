@@ -218,8 +218,8 @@ export function HomePage() {
 
   useScrollReveal(pageRef, language);
 
-  // A photo chosen in the control panel may be dark, so a light veil keeps the heading readable.
-  const heroImage = `${hasCustomHero() ? 'linear-gradient(rgba(255,255,255,.66), rgba(255,255,255,.5)), ' : ''}url(${OFFICIAL_ASSETS.hero.src})`;
+  // The photo is shown exactly as uploaded. Never put a white layer over it: that made NGF's new picture look faded.
+  const heroImage = `url(${OFFICIAL_ASSETS.hero.src})`;
   const { nok, nol } = c.initiatives.flagship;
 
   return (
