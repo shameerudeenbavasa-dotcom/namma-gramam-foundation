@@ -1,5 +1,5 @@
 // NGF's approval of all Tamil text: the website, leaders, stories and the newest texts of this panel.
-import { api, busy, errP, go, h, input, mark, refresh, S, sure, t, toast } from './app.js';
+import { api, busy, errP, go, h, input, mark, onlyApproves, refresh, S, sure, t, toast } from './app.js';
 import { change, first, fromText, hasWords, kindOf, leadersNow, now, PAGES, toText, wasNow } from './text.js';
 
 /** In this panel: [number, English, Tamil]. A correction is kept here until the website team puts it into the panel. */
@@ -35,7 +35,7 @@ const BETTER = {
 const SKIP = /^home\.hero\.aria$|\.photosNote$|^about\.leadership\.people\./;
 const TAMIL = /[\u0b80-\u0bff]/;
 
-/** Everything to approve, by group. key: where the answer is kept. place: on the website, edited here. to: edited on another screen. */
+/** Everything to approve, by group. key: where the answer is kept. place: page text. own: a leader or a story. Otherwise: text of this panel. */
 function groups() {
   const site = (roots) => {
     const out = [];
@@ -46,18 +46,22 @@ function groups() {
     for (const r of roots) walk(first('ta', r), r);
     return out;
   };
-  const all = (w, l) => w.map((x) => x?.[l]).filter(Boolean).join('\n');
+  /** Kept outside the page text: the words, where their answer is kept, and whether they are one line. */
+  const own = (w, key, line) => (w?.ta ? [{ key, en: w.en, ta: w.ta, own: true, kind: line ? 'line' : 'body' }] : []);
+  const people = 'about.leadership.people';
+  const leaders = S.leaders ? S.leaders.flatMap((p, i) => ['name', 'role', 'bio'].flatMap((k) => own(p[k], `${people}.${i}.${k}`, k !== 'bio')))
+    : leadersNow().flatMap((p, i) => ['name', 'role'].map((k) => ({ key: `${people}.${i}.${k}`, place: `${people}.${i}.${k}`, kind: 'line', en: p[k].en })));
   return [
     ...PAGES.map((p) => ({ name: p.name, url: p.url, items: site(p.id === 'initiatives' ? ['initiatives', 'pillars'] : [p.id]) })),
     { name: ['Menu, footer and buttons', 'பட்டி, அடிப்பகுதி, பொத்தான்கள்'], items: site(['menuTopics', 'nav', 'common', 'footer', 'brand', 'pageTitles']) },
-    { name: ['Leaders', 'தலைமைக் குழு'], items: leadersNow().map((p, i) => ({ key: `leaders.${i}`, en: all([p.name, p.role, p.bio], 'en'), ta: all([p.name, p.role, p.bio], 'ta'), to: { view: 'leader', i } })) },
-    { name: ['Stories on the website', 'இணையதளத்தில் உள்ள கதைகள்'], items: S.stories.filter((s) => s.live && (s.title.ta || s.body.ta)).map((s) => ({ key: `story.${s.id}`, en: all([s.title, s.body], 'en'), ta: all([s.title, s.body], 'ta'), to: s })) },
+    { name: ['Leaders', 'தலைமைக் குழு'], items: leaders },
+    { name: ['Stories on the website', 'இணையதளத்தில் உள்ள கதைகள்'], items: S.stories.filter((s) => s.live).flatMap((s) => [...own(s.title, `story.${s.id}.title`, true), ...own(s.body, `story.${s.id}.body`)]) },
     { name: ['Control panel: newest texts', 'கட்டுப்பாட்டுப் பலகம்: புதிய உரைகள்'], panel: true, items: PANEL.map(([n, en, ta]) => ({ key: String(n), en, ta })) },
-  ].filter((g) => g.items.length);
+  ].filter((g) => g.items.length && !(g.panel && onlyApproves()));
 }
 
 const answer = (x) => S.approvals[x.key];
-const shown = (x) => (x.place ? toText(now('ta', x.place), x.kind) : x.to ? x.ta : answer(x)?.text ?? x.ta);
+const shown = (x) => (x.place ? toText(now('ta', x.place), x.kind) : x.own ? x.ta : answer(x)?.text ?? x.ta);
 /** Words that were changed after they were approved must be approved again. */
 const approved = (x) => answer(x)?.text === shown(x);
 const better = (x) => { const b = BETTER[x.key], s = shown(x); return b && s.includes(b[0]) ? s.replace(b[0], b[1]) : ''; };
@@ -78,6 +82,8 @@ export function approve() {
       await api('approve', { items: todo.map(({ x, text }) => ({ key: x.key, text, seen: answer(x)?.at ?? 0 })), changes, title: { en: `Tamil approval: ${g.name[0]}`, ta: `தமிழ் ஒப்புதல்: ${g.name[1]}` } });
       for (const { x } of todo) typed.delete(x.key);
       mark(typed.size > 0); await refresh(true);
+      const fresh = new Map(groups().flatMap((o) => o.items).map((o) => [o.key, o]));
+      for (const x of g.items) if (x.own && fresh.has(x.key) && !typed.has(x.key)) x.ta = fresh.get(x.key).ta;
       for (const { x } of todo) { const c = card(x); cards.get(x.key).replaceWith(c); cards.set(x.key, c); }
       tally(); total();
     };
@@ -94,22 +100,21 @@ export function approve() {
     }
 
     function card(x) {
-      const text = shown(x), was = x.place ? wasNow('ta', x) : null, ok = approved(x), b = better(x), e2 = errP(), id = 'a-' + x.key;
-      const tidy = (v) => toText(fromText(v, x.kind || 'line'), x.kind || 'line');
+      const text = shown(x), was = x.own ? x.ta : x.place ? wasNow('ta', x) : null, ok = approved(x), b = better(x), e2 = errP(), id = 'a-' + x.key;
+      const tidy = (v) => (x.kind === 'body' ? v.replace(/\r/g, '').trim() : toText(fromText(v, x.kind || 'line'), x.kind || 'line'));
       const send = (words, edited) => (e) => busy(e.currentTarget, e2, async () => {
         const v = edited ? tidy(words()) : text; if (!v) throw new Error(t('Write the Tamil words first.', 'முதலில் தமிழ் உரையை எழுதுங்கள்.'));
         // Each line belongs to the English line at the same place. The website also needs every line to be different.
         if (['list', 'paras'].includes(x.kind) && new Set(fromText(v, x.kind)).size !== fromText(text, x.kind).length) throw new Error(x.kind === 'list' ? t('Please keep the same number of lines, each one different.', 'அதே எண்ணிக்கையில் வரிகள் இருக்க வேண்டும்; ஒவ்வொன்றும் வேறுபட்டிருக்க வேண்டும்.') : t('Please keep the same number of paragraphs, with an empty line between them.', 'அதே எண்ணிக்கையில் பத்திகள் இருக்க வேண்டும்; அவற்றுக்கிடையே ஒரு காலி வரி விடுங்கள்.'));
         const differs = v !== text;
-        await save([{ x, text: v }], differs && x.place ? [change('ta', x, v, was)] : []);
-        toast(!differs ? t('Approved.', 'ஒப்புதல் அளிக்கப்பட்டது.') : x.place ? t('Saved. The website shows the new words now.', 'சேமிக்கப்பட்டது. இணையதளத்தில் புதிய உரை இப்போது தெரியும்.') : t('Saved. The website team will put it into the panel.', 'சேமிக்கப்பட்டது. இணையதளக் குழு இதைப் பலகத்தில் சேர்க்கும்.'));
+        await save([{ x, text: v }], !differs ? [] : x.own ? [{ lang: 'ta', path: x.key, was, value: v }] : x.place ? [change('ta', x, v, was)] : []);
+        toast(!differs ? t('Approved.', 'ஒப்புதல் அளிக்கப்பட்டது.') : x.place || x.own ? t('Saved. The website shows the new words now.', 'சேமிக்கப்பட்டது. இணையதளத்தில் புதிய உரை இப்போது தெரியும்.') : t('Saved. The website team will put it into the panel.', 'சேமிக்கப்பட்டது. இணையதளக் குழு இதைப் பலகத்தில் சேர்க்கும்.'));
         next(x);
       });
       const btn = (label, f, cls = '') => h('button', { type: 'button', className: 'btn ' + cls, onclick: f, 'aria-describedby': id }, label);
       const note = (v) => { typed[v ? 'add' : 'delete'](x.key); mark(typed.size > 0); };
       const acts = h('div', { className: 'row' }), edit = () => {
-        if (x.to) return go(x.to);
-        const [l, area] = input(t('Tamil', 'தமிழ்'), { rows: 3, lang: 'ta', maxLength: 6000, value: text, style: `min-height:${text.length > 300 ? 260 : 110}px`, oninput: () => note(area.value.trim() !== text) }, x.kind === 'list' ? t('One on each line', 'ஒவ்வொரு வரியிலும் ஒன்று') : null);
+        const [l, area] = input(t('Tamil', 'தமிழ்'), { rows: 3, lang: 'ta', maxLength: 20000, value: text, style: `min-height:${text.length > 300 ? 260 : 110}px`, oninput: () => note(area.value.trim() !== text) }, x.kind === 'list' ? t('One on each line', 'ஒவ்வொரு வரியிலும் ஒன்று') : null);
         const f = h('div', { className: 'field' }, l, h('div', { className: 'row' }, btn(t('Save and approve', 'சேமித்து ஒப்புதல் அளி'), send(() => area.value, true), 'main'), btn(t('Cancel', 'வேண்டாம்'), () => { note(false); f.remove(); e2.textContent = ''; acts.hidden = false; acts.querySelector('button').focus(); })));
         acts.hidden = true; acts.after(f); area.focus();
       };
@@ -120,12 +125,12 @@ export function approve() {
     }
     const fill = () => { if (cards.size) return; for (const x of g.items) cards.set(x.key, card(x)); list.append(...cards.values()); };
     box.ontoggle = () => { if (box.open) { fill(); opened = g.name[0]; } else if (opened === g.name[0]) opened = null; };
-    box.append(h('p', { className: 'note', style: 'margin:0 0 12px' }, g.panel ? t('Only NGF’s team sees these. The website team puts your edits into the panel later.', 'NGF குழு மட்டுமே இவற்றைப் பார்க்கும். உங்கள் திருத்தங்களை இணையதளக் குழு பின்னர் பலகத்தில் சேர்க்கும்.') : g.items[0].to ? t('“Edit” opens another screen. Come back here afterwards to approve.', '“திருத்து” வேறொரு திரையைத் திறக்கும். பிறகு ஒப்புதல் அளிக்க இங்கே திரும்புங்கள்.') : t('Visitors see these. Your edit is on the website at once.', 'பார்வையாளர்கள் இவற்றைப் பார்ப்பார்கள். உங்கள் திருத்தம் உடனே இணையதளத்தில் வரும்.'),
+    box.append(h('p', { className: 'note', style: 'margin:0 0 12px' }, g.panel ? t('Only NGF’s team sees these. The website team puts your edits into the panel later.', 'NGF குழு மட்டுமே இவற்றைப் பார்க்கும். உங்கள் திருத்தங்களை இணையதளக் குழு பின்னர் பலகத்தில் சேர்க்கும்.') : t('Visitors see these. Your edit is on the website at once.', 'பார்வையாளர்கள் இவற்றைப் பார்ப்பார்கள். உங்கள் திருத்தம் உடனே இணையதளத்தில் வரும்.'),
       g.url && h('a', { href: g.url, target: '_blank', rel: 'noopener', style: 'margin-left:8px' }, t('Open this page', 'இந்தப் பக்கத்தைத் திற'))), list, rest);
     tally(); if (opened === g.name[0]) { box.open = true; fill(); }
     return box;
   }
   total();
-  return [h('button', { type: 'button', className: 'link', onclick: () => go('home') }, '‹ ' + t('Home', 'முகப்பு')), h('h1', {}, t('Approve the Tamil text', 'தமிழ் உரைக்கு ஒப்புதல்')),
-    h('p', { className: 'note' }, t('This is all the Tamil on the website. Choose a part and read each text. Approve it, or edit it if the wording is not right.', 'இணையதளத்தில் உள்ள எல்லாத் தமிழ் உரைகளும் இங்கே உள்ளன. ஒரு பகுதியைத் தேர்ந்தெடுத்து, ஒவ்வொன்றையும் படியுங்கள். சரியாக இருந்தால் ஒப்புதல் அளியுங்கள்; இல்லையெனில் திருத்துங்கள்.')), sum, h('div', { className: 'parts' }, all.map(group))];
+  return [!onlyApproves() && h('button', { type: 'button', className: 'link', onclick: () => go('home') }, '‹ ' + t('Home', 'முகப்பு')), h('h1', {}, t('Approve the Tamil text', 'தமிழ் உரைக்கு ஒப்புதல்')),
+    h('p', { className: 'note' }, t('This is all the Tamil on the website. Choose a part and read each text. Approve it, or edit it if the wording is not right.', 'இணையதளத்தில் உள்ள எல்லாத் தமிழ் உரைகளும் இங்கே உள்ளன. ஒரு பகுதியைத் தேர்ந்தெடுத்து, ஒவ்வொன்றையும் படியுங்கள். சரியாக இருந்தால் ஒப்புதல் அளியுங்கள்; இல்லையெனில் திருத்துங்கள்.')), sum, h('div', { className: 'parts' }, all.map(group))].filter(Boolean);
 }
