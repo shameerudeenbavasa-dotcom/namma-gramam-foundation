@@ -41,7 +41,7 @@ A review of the whole website, control panel and server setup led to the changes
 - The website and the control panel are both updated on the server.
 - GitHub now uploads with its own limited user, `ngf-deploy`, which can only write to the website folder.
 - If the panel must go back to the version before: the old panel and its data are on the server in
-  `/root/ngf-before-review-fixes-20261223.tgz`. It holds visitors' messages, so delete it once it is no longer needed.
+  `/root/ngf-before-undo-20261223.tgz`. It holds visitors' messages, so delete it once it is no longer needed.
 
 ### For whoever maintains the site
 
