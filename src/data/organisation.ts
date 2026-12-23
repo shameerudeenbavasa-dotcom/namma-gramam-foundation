@@ -21,6 +21,7 @@ export const ORGANISATION_DATA = {
   geographicalScope: 'India',
   contact: {
     email: 'info@nammagramam.org',
+    phones: ['+91 90030 09599', '+91 88258 90186'],
     registeredOffice: [
       '11, Al Mamoor Apartment, 23/11, Vepery High Road',
       'Ripon Buildings, Tondiarpet Fort St George',

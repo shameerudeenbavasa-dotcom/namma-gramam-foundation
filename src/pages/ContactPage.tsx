@@ -1,4 +1,4 @@
-import { Mail, MapPin } from 'lucide-react';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Reveal } from '../components/Reveal';
 import { ORGANISATION_DATA } from '../data/organisation';
@@ -44,6 +44,23 @@ export function ContactPage() {
                   >
                     {ORGANISATION_DATA.contact.email}
                   </a>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#CE272C] shrink-0">
+                  <Phone className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8C4EE]">{c.common.phone}</p>
+                  {ORGANISATION_DATA.contact.phones.map((phone) => (
+                    <a
+                      key={phone}
+                      href={`tel:${phone.replace(/\s/g, '')}`}
+                      className="block w-fit py-1 text-sm sm:text-[15px] font-semibold whitespace-nowrap hover:underline underline-offset-4"
+                    >
+                      {phone}
+                    </a>
+                  ))}
                 </div>
               </div>
               <div className="flex items-start gap-3">
