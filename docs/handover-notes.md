@@ -26,6 +26,7 @@ A review of the whole website, control panel and server setup led to the changes
 | Sign out fails | The panel says "You are still signed in" and offers to try again. On a shared computer, wait for the sign-in page |
 | Too many wrong passwords | After 10 in 15 minutes from one connection, wait 15 minutes. Correct sign-ins do not count |
 | Undo | Refused if a colleague changed something after the list was opened. The list is updated; look again, then decide |
+| Undo several times | Each press goes back one more step. "Bring it back" reverses the last undo |
 | Two people change the same thing | The second person is told, instead of overwriting the first |
 | Saving a story on a bad connection | Pressing save again does not publish it twice |
 | Session ends while writing | The sign-in box stays until signing in works, and the text is kept |
@@ -40,7 +41,7 @@ A review of the whole website, control panel and server setup led to the changes
 - The website and the control panel are both updated on the server.
 - GitHub now uploads with its own limited user, `ngf-deploy`, which can only write to the website folder.
 - If the panel must go back to the version before: the old panel and its data are on the server in
-  `/root/ngf-before-review-fixes-20261223.tgz`. It holds visitors' messages, so delete it once it is no longer needed.
+  `/root/ngf-before-undo-20261223.tgz`. It holds visitors' messages, so delete it once it is no longer needed.
 
 ### For whoever maintains the site
 
