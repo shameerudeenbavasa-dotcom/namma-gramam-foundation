@@ -191,7 +191,7 @@ function infoForm() {
 }
 
 /* ---------- leaders ---------- */
-export const leadersNow = () => structuredClone(S.leaders) || D.en.about.leadership.people.map((p, i) => ({ name: { en: p.name, ta: D.ta.about.leadership.people[i].name }, role: { en: p.role, ta: D.ta.about.leadership.people[i].role }, bio: { en: '', ta: '' }, photo: null }));
+export const leadersNow = () => structuredClone(S.leaders) || D.en.about.leadership.people.map((_, i) => ({ ...Object.fromEntries(['name', 'role'].map((k) => [k, { en: now('en', `about.leadership.people.${i}.${k}`), ta: now('ta', `about.leadership.people.${i}.${k}`) }])), bio: { en: '', ta: '' }, photo: null }));
 const nameIn = (w) => w[lang()] || w.en || w.ta;
 const saveLeaders = async (was, list, name, done) => { await api('leaders', { was, value: list, title: name }); mark(false, { view: 'leaders' }); await refresh(); toast(done); };
 function leaders() {

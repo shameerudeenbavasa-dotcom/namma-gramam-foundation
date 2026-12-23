@@ -52,7 +52,9 @@ A review of the whole website, control panel and server setup led to the changes
 ### Tamil text approval
 
 NGF approves or edits all Tamil text (website, leaders, stories and the 20 newest panel texts) in the control panel: `/console/#tamil`, or the first tile on its home screen.
-Edits to website texts are live at once. A text changed after its approval must be approved again. Edits to the panel's own texts (keys 21 to 40) are kept in `/var/lib/ngf/approvals.json`
+Edits to website texts are live at once. For someone who should only do this, add them
+under People as "Can only approve the Tamil text": they see no messages, volunteers or other screens.
+A text changed after its approval must be approved again. Edits to the panel's own texts (keys 21 to 40) are kept in `/var/lib/ngf/approvals.json`
 and must be put into `console/web` by hand (40 is in `console/server.py`). When that is done, `approve.js` can be removed.
 
 ### Still open

@@ -25,6 +25,7 @@ ssh -t wcc 'sudo -u ngf-console python3 /opt/ngf-console/server.py invite "Name"
 ```
 
 An `owner` can add and remove people in the panel. An `editor` can change the website, read messages and see volunteers.
+An `approver` only sees the page for approving the Tamil text; the server refuses them everything else.
 
 ## Email alerts
 

@@ -9,6 +9,8 @@ let ui = localStorage.getItem('ngf-console-lang') === 'ta' ? 'ta' : 'en';
 export const t = (en, ta) => (ui === 'ta' ? ta : en);
 export const lang = () => ui;
 export let S = null;
+/** Someone whose account is only for approving the Tamil text. The server refuses them everything else. */
+export const onlyApproves = () => S?.me.role === 'approver';
 let tab = 'home', dirty = false;
 /** A number for one new thing, so that saving it again after a lost reply does not add it twice. */
 export const newOnce = () => [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -63,6 +65,7 @@ const ERRORS = {
   'mail-to': () => t('Gmail could not send to one of the addresses. Check who gets the alerts.', 'முகவரிகளில் ஒன்றுக்கு Gmail-ஆல் அனுப்ப முடியவில்லை. யாருக்கு அறிவிப்பு வர வேண்டும் என்பதைச் சரிபாருங்கள்.'),
   'mail-fail': () => t('The email could not be sent just now. Please try again later.', 'இப்போது மின்னஞ்சலை அனுப்ப முடியவில்லை. பிறகு மீண்டும் முயலுங்கள்.'),
   'need-app-password': () => t('Paste the app password of this Gmail address.', 'இந்த Gmail முகவரியின் App password-ஐ ஒட்டுங்கள்.'),
+  'not-allowed': () => t('Your account is only for approving the Tamil text.', 'உங்கள் கணக்கு தமிழ் உரைக்கு ஒப்புதல் அளிக்க மட்டுமே.'),
   gone: () => t('This was already deleted.', 'இது ஏற்கெனவே நீக்கப்பட்டது.'),
   yourself: () => t('You cannot do this to your own account.', 'உங்கள் சொந்தக் கணக்கிற்கு இதைச் செய்ய முடியாது.'),
   full: () => t('There is no space left. Ask the website team for help.', 'இடம் நிரம்பிவிட்டது. இணையதளக் குழுவின் உதவியைக் கேளுங்கள்.'),
@@ -172,15 +175,17 @@ async function signOut() {
 }
 function shell(inside) {
   document.documentElement.lang = ui; document.title = t('NGF control panel', 'NGF கட்டுப்பாட்டுப் பலகம்');
-  const pickLang = (l) => async () => { if (l === ui || !(await leave()) || !(await dropTalk())) return; dirty = false; ui = l; localStorage.setItem('ngf-console-lang', l); if (S) { draw(); setupHelp(); } else start(); };
-  $('topRight').replaceChildren(h('a', { href: '/', target: '_blank', rel: 'noopener' }, t('Open the website', 'இணையதளத்தைத் திற')),
+  const pickLang = (l) => async () => { if (l === ui || !(await leave()) || !(await dropTalk())) return; dirty = false; ui = l; localStorage.setItem('ngf-console-lang', l); if (S) { draw(); if (!onlyApproves()) setupHelp(); } else start(); };
+  const plain = inside && onlyApproves();
+  $('topRight').replaceChildren(plain ? h('button', { type: 'button', className: 'link', onclick: () => go(tab === 'account' ? { view: 'approve' } : 'account') }, tab === 'account' ? t('Approve the Tamil text', 'தமிழ் உரைக்கு ஒப்புதல்') : t('My password', 'என் கடவுச்சொல்')) : h('a', { href: '/', target: '_blank', rel: 'noopener' }, t('Open the website', 'இணையதளத்தைத் திற')),
     h('div', { className: 'lang' }, h('button', { type: 'button', lang: 'en', 'aria-pressed': ui === 'en', onclick: pickLang('en') }, 'English'), h('button', { type: 'button', lang: 'ta', 'aria-pressed': ui === 'ta', onclick: pickLang('ta') }, 'தமிழ்')));
   if (inside) $('topRight').append(h('button', { type: 'button', className: 'link', onclick: signOut }, t('Sign out', 'வெளியேறு')));
-  $('tabs').hidden = $('helpBtn').hidden = !inside; if (!inside) $('help').hidden = true;
+  $('tabs').hidden = $('helpBtn').hidden = !inside || plain; if (!inside || plain) $('help').hidden = true;
 }
 function draw() {
+  if (onlyApproves() && tab !== 'account') tab = { view: 'approve' };
   shell(true); if (!$('help').hidden) $('helpBtn').hidden = true;
-  const tabs = [['home', t('Home', 'முகப்பு')], ['stories', t('Stories', 'கதைகள்')], ['pictures', t('Pictures', 'படங்கள்')], ['text', t('Page text', 'பக்க உரை')], ['messages', t('Messages', 'செய்திகள்')], ['volunteers', t('Volunteers', 'தன்னார்வலர்கள்')], ['changes', t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')], ['account', S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்')]];
+  const tabs = onlyApproves() ? [] : [['home', t('Home', 'முகப்பு')], ['stories', t('Stories', 'கதைகள்')], ['pictures', t('Pictures', 'படங்கள்')], ['text', t('Page text', 'பக்க உரை')], ['messages', t('Messages', 'செய்திகள்')], ['volunteers', t('Volunteers', 'தன்னார்வலர்கள்')], ['changes', t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')], ['account', S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்')]];
   $('tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { type: 'button', 'aria-current': tab === k || (typeof tab === 'object' && k === (tab.view ? 'text' : 'stories')) ? 'page' : null, onclick: () => go(k), id: 'tab-' + k }, l))); showCount();
   const on = $('tabs').querySelector('[aria-current]'); if (on) $('tabs').scrollLeft = on.offsetLeft - ($('tabs').clientWidth - on.offsetWidth) / 2; // on a phone the row of tabs is wider than the screen
   $('main').replaceChildren(...(tab.view === 'approve' ? approve() : tab.view ? VIEWS[tab.view](tab) : typeof tab === 'object' ? storyForm(tab) : { home, stories, pictures, text: VIEWS.text, messages, volunteers, changes, account }[tab]()));
@@ -280,8 +285,8 @@ function account() {
   const out = [h('h1', {}, S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்'))];
   if (S.people) {
     const [a, name] = input(t('Name', 'பெயர்'), { required: true, maxLength: 40 }), er = errP(), ok = h('button', { className: 'btn main' }, t('Make a link', 'இணைப்பை உருவாக்கு'));
-    let role = 'editor'; const ro = h('div', { className: 'opts' }), dr = () => ro.replaceChildren(...[['editor', t('Can change the website, read messages and see volunteers', 'இணையதளத்தை மாற்றலாம், செய்திகளையும் தன்னார்வலர்களையும் பார்க்கலாம்')], ['owner', t('Main admin: can also add people', 'முதன்மை நிர்வாகி: நபர்களையும் சேர்க்கலாம்')]].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': role === v, onclick: () => { role = v; dr(); } }, l))); dr();
-    out.push(h('ul', { className: 'list', style: 'margin-top:18px' }, S.people.map((p) => { const e2 = errP(), me = p.name === S.me.name; return h('li', { className: 'item' }, h('div', {}, h('b', {}, p.name + (me ? t(' (you)', ' (நீங்கள்)') : '')), h('span', { className: 'note' }, (p.role === 'owner' ? t('Main admin', 'முதன்மை நிர்வாகி') : t('Editor', 'திருத்துபவர்')) + (p.ready ? '' : t(', has not set a password yet', ', இன்னும் கடவுச்சொல் அமைக்கவில்லை'))), e2), !me && h('button', { type: 'button', className: 'link', onclick: (e) => busy(e.currentTarget, e2, () => showLink(p.name, p.role)) }, t('New link', 'புதிய இணைப்பு')), !me && h('button', { type: 'button', className: 'link', style: 'color:#a61b1b', onclick: async (e) => { const b = e.currentTarget; if (await sure(t(`Remove ${p.name}?`, `${p.name} அவர்களை நீக்கவா?`), t('They are signed out and cannot come back in. Their stories stay.', 'அவர் வெளியேற்றப்படுவார்; மீண்டும் நுழைய முடியாது. அவரது கதைகள் இருக்கும்.'), t('Remove', 'நீக்கு'))) busy(b, e2, async () => { await api('person-remove', { name: p.name }); await refresh(); }); } }, t('Remove', 'நீக்கு'))); })),
+    let role = 'editor'; const ro = h('div', { className: 'opts' }), dr = () => ro.replaceChildren(...[['editor', t('Can change the website, read messages and see volunteers', 'இணையதளத்தை மாற்றலாம், செய்திகளையும் தன்னார்வலர்களையும் பார்க்கலாம்')], ['owner', t('Main admin: can also add people', 'முதன்மை நிர்வாகி: நபர்களையும் சேர்க்கலாம்')], ['approver', t('Can only approve the Tamil text. Sees nothing else', 'தமிழ் உரைக்கு ஒப்புதல் மட்டும் அளிக்கலாம். வேறு எதையும் பார்க்க முடியாது')]].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': role === v, onclick: () => { role = v; dr(); } }, l))); dr();
+    out.push(h('ul', { className: 'list', style: 'margin-top:18px' }, S.people.map((p) => { const e2 = errP(), me = p.name === S.me.name; return h('li', { className: 'item' }, h('div', {}, h('b', {}, p.name + (me ? t(' (you)', ' (நீங்கள்)') : '')), h('span', { className: 'note' }, (p.role === 'owner' ? t('Main admin', 'முதன்மை நிர்வாகி') : p.role === 'approver' ? t('Approver', 'ஒப்புதல் அளிப்பவர்') : t('Editor', 'திருத்துபவர்')) + (p.approved ? t(`, approved ${p.approved} texts`, `, ஒப்புதல் அளித்த உரைகள்: ${p.approved}`) : '') + (p.ready ? '' : t(', has not set a password yet', ', இன்னும் கடவுச்சொல் அமைக்கவில்லை'))), e2), !me && h('button', { type: 'button', className: 'link', onclick: (e) => busy(e.currentTarget, e2, () => showLink(p.name, p.role)) }, t('New link', 'புதிய இணைப்பு')), !me && h('button', { type: 'button', className: 'link', style: 'color:#a61b1b', onclick: async (e) => { const b = e.currentTarget; if (await sure(t(`Remove ${p.name}?`, `${p.name} அவர்களை நீக்கவா?`), t('They are signed out and cannot come back in. Their stories stay.', 'அவர் வெளியேற்றப்படுவார்; மீண்டும் நுழைய முடியாது. அவரது கதைகள் இருக்கும்.'), t('Remove', 'நீக்கு'))) busy(b, e2, async () => { await api('person-remove', { name: p.name }); await refresh(); }); } }, t('Remove', 'நீக்கு'))); })),
       h('form', { className: 'card', onsubmit: (e) => { e.preventDefault(); busy(ok, er, async () => { const n = name.value.trim(); if (S.people.some((p) => p.name.toLowerCase() === n.toLowerCase())) throw new Error(t('This person is already in the list. Use “New link”.', 'இவர் ஏற்கெனவே பட்டியலில் உள்ளார். “புதிய இணைப்பு” பயன்படுத்துங்கள்.')); await showLink(n, role); }); } }, h('h2', { style: 'margin-top:0' }, t('Add a person', 'நபரைச் சேர்')), a, h('div', { className: 'field' }, ro), er, h('div', { className: 'row' }, ok)));
   }
   if (S.people) out.push(alertsCard());
@@ -295,7 +300,7 @@ async function start() {
   if (token) return showSetup(token);
   try { S = await api('state'); } catch (e) { S = null; showLogin(); if (e.code !== 'sign-in') toast(e.message); return; }
   if (!hasWords()) await loadWords();
-  tab = location.hash === '#tamil' ? { view: 'approve' } : 'home'; dirty = false; draw(); setupHelp();
+  tab = location.hash === '#tamil' ? { view: 'approve' } : 'home'; dirty = false; draw(); if (!onlyApproves()) setupHelp();
 }
 addEventListener('beforeunload', (e) => { if (dirty || unsaid()) e.preventDefault(); });
 addEventListener('hashchange', () => { if (location.hash.startsWith('#setup=')) start(); else if (location.hash === '#tamil' && S) go({ view: 'approve' }); });
