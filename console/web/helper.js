@@ -202,8 +202,8 @@ async function seeVolunteers() {
   await go('volunteers'); say(S.newVolunteers ? t(`I opened Volunteers. ${S.newVolunteers} new.`, `தன்னார்வலர்களைத் திறந்துள்ளேன். புதியவர்கள்: ${S.newVolunteers}.`) : t('I opened Volunteers. There are no new ones.', 'தன்னார்வலர்களைத் திறந்துள்ளேன். புதியவர்கள் இல்லை.'));
 }
 async function undo() {
-  const x = S.history[0]; if (!x) return say(t('There is nothing to undo.', 'திரும்பப் பெற எதுவும் இல்லை.'));
+  const x = S.history[0], { newest } = S; if (!x) return say(t('There is nothing to undo.', 'திரும்பப் பெற எதுவும் இல்லை.'));
   say(t(`The last change was:\n${told(x)}\n${x.who}, ${when(x.at)}\n\nUndo it?`, `கடைசி மாற்றம்:\n${told(x)}\n${x.who}, ${when(x.at)}\n\nதிரும்பப் பெறவா?`));
   if (!(await choose([[t('Yes, undo it', 'ஆம், திரும்பப் பெறு'), true, true], [t('No, keep it', 'வேண்டாம், இருக்கட்டும்'), false]]))) return say(t('Nothing was changed.', 'எதுவும் மாற்றப்படவில்லை.'));
-  if (await save('undo', { id: x.id, newest: x.id })) say(t('Done. The website is as it was before.', 'முடிந்தது. இணையதளம் முன்பு இருந்தபடி உள்ளது.'));
+  if (await save('undo', { id: x.id, newest })) say(t('Done. The website is as it was before.', 'முடிந்தது. இணையதளம் முன்பு இருந்தபடி உள்ளது.'));
 }

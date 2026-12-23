@@ -77,19 +77,28 @@ def publish(c):
     write(PUBLIC / 'site.json', {**content(), **c, 'stories': live}, 0o644)
 
 
-def change(user, what, title, edit):
+def change(user, what, title, edit, **more):
     """Applies one change, keeping a copy of everything as it was before so it can be undone."""
     with LOCK:
         before, now = content(), content()
         result = edit(now)
         h = read('history.json', [])
-        h.append(keep_version({'id': secrets.token_hex(6), 'at': int(time.time()), 'who': user, 'what': what, 'title': title}, before))
+        h.append(keep_version({'id': secrets.token_hex(6), 'at': int(time.time()), 'who': user, 'what': what, 'title': title, **more}, before))
         write(DATA / 'history.json', h[-KEEP:])
         write(DATA / 'content.json', now)
         publish(now)
         for old in h[:-KEEP]:
             version(old['id']).unlink(missing_ok=True)
         return result
+
+
+def in_effect(history):
+    """The changes that are not undone, oldest first. An undo has 'back': the change it went back to before."""
+    on, before = [], {}
+    for h in history:
+        before[h['id']] = on
+        on = before.get(h['back'], []) if 'back' in h else on + [h]
+    return on
 
 
 # history.json is a short list. What the website was before each change is in a file of its own, so the list stays quick to read.
@@ -550,12 +559,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {'me': {'name': me['name'], 'role': me['role']}, **c, 'stories': live, 'people': None, 'history': [],
                                        'approvals': {k: v for k, v in read('approvals.json', {}).items() if not k.isdigit() and '.'.join(k.split('.')[:2]) not in gone}})
             people, a = read('people.json', {}), alerts()
+            past = read('history.json', [])
+            last = past[-1] if past else None
+            brief = lambda h: {k: h[k] for k in ('id', 'at', 'who', 'what', 'title')}
             new, kept = zip(*(waiting(k) for k in ('message', 'volunteer')))
             return self.send(200, {
                 'alerts': {'on': bool(a), 'problem': a['problem'] if a else '', **({'from': a['from'], 'to': a['to']} if a and me['role'] == 'owner' else {})},
                 'me': {'name': me['name'], 'role': me['role']}, **content(), 'approvals': read('approvals.json', {}), 'newMessages': new[0], 'newVolunteers': new[1],
                 'nearlyFull': {'message': kept[0] >= NEARLY_FULL, 'volunteer': kept[1] >= NEARLY_FULL}, 'room': {'message': MAX_MESSAGES - kept[0], 'volunteer': MAX_MESSAGES - kept[1]}, 'most': MAX_MESSAGES, 'nearly': NEARLY_FULL,
-                'history': [{k: h[k] for k in ('id', 'at', 'who', 'what', 'title')} for h in reversed(read('history.json', []))][:40],
+                'history': [brief(h) for h in in_effect(past)[::-1][:40]], 'newest': last and last['id'],
+                # the last thing done was an undo: it can be taken back
+                'undone': brief(last) if last and 'back' in last and not any(h['id'] == last['back'] and 'back' in h for h in past) else None,
                 'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash']), 'approved': sum(v['who'] == x['name'] for v in read('approvals.json', {}).values())} for x in people.values()] if me['role'] == 'owner' else None})
         if p in ('/console/api/messages', '/console/api/volunteers'):
             if self.who()[1]['role'] == 'approver':
@@ -830,7 +844,7 @@ class Handler(BaseHTTPRequestHandler):
                 if all_[-1]['id'] != b.get('newest'):  # a colleague's change that was not on the screen would be lost too
                     raise Bad('newer', 409)
                 before = json.loads(version(h['id']).read_text('utf-8'))
-                change(by, 'undo', {'what': h['what'], 'title': h['title']}, lambda c: (c.clear(), c.update(before)))
+                change(by, 'undo', {'what': h['what'], 'title': h['title']}, lambda c: (c.clear(), c.update(before)), back=h['id'])
             return self.send(200, {'ok': 1})
 
         if me['role'] != 'owner':

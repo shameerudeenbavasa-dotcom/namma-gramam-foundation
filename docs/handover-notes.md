@@ -26,6 +26,7 @@ A review of the whole website, control panel and server setup led to the changes
 | Sign out fails | The panel says "You are still signed in" and offers to try again. On a shared computer, wait for the sign-in page |
 | Too many wrong passwords | After 10 in 15 minutes from one connection, wait 15 minutes. Correct sign-ins do not count |
 | Undo | Refused if a colleague changed something after the list was opened. The list is updated; look again, then decide |
+| Undo several times | Each press goes back one more step. "Bring it back" reverses the last undo |
 | Two people change the same thing | The second person is told, instead of overwriting the first |
 | Saving a story on a bad connection | Pressing save again does not publish it twice |
 | Session ends while writing | The sign-in box stays until signing in works, and the text is kept |
