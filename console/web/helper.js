@@ -1,21 +1,23 @@
 // The assistant: asks one simple question at a time and makes the change with the admin.
 // It follows fixed steps (it is not an AI), so it never invents text or publishes without a clear "yes".
-import { api, byDate, choosePhoto, day, go, h, lang, missing, nameOf, photoUrl, PICTURES, refresh, S, SECTIONS, seen, sendPhoto, slotUrl, t, titleOf, told, when } from './app.js';
-import { asLink, change, fieldsOf, find, hasWords, INFO_TITLE, infoNow, lookFor, now, PAGES, partName, preview, saveWords, SOCIAL, toText, withChanges } from './text.js';
+import { api, byDate, dropTalk, newOnce, choosePhoto, day, go, h, lang, missing, nameOf, photoUrl, PICTURES, refresh, S, SECTIONS, seen, sendPhoto, slotUrl, t, titleOf, told, when } from './app.js';
+import { asLink, change, fieldsOf, find, hasWords, INFO_TITLE, infoNow, lookFor, now, PAGES, partName, preview, saveWords, SOCIAL, toText, uneven, wasNow, withChanges } from './text.js';
 
 const $ = (id) => document.getElementById(id);
-let run = 0, chat, ask;
+let run = 0, chat, ask, unsaved = false, given = '';
+/** Something was typed or sent to the assistant that is not saved yet. */
+export const unsaid = () => !$('help').hidden && (unsaved || (!ask.hidden && !!ask.querySelector('textarea') && ask.querySelector('textarea').value.trim() !== given.trim()));
 const STOP = Symbol('stopped');
 
 export function setupHelp() {
   $('helpBtn').textContent = t('Need help?', 'உதவி வேண்டுமா?');
   if (!$('help').hidden) openHelp();
 }
-function close() { run++; $('help').hidden = true; $('helpBtn').hidden = false; $('helpBtn').focus(); }
+function close() { run++; unsaved = false; $('help').hidden = true; $('helpBtn').hidden = false; $('helpBtn').focus(); }
 export function openHelp() {
   chat = h('div', { id: 'chat', role: 'log', 'aria-live': 'polite' }); ask = h('form', { id: 'ask', hidden: true });
   $('help').setAttribute('aria-label', t('Assistant', 'உதவியாளர்'));
-  $('help').replaceChildren(h('header', {}, h('b', {}, t('Assistant', 'உதவியாளர்')), h('button', { type: 'button', onclick: menu }, t('Start again', 'மீண்டும் தொடங்கு')), h('button', { type: 'button', onclick: close }, t('Close', 'மூடு'))), chat, ask);
+  $('help').replaceChildren(h('header', {}, h('b', {}, t('Assistant', 'உதவியாளர்')), h('button', { type: 'button', onclick: async () => { if (await dropTalk()) menu(); } }, t('Start again', 'மீண்டும் தொடங்கு')), h('button', { type: 'button', onclick: async () => { if (await dropTalk()) close(); } }, t('Close', 'மூடு'))), chat, ask);
   $('help').hidden = false; $('helpBtn').hidden = true; menu();
 }
 
@@ -32,9 +34,9 @@ const choose = (options) => waiting((done) => {
 /** A box to type in. skip shows a second button that answers with ''. */
 const type = ({ long, skip, limit = 160, l, options } = {}) => waiting((done) => {
   const i = h('textarea', { rows: 1, maxLength: limit, lang: l || lang(), 'aria-label': t('Your answer', 'உங்கள் பதில்'), placeholder: t('Type here', 'இங்கே எழுதுங்கள்') }); let box;
-  const end = (v, shown) => { box?.remove(); ask.hidden = true; mine(shown); done(v); };
+  const end = (v, shown) => { box?.remove(); ask.hidden = true; mine(shown); if (v && !options) unsaved = true; done(v); };
   if (options || skip) box = add(h('div', { className: 'picks' }, (options || []).map(([label, value]) => h('button', { type: 'button', onclick: () => end(value, label) }, label)), skip && h('button', { type: 'button', onclick: () => end('', skip) }, skip)));
-  ask.className = long ? 'long' : ''; ask.replaceChildren(i, h('button', { className: 'btn main' }, t('Send', 'அனுப்பு'))); ask.hidden = false;
+  given = ''; ask.className = long ? 'long' : ''; ask.replaceChildren(i, h('button', { className: 'btn main' }, t('Send', 'அனுப்பு'))); ask.hidden = false;
   ask.onsubmit = (e) => { e.preventDefault(); const v = i.value.trim(); if (v) end(options ? { typed: v } : v, v); };
   i.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !long && !e.isComposing) { e.preventDefault(); ask.requestSubmit(); } };
   i.focus({ preventScroll: true }); down();
@@ -46,7 +48,7 @@ async function photo(skip) {
     const me = run, file = await choosePhoto(); if (me !== run) throw STOP;
     if (!file) { say(t('No photo was chosen.', 'படம் எதுவும் தேர்ந்தெடுக்கப்படவில்லை.')); continue; }
     const wait = say(t('Sending the photo…', 'படம் அனுப்பப்படுகிறது…'));
-    try { const p = await sendPhoto(file); if (me !== run) throw STOP; wait.remove(); mine(h('img', { src: photoUrl(p), alt: '' })); return p; } catch (e) { if (e === STOP) throw e; wait.textContent = e.message; }
+    try { const p = await sendPhoto(file); if (me !== run) throw STOP; wait.remove(); mine(h('img', { src: photoUrl(p), alt: '' })); unsaved = true; return p; } catch (e) { if (e === STOP) throw e; wait.textContent = e.message; }
   }
 }
 /** Saves, or explains what went wrong and offers to try again. */
@@ -55,6 +57,7 @@ async function save(path, body) {
     const me = run;
     try { const r = await api(path, body); await refresh(); if (me !== run) throw STOP; return r; } catch (e) {
       if (e === STOP) throw e; say(e.message);
+      if (e.code === 'newer') { await refresh(); return null; }
       if (!(await choose([[t('Try again', 'மீண்டும் முயல்க'), true, true], [t('Stop', 'நிறுத்து'), false]]))) return null;
     }
   }
@@ -82,11 +85,11 @@ function understand(text) {
 }
 const tell = async (text) => { say(text); };
 async function menu() {
-  const me = ++run; chat.replaceChildren(); say(t(`Hello ${S.me.name}. What would you like to do? Choose one, or type it in your own words.`, `வணக்கம் ${S.me.name}. என்ன செய்ய விரும்புகிறீர்கள்? ஒன்றைத் தேர்ந்தெடுங்கள் அல்லது உங்கள் சொற்களில் எழுதுங்கள்.`));
+  const me = ++run; unsaved = false; chat.replaceChildren(); say(t(`Hello ${S.me.name}. What would you like to do? Choose one, or type it in your own words.`, `வணக்கம் ${S.me.name}. என்ன செய்ய விரும்புகிறீர்கள்? ஒன்றைத் தேர்ந்தெடுங்கள் அல்லது உங்கள் சொற்களில் எழுதுங்கள்.`));
   try {
     for (;;) {
       const a = await type({ options: JOBS(), limit: 300 }); const job = typeof a === 'function' ? a : understand(a.typed);
-      if (job) await job(); else say(t('Sorry, I did not understand that. I can help with stories, pictures, page text and contact details. For other changes to the website, ask the website team.', 'மன்னிக்கவும், புரியவில்லை. கதைகள், படங்கள், பக்க உரை, தொடர்பு விவரங்களுக்கு நான் உதவ முடியும். மற்ற மாற்றங்களுக்கு இணையதளக் குழுவைக் கேளுங்கள்.'));
+      if (job) { await job(); unsaved = false; } else say(t('Sorry, I did not understand that. I can help with stories, pictures, page text and contact details. For other changes to the website, ask the website team.', 'மன்னிக்கவும், புரியவில்லை. கதைகள், படங்கள், பக்க உரை, தொடர்பு விவரங்களுக்கு நான் உதவ முடியும். மற்ற மாற்றங்களுக்கு இணையதளக் குழுவைக் கேளுங்கள்.'));
       say(t('What next?', 'அடுத்து என்ன?'));
     }
   } catch (e) { if (e !== STOP && me === run) { console.error(e); say(t('Something went wrong. Choose “Start again”.', 'ஏதோ தவறு நேர்ந்தது. “மீண்டும் தொடங்கு” என்பதைத் தேர்ந்தெடுங்கள்.')); } }
@@ -94,7 +97,7 @@ async function menu() {
 
 const show = (s) => { for (const l of s.title.en && s.title.ta ? ['en', 'ta'] : [lang()]) add(seen(s, l)); };
 async function addStory() {
-  const s = { title: {}, body: {}, date: day() }, later = t('Skip, add it later', 'இப்போது வேண்டாம், பிறகு சேர்க்கிறேன்');
+  const s = { once: newOnce(), title: {}, body: {}, date: day() }, later = t('Skip, add it later', 'இப்போது வேண்டாம், பிறகு சேர்க்கிறேன்');
   say(t('Good. Where should the story appear?', 'சரி. கதை எங்கே தோன்ற வேண்டும்?')); s.section = await choose(SECTIONS.map((x) => [t(x[1], x[2]), x[0]]));
   for (;;) {
     say(t('What is the title in English?', 'ஆங்கிலத்தில் தலைப்பு என்ன?')); s.title.en = await type({ skip: later, l: 'en' });
@@ -127,7 +130,7 @@ async function editStory(found) {
   else if (what === 'hide' || what === 'show') n.live = what === 'show';
   else {
     const [k, l] = what; say(s[k][l] ? t('This is what it says now. Type or paste the new words.', 'இப்போது இப்படி உள்ளது. புதிய உரையை எழுதுங்கள் அல்லது ஒட்டுங்கள்.') : t('It is empty now. Type or paste the words.', 'இப்போது காலியாக உள்ளது. உரையை எழுதுங்கள் அல்லது ஒட்டுங்கள்.'));
-    const p = type({ long: k === 'body', limit: k === 'body' ? 20000 : 160, l }); ask.querySelector('textarea').value = s[k][l]; n[k][l] = await p;
+    const p = type({ long: k === 'body', limit: k === 'body' ? 20000 : 160, l }); ask.querySelector('textarea').value = given = s[k][l] || ''; n[k][l] = await p;
   }
   say(t('This is how it will look:', 'இப்படித் தெரியும்:')); show(n); say(n.live ? t('Save this on the website?', 'இதை இணையதளத்தில் சேமிக்கவா?') : t('Save this? Visitors will not see it.', 'இதைச் சேமிக்கவா? பார்வையாளர்களுக்குத் தெரியாது.'));
   if (!(await choose([[t('Yes, save it', 'ஆம், சேமி'), true, true], [t('No, leave it as it was', 'வேண்டாம், முன்பு போலவே இருக்கட்டும்'), false]]))) return say(t('Nothing was changed.', 'எதுவும் மாற்றப்படவில்லை.'));
@@ -145,7 +148,7 @@ async function changePicture() {
   if (await save('image', { slot: id, photo: p })) say(t('Done. The new picture is on the website.', 'முடிந்தது. புதிய படம் இணையதளத்தில் உள்ளது.'));
 }
 /** Asks for new words in place of the old ones, which are already in the box. */
-const retype = (old, o) => { const p = type(o); ask.querySelector('textarea').value = old; return p; };
+const retype = (old, o) => { const p = type(o); ask.querySelector('textarea').value = given = old; return p; };
 /** Shows the change on the real page if wanted, then asks for a clear yes. */
 async function agree(look) {
   for (;;) {
@@ -172,9 +175,10 @@ async function changeWords() {
   const { pg, p, f } = hit, changes = [], long = f.kind !== 'line' && f.kind !== 'words', keep = t('Keep it as it is', 'அப்படியே இருக்கட்டும்');
   for (const l of lang() === 'ta' ? ['ta', 'en'] : ['en', 'ta']) {
     say((l === 'en' ? t('This is the English now. Change it in the box below.', 'இதுதான் இப்போதைய ஆங்கில உரை. கீழே உள்ள பெட்டியில் மாற்றுங்கள்.') : t('This is the Tamil now. Change it in the box below.', 'இதுதான் இப்போதைய தமிழ் உரை. கீழே உள்ள பெட்டியில் மாற்றுங்கள்.')) + (f.kind === 'list' ? t(' Write one on each line.', ' ஒவ்வொரு வரியிலும் ஒன்றை எழுதுங்கள்.') : ''));
-    const old = toText(now(l, f.place), f.kind), v = await retype(old, { long, skip: keep, limit: long ? 3000 : Math.max(80, Math.round(old.length * 2.5)), l });
-    if (v && v !== old.trim()) changes.push(change(l, f, v));
+    const was = wasNow(l, f), old = toText(now(l, f.place), f.kind), v = await retype(old, { long, skip: keep, limit: long ? 3000 : Math.max(80, Math.round(old.length * 2.5)), l });
+    if (v && v !== old.trim()) changes.push(change(l, f, v, was));
   }
+  if (uneven(changes)) return say(uneven(changes));
   if (!changes.length) return say(t('Nothing was changed.', 'எதுவும் மாற்றப்படவில்லை.'));
   if (changes.length === 1) say(changes[0].lang === 'en' ? t('Only the English changes. Tamil visitors still see the old words.', 'ஆங்கிலம் மட்டும் மாறும். தமிழ்ப் பார்வையாளர்களுக்குப் பழைய உரையே தெரியும்.') : t('Only the Tamil changes. English visitors still see the old words.', 'தமிழ் மட்டும் மாறும். ஆங்கிலப் பார்வையாளர்களுக்குப் பழைய உரையே தெரியும்.'));
   say(t('Save this on the website?', 'இதை இணையதளத்தில் சேமிக்கவா?'));
@@ -182,14 +186,14 @@ async function changeWords() {
 }
 async function changeInfo() {
   if (!hasWords()) return changeWords();
-  const v = infoNow(); say(t('Which one?', 'எதை மாற்ற வேண்டும்?'));
+  const v = infoNow(), was = S.info; say(t('Which one?', 'எதை மாற்ற வேண்டும்?'));
   const k = await choose([[t('Email shown to visitors', 'பார்வையாளர்களுக்குக் காட்டப்படும் மின்னஞ்சல்'), 'email'], [t('Registered office', 'பதிவு அலுவலகம்'), 'office'], ...SOCIAL.map(([id, n]) => [n, 'social.' + id])]);
   const soc = k.startsWith('social.') && k.slice(7), old = soc ? v.social[soc] || '' : k === 'office' ? v.office.join('\n') : v[k];
   say(k === 'email' ? t('Type the new email address.', 'புதிய மின்னஞ்சல் முகவரியை எழுதுங்கள்.') : k === 'office' ? t('Type the new address, one part on each line.', 'புதிய முகவரியை எழுதுங்கள்; ஒவ்வொரு பகுதியும் ஒரு வரியில்.') : t('Paste the whole link, starting with https://', 'https:// உடன் தொடங்கும் முழு இணைப்பை ஒட்டுங்கள்.'));
   const a = await retype(old, { long: k === 'office', limit: 400, skip: old && k !== 'email' && k !== 'office' ? t('Remove it from the website', 'இணையதளத்திலிருந்து நீக்கு') : undefined });
   if (soc) { if (a) v.social[soc] = asLink(a); else delete v.social[soc]; } else v[k] = k === 'office' ? a.split('\n').map((x) => x.trim()).filter(Boolean) : k === 'email' ? a : asLink(a);
   say(t('Save this on the website?', 'இதை இணையதளத்தில் சேமிக்கவா?'));
-  if (await agree(() => preview('/contact', { info: v }, () => (soc ? '' : k === 'office' ? v.office[0] : k === 'email' ? v.email : ''))) && (await save('info', { was: S.info, value: v, title: INFO_TITLE }))) say(t('Done. It is on the website now.', 'முடிந்தது. இப்போது இணையதளத்தில் உள்ளது.'));
+  if (await agree(() => preview('/contact', { info: v }, () => (soc ? '' : k === 'office' ? v.office[0] : k === 'email' ? v.email : ''))) && (await save('info', { was, value: v, title: INFO_TITLE }))) say(t('Done. It is on the website now.', 'முடிந்தது. இப்போது இணையதளத்தில் உள்ளது.'));
 }
 async function readMessages() {
   await go('messages'); say(S.newMessages ? t(`I opened Messages. ${S.newMessages} new.`, `செய்திகளைத் திறந்துள்ளேன். புதியவை: ${S.newMessages}.`) : t('I opened Messages. There are no new ones.', 'செய்திகளைத் திறந்துள்ளேன். புதியவை இல்லை.'));
@@ -201,5 +205,5 @@ async function undo() {
   const x = S.history[0]; if (!x) return say(t('There is nothing to undo.', 'திரும்பப் பெற எதுவும் இல்லை.'));
   say(t(`The last change was:\n${told(x)}\n${x.who}, ${when(x.at)}\n\nUndo it?`, `கடைசி மாற்றம்:\n${told(x)}\n${x.who}, ${when(x.at)}\n\nதிரும்பப் பெறவா?`));
   if (!(await choose([[t('Yes, undo it', 'ஆம், திரும்பப் பெறு'), true, true], [t('No, keep it', 'வேண்டாம், இருக்கட்டும்'), false]]))) return say(t('Nothing was changed.', 'எதுவும் மாற்றப்படவில்லை.'));
-  if (await save('undo', { id: x.id })) say(t('Done. The website is as it was before.', 'முடிந்தது. இணையதளம் முன்பு இருந்தபடி உள்ளது.'));
+  if (await save('undo', { id: x.id, newest: x.id })) say(t('Done. The website is as it was before.', 'முடிந்தது. இணையதளம் முன்பு இருந்தபடி உள்ளது.'));
 }

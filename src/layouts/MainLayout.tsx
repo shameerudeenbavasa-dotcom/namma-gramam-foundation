@@ -60,6 +60,8 @@ export function MainLayout({ children }: { children: ReactNode }) {
         stop();
       };
     }
+    // A new page: keyboard and screen reader users start at its beginning. Not on the first load, which the browser handles itself.
+    if (key !== 'default') document.getElementById('main-content')?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     document.documentElement.scrollTop = 0;
     // key: choosing the same topic again goes back to it.
@@ -78,6 +80,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
 
       <motion.main
         id="main-content"
+        tabIndex={-1}
         key={pathname}
         initial={{ opacity: 0.92 }}
         animate={{ opacity: 1 }}
@@ -88,6 +91,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
       </motion.main>
 
       <Footer />
+      <p id="page-name" aria-live="polite" className="sr-only" />
     </div>
   );
 }

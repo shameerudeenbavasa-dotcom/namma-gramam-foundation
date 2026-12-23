@@ -15,6 +15,7 @@ DATA = Path(os.environ.get('DATA_DIR', '/var/lib/ngf'))
 MAIL = Path(os.environ.get('MAIL_DIR', DATA)) / 'alerts.json'  # holds an email password, so on the server it is outside DATA and the nightly backup
 PORT = int(os.environ.get('PORT', '4200'))
 SITE = os.environ.get('SITE_URL', 'https://ngf.euvantage.co.in').rstrip('/')
+ORIGINS = {SITE, SITE.replace('://www.', '://') if '://www.' in SITE else SITE.replace('://', '://www.')}  # the address with and without www
 WEB = Path(__file__).resolve().parent / 'web'
 PUBLIC = DATA / 'public' / 'content'
 UPLOADS = PUBLIC / 'uploads'
@@ -23,11 +24,15 @@ ENQUIRIES = ('general', 'volunteer', 'partnership', 'collaboration', 'other')
 STATUSES = ('school', 'college', 'working', 'business', 'other')
 SOCIAL = ('facebook', 'instagram', 'youtube', 'x', 'linkedin', 'whatsapp')
 SLOTS = ('hero', 'belief', 'storytelling', 'education', 'livelihood', 'community')
-MAX_UPLOAD, MAX_JSON = 6 * 1024 * 1024, 300 * 1024
-IDLE, INVITE_LIFE, KEEP, MAX_MESSAGES = 8 * 3600, 7 * 86400, 100, 2000
+MAX_UPLOAD, MAX_JSON, MAX_OPEN = 6 * 1024 * 1024, 300 * 1024, 8 * 1024  # MAX_OPEN: before sign-in
+IDLE, INVITE_LIFE, KEEP = 8 * 3600, 7 * 86400, 100
+MAX_MESSAGES, NEARLY_FULL = 2000, 1600
 LOCK = threading.RLock()
 HASHING = threading.Lock()  # one password check at a time keeps memory small
-FAILS = {}
+HASH_QUEUE = threading.BoundedSemaphore(20)  # more than this many waiting are asked to try again
+UPLOADING = threading.BoundedSemaphore(3)  # photos held in memory at the same time
+TRIES = {}
+PHOTO = re.compile(r'[0-9a-f]{24}\.(?:jpg|webp|png)')
 
 
 class Bad(Exception):
@@ -56,7 +61,9 @@ def write(path, value, mode=0o600):
 
 
 def waiting(sort):
-    return sum(not m['done'] for m in read(INBOX[sort][0], []))
+    """How many are new, and how many are kept."""
+    all_ = read(INBOX[sort][0], [])
+    return sum(not m['done'] for m in all_), len(all_)
 
 
 def content():
@@ -76,11 +83,30 @@ def change(user, what, title, edit):
         before, now = content(), content()
         result = edit(now)
         h = read('history.json', [])
-        h.append({'id': secrets.token_hex(6), 'at': int(time.time()), 'who': user, 'what': what, 'title': title, 'before': before})
+        h.append(keep_version({'id': secrets.token_hex(6), 'at': int(time.time()), 'who': user, 'what': what, 'title': title}, before))
         write(DATA / 'history.json', h[-KEEP:])
         write(DATA / 'content.json', now)
         publish(now)
+        for old in h[:-KEEP]:
+            version(old['id']).unlink(missing_ok=True)
         return result
+
+
+# history.json is a short list. What the website was before each change is in a file of its own, so the list stays quick to read.
+def version(i):
+    return DATA / 'versions' / f'{i}.json'
+
+
+def keep_version(entry, before):
+    write(version(entry['id']), before)
+    return {**entry, 'photos': sorted(set(PHOTO.findall(json.dumps(before))))}
+
+
+def split_history():
+    """Earlier versions of this program kept everything in history.json."""
+    h = read('history.json', [])
+    if any('before' in x for x in h):
+        write(DATA / 'history.json', [keep_version({k: v for k, v in x.items() if k != 'before'}, x['before']) if 'before' in x else x for x in h])
 
 
 def words(v, limit, need=False):
@@ -141,7 +167,13 @@ def person(b):
         raise Bad('invalid')
     if not re.fullmatch(r'\+?[\d\s()-]+', m['phone'], re.A) or not 10 <= len(re.sub(r'\D', '', m['phone'])) <= 15:
         raise Bad('invalid')
-    return {'id': secrets.token_hex(8), 'at': int(time.time()), 'done': False, **m}
+    return {'id': secrets.token_hex(8), 'at': int(time.time()), 'done': False, 'once': once(b), **m}
+
+
+def once(b):
+    """A number the browser makes for each filled-in form, so sending it again after a lost reply does not save it twice."""
+    v = b.get('once')
+    return v if isinstance(v, str) and re.fullmatch(r'[0-9a-f]{24}', v) else ''
 
 
 def line(v, n):
@@ -168,9 +200,9 @@ def volunteer(b):
     return m
 
 
-# What visitors send: the file it is kept in, what checks it, and how many one address may send before it has to wait.
+# What visitors send: the file it is kept in, what checks it, and how many one address may send in 15 minutes and in a day.
 # Volunteers often register together on one school or college connection, so they get more.
-INBOX = {'message': ('messages.json', message, 10), 'volunteer': ('volunteers.json', volunteer, 60)}
+INBOX = {'message': ('messages.json', message, 10, 30), 'volunteer': ('volunteers.json', volunteer, 60, 300)}
 
 
 def leaders(v):
@@ -216,8 +248,7 @@ def send_mail(c, subject, text):
     except (OSError, smtplib.SMTPException) as e:
         print('email alert:', type(e).__name__, flush=True)
         raise Bad('mail-fail')
-    if refused:
-        raise Bad('mail-to')
+    return bool(refused)  # some of the addresses did not get it
 
 
 def send_alerts():
@@ -226,7 +257,9 @@ def send_alerts():
     if not c:
         return 3600
     upto = int(now) - 1  # this second is not over yet, so more may still arrive in it
-    n = {k: sum(not m['done'] and c['last'] < m['at'] <= upto for m in read(INBOX[k][0], [])) for k in INBOX}
+    kept = {k: read(INBOX[k][0], []) for k in INBOX}
+    n = {k: sum(not m['done'] and c['last'] < m['at'] <= upto for m in kept[k]) for k in INBOX}
+    full = any(len(v) >= NEARLY_FULL for v in kept.values())
     if not any(n.values()):
         return 3600
     due = c['tried'] + (GAP * 6 if c['problem'] == 'mail-login' else GAP)
@@ -235,8 +268,9 @@ def send_alerts():
     en = [f'{n[k]} new {w}{"s" if n[k] > 1 else ""}' for k, w in (('message', 'message'), ('volunteer', 'volunteer registration')) if n[k]]
     ta = [f'{w}: {n[k]}' for k, w in (('message', 'புதிய செய்திகள்'), ('volunteer', 'புதிய தன்னார்வலர் பதிவுகள்')) if n[k]]
     try:
-        send_mail(c, 'NGF website: ' + ', '.join(en), f'{" and ".join(en)} on the NGF website.\n{", ".join(ta)}\n\nSign in to read / படிக்க உள்நுழைக:\n{SITE}/console/\n')
-        done = {'last': upto, 'problem': ''}
+        room = 'The list is nearly full. Please delete old entries in the panel.\nபட்டியல் கிட்டத்தட்ட நிரம்பிவிட்டது. பலகத்தில் பழையவற்றை நீக்குங்கள்.\n\n' if full else ''
+        refused = send_mail(c, 'NGF website: ' + ', '.join(en), f'{" and ".join(en)} on the NGF website.\n{", ".join(ta)}\n\n{room}Sign in to read / படிக்க உள்நுழைக:\n{SITE}/console/\n')
+        done = {'last': upto, 'problem': 'mail-to' if refused else ''}  # those who got it must not get the same alert again
     except Bad as e:
         done = {'problem': e.code}
     with LOCK:
@@ -271,7 +305,9 @@ def set_alerts(b):
         raise Bad('need-app-password')
     if not c['password'].isascii():
         raise Bad('mail-login')
-    send_mail(c, 'NGF website: email alerts are on', f'You will get an email like this when someone sends a message or registers as a volunteer.\nயாராவது செய்தி அனுப்பும்போது அல்லது தன்னார்வலராகப் பதிவு செய்யும்போது உங்களுக்கு இதுபோன்ற மின்னஞ்சல் வரும்.\n\n{SITE}/console/\n')
+    refused = send_mail(c, 'NGF website: email alerts are on', f'You will get an email like this when someone sends a message or registers as a volunteer.\nயாராவது செய்தி அனுப்பும்போது அல்லது தன்னார்வலராகப் பதிவு செய்யும்போது உங்களுக்கு இதுபோன்ற மின்னஞ்சல் வரும்.\n\n{SITE}/console/\n')
+    if refused:
+        raise Bad('mail-to')
     with LOCK:
         write(MAIL, c)
 
@@ -300,7 +336,7 @@ def kind(b):
 def tidy():
     """Deletes uploads that no story, picture or undo step uses, once they are a day old."""
     with LOCK:
-        used = set(re.findall(r'[0-9a-f]{24}\.(?:jpg|webp|png)', json.dumps([content(), read('history.json', [])])))
+        used = set(PHOTO.findall(json.dumps(content()))).union(*(x['photos'] for x in read('history.json', [])))
         for f in UPLOADS.iterdir():
             if f.name not in used and time.time() - f.stat().st_mtime > 86400:
                 f.unlink()
@@ -312,8 +348,14 @@ def sha(t):
 
 
 def pw_hash(pw, salt):
-    with HASHING:
-        return hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1).hex()
+    """Slow on purpose. Never call it while holding LOCK: everyone else would have to wait."""
+    if not HASH_QUEUE.acquire(blocking=False):
+        raise Bad('busy', 503)
+    try:
+        with HASHING:
+            return hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1).hex()
+    finally:
+        HASH_QUEUE.release()
 
 
 def person_id(name):
@@ -347,12 +389,11 @@ def invited(people, token):
     raise Bad('bad-link', 403)
 
 
-def set_password(p, pw):
+def new_password(pw):
     if not isinstance(pw, str) or not 10 <= len(pw) <= 200:
         raise Bad('short-password')
-    p['salt'] = secrets.token_hex(16)
-    p['hash'] = pw_hash(pw, p['salt'])
-    p.pop('invite', None)
+    salt = secrets.token_hex(16)
+    return {'salt': salt, 'hash': pw_hash(pw, salt)}
 
 
 def new_session(key):
@@ -369,16 +410,29 @@ def end_sessions(key, keep=None):
     write(DATA / 'sessions.json', {k: v for k, v in s.items() if v['who'] != key or k == keep})
 
 
-def limited(keys, failed=False):
+def limited(limits):
+    """Counts one try, or refuses it. limits: {(what, seconds): how many}. Returns a function that takes the try back, for when it was right.
+    Counting comes first, so many tries sent at the same moment cannot all slip through."""
     now = time.time()
     with LOCK:
-        for k in [k for k, v in FAILS.items() if v[-1] < now - 900]:
-            del FAILS[k]
-        if failed:
-            for k in keys:
-                FAILS.setdefault(k, []).append(now)
-        elif any(len([t for t in FAILS.get(k, []) if t > now - 900]) >= n for k, n in keys.items()):
-            raise Bad('wait', 429)
+        for k in [k for k, v in TRIES.items() if v[-1] < now - k[1]]:
+            del TRIES[k]
+        for k, most in limits.items():
+            if k in TRIES:
+                TRIES[k] = [t for t in TRIES[k] if t > now - k[1]]
+            if len(TRIES.get(k, [])) >= most:
+                raise Bad('wait', 429)
+        for k in limits:
+            TRIES.setdefault(k, []).append(now)
+
+    def forget():
+        with LOCK:
+            for k in limits:
+                if now in TRIES.get(k, []):
+                    TRIES[k].remove(now)
+                    if not TRIES[k]:
+                        del TRIES[k]
+    return forget
 
 
 # ---------- web ----------
@@ -421,24 +475,37 @@ class Handler(BaseHTTPRequestHandler):
                     return s['who'], p
         raise Bad('sign-in', 401)
 
+    unread = 0
+
     def body(self, limit):
-        try:
-            n = int(self.headers.get('Content-Length', ''))
-        except ValueError:
-            n = -1
-        if not 0 <= n <= limit:
-            self.close_connection = True
+        if not 0 <= self.unread <= limit:
             raise Bad('too-big', 413)
+        n, self.unread = self.unread, 0
         b = self.rfile.read(n)
         if len(b) != n:
+            self.close_connection = True
             raise Bad('invalid')
         return b
 
+    def skip_body(self):
+        """Lets what was refused pass by in small pieces, so it neither fills the memory nor upsets the next request."""
+        if not 0 <= self.unread <= MAX_UPLOAD:
+            self.close_connection = True
+            return
+        while self.unread:
+            part = self.rfile.read(min(self.unread, 65536))
+            if not part:
+                self.close_connection = True
+                return
+            self.unread -= len(part)
+
     def run(self, work):
         try:
-            work()
-        except Bad as e:
-            self.send(e.status, {'error': e.code})
+            try:
+                work()
+            except Bad as e:
+                self.skip_body()
+                self.send(e.status, {'error': e.code})
         except (ConnectionError, TimeoutError):
             self.close_connection = True
         except Exception as e:  # never show details to the browser
@@ -450,6 +517,10 @@ class Handler(BaseHTTPRequestHandler):
         self.run(self.get)
 
     def do_POST(self):
+        try:
+            self.unread = int(self.headers.get('Content-Length', ''))
+        except ValueError:
+            self.unread = -1
         self.run(self.post)
 
     def get(self):
@@ -457,9 +528,11 @@ class Handler(BaseHTTPRequestHandler):
         if p == '/console/api/state':
             key, me = self.who()
             people, a = read('people.json', {}), alerts()
+            new, kept = zip(*(waiting(k) for k in ('message', 'volunteer')))
             return self.send(200, {
                 'alerts': {'on': bool(a), 'problem': a['problem'] if a else '', **({'from': a['from'], 'to': a['to']} if a and me['role'] == 'owner' else {})},
-                'me': {'name': me['name'], 'role': me['role']}, **content(), 'newMessages': waiting('message'), 'newVolunteers': waiting('volunteer'),
+                'me': {'name': me['name'], 'role': me['role']}, **content(), 'newMessages': new[0], 'newVolunteers': new[1],
+                'nearlyFull': {'message': kept[0] >= NEARLY_FULL, 'volunteer': kept[1] >= NEARLY_FULL}, 'room': {'message': MAX_MESSAGES - kept[0], 'volunteer': MAX_MESSAGES - kept[1]}, 'most': MAX_MESSAGES, 'nearly': NEARLY_FULL,
                 'history': [{k: h[k] for k in ('id', 'at', 'who', 'what', 'title')} for h in reversed(read('history.json', []))][:40],
                 'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash'])} for x in people.values()] if me['role'] == 'owner' else None})
         if p in ('/console/api/messages', '/console/api/volunteers'):
@@ -474,12 +547,11 @@ class Handler(BaseHTTPRequestHandler):
     def contact(self, sort):
         """Open to everyone: it only ever adds a message, and never shows one."""
         raw = self.body(40 * 1024)
-        if self.headers.get_content_type() != 'application/json' or self.headers.get('Origin', SITE) != SITE:  # only the website's own form
+        if self.headers.get_content_type() != 'application/json' or self.headers.get('Origin', SITE) not in ORIGINS:  # only the website's own form
             raise Bad('not-found', 404)
-        file, check, most = INBOX[sort]
-        keys = {sort + ':' + (self.headers.get('X-Real-IP') or self.client_address[0]): most, sort + ':all': most * 10}
-        limited(keys)
-        limited(keys, True)
+        file, check, most, day = INBOX[sort]
+        who = sort + ':' + self.ip()
+        limited({(who, 900): most, (who, 86400): day, (sort + ':all', 900): most * 30})
         try:
             b = json.loads(raw)
         except ValueError:
@@ -491,22 +563,25 @@ class Handler(BaseHTTPRequestHandler):
         m = check(b)
         with LOCK:
             all_ = read(file, [])
-            if len(all_) >= MAX_MESSAGES:
+            again = next((x for x in all_ if m['once'] and x.get('once') == m['once']), None)
+            if again:  # sent again after a lost reply, perhaps with a correction
+                again.update({k: v for k, v in m.items() if k not in ('id', 'at', 'done')})
+            elif len(all_) >= MAX_MESSAGES:
                 raise Bad('full', 503)
-            write(DATA / file, all_ + [m])
+            else:
+                all_.append(m)
+            write(DATA / file, all_)
         NEWS.set()
         self.send(200, {'ok': 1})
 
-    def post(self):
-        p = self.path.split('?')[0]
-        if p in ('/api/contact', '/api/volunteer'):
-            return self.contact('message' if p == '/api/contact' else 'volunteer')
-        raw = self.body(MAX_UPLOAD if p == '/console/api/upload' else MAX_JSON)  # always read it all, so a refusal cannot upset the next request
-        if not p.startswith('/console/api/') or self.headers.get('X-NGF') != '1':  # other websites cannot send this header
-            raise Bad('not-found', 404)
-        p = p[len('/console/api/'):]
-        if p == 'upload':
-            self.who()
+    def ip(self):
+        return self.headers.get('X-Real-IP') or self.client_address[0]
+
+    def upload(self):
+        if not UPLOADING.acquire(timeout=30):
+            raise Bad('busy', 503)
+        try:
+            raw = self.body(MAX_UPLOAD)
             name = f'{secrets.token_hex(12)}.{kind(raw)}'
             tidy()
             if sum(f.stat().st_size for f in UPLOADS.iterdir()) > 3 * 1024 ** 3:
@@ -514,43 +589,55 @@ class Handler(BaseHTTPRequestHandler):
             with open(UPLOADS / name, 'wb') as f:
                 f.write(raw)
             os.chmod(UPLOADS / name, 0o644)
-            return self.send(200, {'file': name})
+        finally:
+            UPLOADING.release()
+        self.send(200, {'file': name})
+
+    def post(self):
+        p = self.path.split('?')[0]
+        if p in ('/api/contact', '/api/volunteer'):
+            return self.contact('message' if p == '/api/contact' else 'volunteer')
+        if not p.startswith('/console/api/') or self.headers.get('X-NGF') != '1':  # other websites cannot send this header
+            raise Bad('not-found', 404)
+        p = p[len('/console/api/'):]
+        open_ = p in ('login', 'setup-name', 'setup')
+        key, me = (None, None) if open_ else self.who()  # who is asking comes first: a stranger's request is never read into memory
+        if p == 'upload':
+            return self.upload()
+        raw = self.body(MAX_OPEN if open_ else MAX_JSON)
         try:
             b = json.loads(raw or b'{}')
         except ValueError:
             raise Bad('invalid')
         if not isinstance(b, dict):
             raise Bad('invalid')
-        ip = self.headers.get('X-Real-IP') or self.client_address[0]
 
         if p == 'login':
             key = ' '.join(str(b.get('name') or '').split()).casefold()[:40]
-            keys = {'ip:' + ip: 10, 'who:' + key: 40}
-            limited(keys)
+            forget = limited({('ip:' + self.ip(), 900): 10, ('who:' + key, 900): 40})
             who = read('people.json', {}).get(key)
             h = pw_hash(str(b.get('password') or '')[:200], who['salt'] if who and who['hash'] else '00' * 16)
             if not who or not who['hash'] or not hmac.compare_digest(h, who['hash']):
-                limited(keys, True)
                 raise Bad('wrong-login', 403)
+            forget()
             return self.send(200, {'ok': 1}, extra=[self.cookie(new_session(key), IDLE * 3)])
         if p in ('setup-name', 'setup'):
-            keys = {'link:' + ip: 20}
-            limited(keys)
+            forget = limited({('link:' + self.ip(), 900): 20})
+            people = read('people.json', {})
+            key = invited(people, b.get('token'))
+            forget()
+            if p == 'setup-name':
+                return self.send(200, {'name': people[key]['name']})
+            new = new_password(b.get('password'))
             with LOCK:
                 people = read('people.json', {})
-                try:
-                    key = invited(people, b.get('token'))
-                except Bad:
-                    limited(keys, True)
-                    raise
-                if p == 'setup-name':
-                    return self.send(200, {'name': people[key]['name']})
-                set_password(people[key], b.get('password'))
+                key = invited(people, b.get('token'))  # still good: it may have been used meanwhile
+                people[key].update(new)
+                people[key].pop('invite', None)
                 write(DATA / 'people.json', people)
                 end_sessions(key)
             return self.send(200, {'ok': 1}, extra=[self.cookie(new_session(key), IDLE * 3)])
 
-        key, me = self.who()
         by = me['name']
         if p == 'logout':
             with LOCK:
@@ -559,14 +646,17 @@ class Handler(BaseHTTPRequestHandler):
                 write(DATA / 'sessions.json', s)
             return self.send(200, {'ok': 1}, extra=[self.cookie('', 0)])
         if p == 'password':
-            keys = {'pw:' + key: 10}
-            limited(keys)
+            forget = limited({('pw:' + key, 900): 10})
             if not hmac.compare_digest(pw_hash(str(b.get('old') or '')[:200], me['salt']), me['hash']):
-                limited(keys, True)
                 raise Bad('wrong-old', 403)
+            forget()
+            new = new_password(b.get('password'))
             with LOCK:
                 people = read('people.json', {})
-                set_password(people[key], b.get('password'))
+                if people.get(key, {}).get('hash') != me['hash']:  # removed, or already changed, meanwhile
+                    raise Bad('wrong-old', 403)
+                people[key].update(new)
+                people[key].pop('invite', None)
                 write(DATA / 'people.json', people)
                 end_sessions(key, self.session)
             return self.send(200, {'ok': 1})
@@ -580,9 +670,13 @@ class Handler(BaseHTTPRequestHandler):
             s = {'section': b['section'], 'live': b['live'], 'date': date, 'title': words(b.get('title'), 160, True), 'body': words(b.get('body'), 20000), 'photo': photo(b.get('photo'))}
             sid = b.get('id')
 
+            def same(x):
+                return all(x.get(k) == s[k] for k in ('section', 'live', 'date', 'title', 'body', 'photo'))
+
             def edit(c):
                 s['updated'] = str(time.time_ns())
                 if not sid:
+                    s['made'] = s['updated']
                     if len(c['stories']) >= 500:
                         raise Bad('full')
                     s['id'] = secrets.token_hex(6)
@@ -595,7 +689,15 @@ class Handler(BaseHTTPRequestHandler):
                     raise Bad('changed', 409)
                 old.update(s)
                 return old
-            out = change(by, 'story-edit' if sid else 'story-add', s['title'], edit)
+            with LOCK:
+                stories = content()['stories']
+                if not sid and once(b):
+                    s['once'] = once(b)
+                    first = next((x for x in stories if x.get('once') == s['once']), None)
+                    if first:  # saved before, but the reply was lost: carry on with that one
+                        sid, b['updated'] = first['id'], first['made']
+                now = next((x for x in stories if x['id'] == sid), None) if sid else None
+                out = now if now and same(now) else change(by, 'story-edit' if sid else 'story-add', s['title'], edit)
             return self.send(200, {'ok': 1, 'story': out})
         if p == 'story-delete':
             with LOCK:
@@ -623,7 +725,7 @@ class Handler(BaseHTTPRequestHandler):
             def edit(c):
                 for x in todo:
                     now = c['text'][x['lang']]
-                    if now.get(x['path']) != x.get('was'):  # someone else saved it in the meantime
+                    if now.get(x['path']) not in (x.get('was'), x['value']):  # someone else saved it in the meantime
                         raise Bad('changed', 409)
                     if x['value'] is None:
                         now.pop(x['path'], None)
@@ -635,10 +737,18 @@ class Handler(BaseHTTPRequestHandler):
             value = {'info': info, 'leaders': leaders}[p](b.get('value'))
 
             def edit(c):
-                if c[p] != b.get('was'):
+                if c[p] not in (b.get('was'), value):
                     raise Bad('changed', 409)
                 c[p] = value
             change(by, p, words(b.get('title'), 200), edit)
+            return self.send(200, {'ok': 1})
+        if p in ('message-clear', 'volunteer-clear'):  # only the finished ones that were on the screen
+            ids, file = b.get('ids'), INBOX[p.split('-')[0]][0]
+            if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+                raise Bad('invalid')
+            ids = set(ids)
+            with LOCK:
+                write(DATA / file, [m for m in read(file, []) if not (m['done'] and m['id'] in ids)])
             return self.send(200, {'ok': 1})
         if p in ('message-done', 'message-delete', 'volunteer-done', 'volunteer-delete'):
             sort, act = p.split('-')
@@ -655,10 +765,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {'ok': 1})
         if p == 'undo':
             with LOCK:
-                h = next((x for x in read('history.json', []) if x['id'] == b.get('id')), None)
+                all_ = read('history.json', [])
+                h = next((x for x in all_ if x['id'] == b.get('id')), None)
                 if not h:
                     raise Bad('gone', 409)
-                change(by, 'undo', {'what': h['what'], 'title': h['title']}, lambda c: (c.clear(), c.update(h['before'])))
+                if all_[-1]['id'] != b.get('newest'):  # a colleague's change that was not on the screen would be lost too
+                    raise Bad('newer', 409)
+                before = json.loads(version(h['id']).read_text('utf-8'))
+                change(by, 'undo', {'what': h['what'], 'title': h['title']}, lambda c: (c.clear(), c.update(before)))
             return self.send(200, {'ok': 1})
 
         if me['role'] != 'owner':
@@ -669,8 +783,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise Bad('yourself')
             return self.send(200, {'link': invite(b.get('name'), b.get('role'))})
         if p == 'alerts':
-            limited({'mail': 15})
-            limited({'mail': 15}, True)
+            limited({('mail', 900): 15})
             set_alerts(b)
             return self.send(200, {'ok': 1})
         if p == 'alerts-off':
@@ -693,9 +806,11 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     os.umask(0o022)
     UPLOADS.mkdir(parents=True, exist_ok=True)
+    (DATA / 'versions').mkdir(mode=0o700, exist_ok=True)
     if sys.argv[1:2] == ['invite']:
         return print(invite(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'editor'))
     with LOCK:
+        split_history()
         publish(content())
     threading.Thread(target=alert_loop, daemon=True).start()
     print(f'NGF console on http://127.0.0.1:{PORT}/console/', flush=True)

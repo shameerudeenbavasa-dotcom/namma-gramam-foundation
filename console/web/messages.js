@@ -71,15 +71,23 @@ export function alertsCard() {
     h('div', { className: 'row' }, ok, a.on && h('button', { type: 'button', className: 'btn', onclick: async (e) => { const b = e.currentTarget; if (await sure(t('Turn off email alerts?', 'மின்னஞ்சல் அறிவிப்புகளை நிறுத்தவா?'), t('The saved app password is deleted too.', 'சேமித்த App password-உம் நீக்கப்படும்.'), t('Turn off', 'நிறுத்து'))) busy(b, er, async () => { await api('alerts-off', {}); await refresh(); toast(t('Email alerts are off.', 'மின்னஞ்சல் அறிவிப்புகள் நிறுத்தப்பட்டன.')); }); } }, t('Turn off', 'நிறுத்து'))));
 }
 
+const nearlyFull = (kind, n) => h('p', { className: 'card err', role: 'status' }, t(`Nearly full: there is room for ${n} more. When it is full, the form on the website stops working. Please delete finished ones.`, `கிட்டத்தட்ட நிரம்பிவிட்டது: இன்னும் ${n} மட்டுமே சேமிக்க முடியும். நிரம்பினால் இணையதளப் படிவம் வேலை செய்யாது. முடிந்தவற்றை நீக்குங்கள்.`));
+/** For the home screen. */
+export const fullNotes = () => ['message', 'volunteer'].filter((k) => S.nearlyFull[k]).map((k) => h('button', { type: 'button', className: 'link err', onclick: () => go(KINDS[k].path) }, `${KINDS[k].title()}: ${t('nearly full. Please delete finished ones.', 'கிட்டத்தட்ட நிரம்பிவிட்டது. முடிந்தவற்றை நீக்குங்கள்.')}`));
+function clearDone(kind, done, again) {
+  const er = errP();
+  return h('div', {}, er, h('div', { className: 'row', style: 'margin:12px 0' }, h('button', { type: 'button', className: 'btn', onclick: async (e) => { const b = e.currentTarget; if (await sure(t(`Delete all ${done.length} finished ones?`, `முடிந்த ${done.length} பதிவுகளையும் நீக்கவா?`), t('They are deleted for good. This cannot be undone here.', 'நிரந்தரமாக நீக்கப்படும். இதை இங்கே மீட்க முடியாது.') + (kind === 'volunteer' ? ' ' + t('Download the list for Excel first if you want to keep it.', 'வைத்திருக்க விரும்பினால், முதலில் பட்டியலை Excel-க்குப் பதிவிறக்குங்கள்.') : ''), t('Delete all', 'எல்லாவற்றையும் நீக்கு'))) busy(b, er, async () => { await api(kind + '-clear', { ids: done.map((m) => m.id) }); await again(); toast(t('Deleted.', 'நீக்கப்பட்டது.')); }); } }, t('Delete all finished ones', 'முடிந்த எல்லாவற்றையும் நீக்கு'))));
+}
+
 function page(kind) {
   const k = KINDS[kind], box = h('div', {}, h('p', { className: 'note', role: 'status' }, t('Loading…', 'ஏற்றப்படுகிறது…')));
   const load = async () => {
     try {
       const { list: all } = await api(k.path), fresh = all.filter((m) => !m.done), done = all.filter((m) => m.done);
-      S[k.count] = fresh.length; showCount();
+      S[k.count] = fresh.length; S.room[kind] = S.most - all.length; S.nearlyFull[kind] = all.length >= S.nearly; showCount();
       const wasOpen = box.querySelector('details')?.open, cards = (l) => h('ul', { className: 'list' }, l.map((m) => card(kind, m, load)));
-      box.replaceChildren(...[k.list && all.length && h('div', { className: 'row', style: 'margin:0 0 18px' }, h('button', { type: 'button', className: 'btn', onclick: () => download(all) }, t('Download the list for Excel', 'பட்டியலை Excel-க்குப் பதிவிறக்கு'))),
-        fresh.length ? cards(fresh) : h('p', { className: 'card' }, k.none()), done.length && h('details', { open: !!wasOpen }, h('summary', {}, `${k.done()} (${done.length})`), cards(done))].filter(Boolean));
+      box.replaceChildren(...[S.nearlyFull[kind] && nearlyFull(kind, S.room[kind]), k.list && all.length && h('div', { className: 'row', style: 'margin:0 0 18px' }, h('button', { type: 'button', className: 'btn', onclick: () => download(all) }, t('Download the list for Excel', 'பட்டியலை Excel-க்குப் பதிவிறக்கு'))),
+        fresh.length ? cards(fresh) : h('p', { className: 'card' }, k.none()), done.length && h('details', { open: !!wasOpen }, h('summary', {}, `${k.done()} (${done.length})`), clearDone(kind, done, load), cards(done))].filter(Boolean));
     } catch (e) { box.replaceChildren(h('p', { className: 'err', role: 'alert' }, e.message), h('div', { className: 'row' }, h('button', { type: 'button', className: 'btn', onclick: load }, t('Try again', 'மீண்டும் முயல்க')))); }
   };
   load();

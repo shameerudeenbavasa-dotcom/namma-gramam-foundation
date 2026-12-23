@@ -37,6 +37,11 @@ export const en = {
     organisation: 'Organisation',
     draftNoticeBadge: '',
     draftNoticeText: '',
+    loadError: {
+      title: 'This page could not be loaded',
+      text: 'The internet connection may have been interrupted. Please check it and try again.',
+      button: 'Try again',
+    },
     notFound: {
       title: 'We could not find this page',
       text: 'The address may have changed, or it may have been typed differently.',
@@ -629,6 +634,9 @@ export const en = {
       sentTitle: 'Your message is ready in your email app',
       sentBody: 'Please press send in your email app to deliver it. If your email app did not open, you can write to us directly at',
       copyEmail: 'Copy email address',
+      copyMessage: 'Copy the message',
+      backToForm: 'Back to the form',
+      tooLong: 'Please paste your message here. You can copy it from the NGF website.',
       copied: 'Copied',
       openAgain: 'Open email app again',
       newMessage: 'Write another message',
@@ -746,14 +754,13 @@ export const en = {
       {
         heading: 'Cookies and preferences',
         paragraphs: [
-          'We do not use advertising or analytics cookies. Your browser remembers your language choice (English or Tamil) on your own device so the site opens in the same language next time.',
+          'We do not use advertising or analytics cookies. Your browser remembers your language choice (English or Tamil) on your own device so the site opens in the same language next time. It also keeps a copy of the public text of this site, so pages open on slow connections.',
         ],
       },
       {
         heading: 'Website hosting and third-party services',
         paragraphs: [
           'This website runs on an Oracle Cloud server in Hyderabad, India. Like most websites, the server records each visit: your IP address, the page you opened, the time and the type of browser. We use these records only to keep the website safe and working, and they are deleted after about two weeks.',
-          'The website loads fonts from Google Fonts. Google may receive technical information such as your IP address, as described in its own privacy policy.',
         ],
       },
       {

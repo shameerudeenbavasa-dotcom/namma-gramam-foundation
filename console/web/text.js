@@ -78,7 +78,18 @@ export function find(q) {
   const s = q.trim().toLowerCase().replace(/\s+/g, ' '); if (s.length < 2) return [];
   return PAGES.flatMap((pg) => pg.parts.flatMap((p) => fieldsOf(p).flatMap((f) => { const l = [lang(), 'en', 'ta'].find((x) => toText(now(x, f.place), 'words').toLowerCase().includes(s)); return l ? [{ pg, p, f, l, text: toText(now(l, f.place), 'words') }] : []; })));
 }
-export const change = (l, f, text) => { const v = fromText(text, f.kind); return { lang: l, path: f.place, was: S.text[l][f.place] ?? null, value: same(v, first(l, f.place)) ? null : v }; };
+/** The changed words on the website now. Take this when showing them, so a colleague's later change is noticed when saving. */
+export const wasNow = (l, f) => S.text[l][f.place] ?? null;
+/** Notices the page can do without. Anything else goes back to the original words when it is emptied. */
+const MAY_BE_EMPTY = /\.draftNote$/;
+export const change = (l, f, text, was) => { const v = fromText(text, f.kind) ?? (MAY_BE_EMPTY.test(f.place) ? '' : null); return { lang: l, path: f.place, was, value: same(v, first(l, f.place)) ? null : v }; };
+/** Volunteers choose a line of these lists, and NGF receives the English line at the same place. */
+const PAIRED = /^change\.volunteer\.(interestAreas|modes)$/;
+export function uneven(changes) {
+  const lines = (l, path) => { const c = changes.find((x) => x.lang === l && x.path === path); return new Set((c ? c.value ?? first(l, path) : now(l, path)) || []).size; };
+  return changes.some((c) => PAIRED.test(c.path) && lines('en', c.path) !== lines('ta', c.path))
+    ? t('The English and Tamil lists must have the same number of lines, in the same order. Otherwise a volunteer’s choice is saved wrongly.', 'ஆங்கிலப் பட்டியலிலும் தமிழ்ப் பட்டியலிலும் ஒரே எண்ணிக்கையில், ஒரே வரிசையில் வரிகள் இருக்க வேண்டும். இல்லையெனில் தன்னார்வலரின் தேர்வு தவறாகச் சேமிக்கப்படும்.') : '';
+}
 export const saveWords = (pg, p, changes) => ['text', { changes, title: historyTitle(pg, p) }];
 
 /* ---------- seeing it on the real page before saving ---------- */
@@ -137,17 +148,19 @@ function partForm({ id, part: i, at }) {
     const one = (l) => {
       const v = toText(now(l, f.place), f.kind), orig = toText(first(l, f.place), f.kind), short = f.kind === 'line' || f.kind === 'words';
       const again = h('button', { type: 'button', className: 'link small', onclick: () => { box.value = orig; upd(); } }, t('Put the original words back', 'முதலில் இருந்த உரையை வை'));
-      const upd = () => { mark(true); again.hidden = box.value.trim() === orig; };
+      const gone = h('p', { className: 'note', hidden: true, role: 'status' }, MAY_BE_EMPTY.test(f.place) ? t('Empty: visitors will not see this notice.', 'காலி: பார்வையாளர்களுக்கு இந்த அறிவிப்பு தெரியாது.') : t('Empty: the original words will be shown again.', 'காலி: முதலில் இருந்த உரை மீண்டும் காட்டப்படும்.'));
+      const upd = () => { mark(true); again.hidden = box.value.trim() === orig; gone.hidden = !!box.value.trim() || !orig; };
       const [lab, box] = input(l === 'en' ? t('English', 'ஆங்கிலம்') : t('Tamil', 'தமிழ்'), { lang: l, value: v, oninput: upd, maxLength: short ? Math.max(80, Math.round(orig.length * 2.5)) : 3000, ...(short ? {} : { rows: Math.min(12, Math.max(4, Math.ceil(v.length / 42) + v.split('\n').length)) }) });
-      again.hidden = v === orig; boxes.push({ f, l, box, before: v }); return h('div', {}, lab, again);
+      again.hidden = v === orig; gone.hidden = !!v || !orig; boxes.push({ f, l, box, before: v, was: wasNow(l, f) }); return h('div', {}, lab, gone, again);
     };
     return h('fieldset', { className: 'field', id: 'f-' + f.place }, h('legend', {}, f.label), HOW[f.kind] && h('p', { className: 'note' }, HOW[f.kind]()), h('div', { className: 'two' }, one('en'), one('ta')));
   });
-  const edits = () => boxes.filter((b) => b.box.value.trim() !== b.before.trim()).map((b) => change(b.l, b.f, b.box.value));
+  const edits = () => boxes.filter((b) => b.box.value.trim() !== b.before.trim()).map((b) => change(b.l, b.f, b.box.value, b.was));
   const nothing = () => { er.textContent = t('You have not changed anything yet.', 'நீங்கள் இன்னும் எதையும் மாற்றவில்லை.'); };
   const save = (e) => {
     const b = e.currentTarget; return busy(b, er, async () => {
       const c = edits(); if (!c.length) return nothing();
+      if (uneven(c)) throw new Error(uneven(c));
       const one = c.find((x) => x.value != null && !c.some((y) => y.path === x.path && y.lang !== x.lang));
       if (one && !(await sure(one.lang === 'en' ? t('Is the Tamil still right?', 'தமிழ் உரை இன்னும் சரியா?') : t('Is the English still right?', 'ஆங்கில உரை இன்னும் சரியா?'), one.lang === 'en' ? t('You changed the English words but not the Tamil. Tamil visitors will still see the old words.', 'ஆங்கில உரையை மாற்றினீர்கள்; தமிழை மாற்றவில்லை. தமிழ்ப் பார்வையாளர்களுக்குப் பழைய உரையே தெரியும்.') : t('You changed the Tamil words but not the English. English visitors will still see the old words.', 'தமிழ் உரையை மாற்றினீர்கள்; ஆங்கிலத்தை மாற்றவில்லை. ஆங்கிலப் பார்வையாளர்களுக்குப் பழைய உரையே தெரியும்.'), t('Yes, save', 'ஆம், சேமி'), 'main'))) return;
       await api(...saveWords(pg, p, c)); mark(false, { view: 'page', id }); await refresh(); scrollTo(0, 0); toast(t('Saved. The new words are on the website.', 'சேமிக்கப்பட்டது. புதிய உரை இணையதளத்தில் உள்ளது.'));
@@ -165,36 +178,37 @@ export const infoNow = () => ({ email: S.info.email || D.info.email, office: S.i
 export const INFO_TITLE = { en: 'Contact details and links', ta: 'தொடர்பு விவரங்கள், இணைப்புகள்' };
 /** People often copy addresses without https:// */
 export const asLink = (v) => { const s = v.trim().replace(/^http:\/\//i, 'https://'); return s && !/^[a-z]+:/i.test(s) ? 'https://' + s : s; };
+const ORIGINAL = () => t('If you leave this empty, the original one is shown.', 'காலியாக விட்டால், முதலில் இருந்தது காட்டப்படும்.');
 function infoForm() {
   if (!D) return missingWords();
-  const v = infoNow(), touch = () => mark(true), er = errP(), field = (...a) => { const [l, i] = input(a[0], { oninput: touch, ...a[1] }, a[2]); return [h('div', { className: 'field' }, l), i]; };
-  const [a, email] = field(t('Email shown to visitors', 'பார்வையாளர்களுக்குக் காட்டப்படும் மின்னஞ்சல்'), { value: v.email, inputMode: 'email', maxLength: 120 }, t('Shown on the Contact page and at the bottom of every page. Messages from the contact form do not go to this address: you find them under Messages.', 'தொடர்புப் பக்கத்திலும் ஒவ்வொரு பக்கத்தின் கீழும் காட்டப்படும். தொடர்புப் படிவச் செய்திகள் இந்த முகவரிக்கு வராது; அவற்றை “செய்திகள்” பகுதியில் காணலாம்.'));
-  const [b, office] = field(t('Registered office', 'பதிவு அலுவலகம்'), { value: v.office.join('\n'), rows: 4, maxLength: 600, style: 'min-height:120px' });
+  const was = S.info, v = infoNow(), touch = () => mark(true), er = errP(), field = (...a) => { const [l, i] = input(a[0], { oninput: touch, ...a[1] }, a[2]); return [h('div', { className: 'field' }, l), i]; };
+  const [a, email] = field(t('Email shown to visitors', 'பார்வையாளர்களுக்குக் காட்டப்படும் மின்னஞ்சல்'), { value: v.email, inputMode: 'email', maxLength: 120 }, t('Shown on the Contact page and at the bottom of every page. Messages from the contact form do not go to this address: you find them under Messages.', 'தொடர்புப் பக்கத்திலும் ஒவ்வொரு பக்கத்தின் கீழும் காட்டப்படும். தொடர்புப் படிவச் செய்திகள் இந்த முகவரிக்கு வராது; அவற்றை “செய்திகள்” பகுதியில் காணலாம்.') + ' ' + ORIGINAL());
+  const [b, office] = field(t('Registered office', 'பதிவு அலுவலகம்'), { value: v.office.join('\n'), rows: 4, maxLength: 600, style: 'min-height:120px' }, ORIGINAL());
   const soc = SOCIAL.map(([k, n]) => [k, ...field(n, { value: v.social[k] || '', inputMode: 'url', maxLength: 400 })]);
   const value = () => ({ email: email.value.trim(), office: office.value.split('\n').map((x) => x.trim()).filter(Boolean), social: Object.fromEntries(soc.map(([k, , i]) => [k, asLink(i.value)]).filter(([, u]) => u)) });
   return [back('text', t('Page text', 'பக்க உரை')), h('h1', {}, t(INFO_TITLE.en, INFO_TITLE.ta)), h('form', { className: 'card', onsubmit: (e) => e.preventDefault() }, a, b, h('h2', {}, t('Social media', 'சமூக ஊடகம்')), h('p', { className: 'note' }, t('Paste the link of each page NGF has. Empty ones are not shown.', 'NGF-இன் ஒவ்வொரு பக்கத்தின் இணைப்பையும் ஒட்டுங்கள். காலியானவை காட்டப்படாது.')), h('div', { className: 'two' }, soc.map((x) => x[1])), er,
-    h('div', { className: 'bar' }, h('button', { type: 'button', className: 'btn', onclick: () => preview('/contact', { info: value() }, () => value().email) }, t('See how it looks', 'எப்படித் தெரியும் எனப் பார்')), h('button', { type: 'button', className: 'btn main', onclick: (e) => { const btn = e.currentTarget; busy(btn, er, async () => { await api('info', { was: S.info, value: value(), title: INFO_TITLE }); mark(false, 'text'); await refresh(); scrollTo(0, 0); toast(t('Saved. It is on the website now.', 'சேமிக்கப்பட்டது. இப்போது இணையதளத்தில் உள்ளது.')); }); } }, t('Save on the website', 'இணையதளத்தில் சேமி'))))];
+    h('div', { className: 'bar' }, h('button', { type: 'button', className: 'btn', onclick: () => preview('/contact', { info: value() }, () => value().email) }, t('See how it looks', 'எப்படித் தெரியும் எனப் பார்')), h('button', { type: 'button', className: 'btn main', onclick: (e) => { const btn = e.currentTarget; busy(btn, er, async () => { await api('info', { was, value: value(), title: INFO_TITLE }); mark(false, 'text'); await refresh(); scrollTo(0, 0); toast(t('Saved. It is on the website now.', 'சேமிக்கப்பட்டது. இப்போது இணையதளத்தில் உள்ளது.')); }); } }, t('Save on the website', 'இணையதளத்தில் சேமி'))))];
 }
 
 /* ---------- leaders ---------- */
 const leadersNow = () => structuredClone(S.leaders) || D.en.about.leadership.people.map((p, i) => ({ name: { en: p.name, ta: D.ta.about.leadership.people[i].name }, role: { en: p.role, ta: D.ta.about.leadership.people[i].role }, bio: { en: '', ta: '' }, photo: null }));
 const nameIn = (w) => w[lang()] || w.en || w.ta;
-const saveLeaders = async (list, name, done) => { await api('leaders', { was: S.leaders, value: list, title: name }); mark(false, { view: 'leaders' }); await refresh(); toast(done); };
+const saveLeaders = async (was, list, name, done) => { await api('leaders', { was, value: list, title: name }); mark(false, { view: 'leaders' }); await refresh(); toast(done); };
 function leaders() {
-  if (!D) return missingWords(); const list = leadersNow();
+  if (!D) return missingWords(); const was = S.leaders, list = leadersNow();
   return [back('text', t('Page text', 'பக்க உரை')), h('h1', {}, t('Leaders', 'தலைமைக் குழு')), h('p', { className: 'note' }, t('Shown on About Us and on Impact & Transparency.', 'எங்களைப் பற்றி, தாக்கம் & வெளிப்படைத்தன்மை பக்கங்களில் காட்டப்படும்.')),
     h('ul', { className: 'list', style: 'margin-top:18px' }, list.map((p, i) => { const er = errP(); return h('li', { className: 'item' }, p.photo ? h('img', { src: photoUrl(p.photo), alt: '' }) : h('span', { className: 'nophoto' }, t('No photo', 'படம் இல்லை')), h('div', {}, h('b', {}, nameIn(p.name)), h('span', { className: 'note' }, nameIn(p.role)), er),
-      i > 0 && h('button', { type: 'button', className: 'link', onclick: (e) => busy(e.currentTarget, er, async () => { list.splice(i - 1, 0, list.splice(i, 1)[0]); await saveLeaders(list, p.name, t('Moved.', 'நகர்த்தப்பட்டது.')); }) }, t('Move up', 'மேலே நகர்த்து')), h('button', { type: 'button', className: 'btn', onclick: () => go({ view: 'leader', i }) }, t('Change', 'மாற்று'))); })),
+      i > 0 && h('button', { type: 'button', className: 'link', onclick: (e) => busy(e.currentTarget, er, async () => { const n = [...list]; n.splice(i - 1, 0, n.splice(i, 1)[0]); await saveLeaders(was, n, p.name, t('Moved.', 'நகர்த்தப்பட்டது.')); }) }, t('Move up', 'மேலே நகர்த்து')), h('button', { type: 'button', className: 'btn', onclick: () => go({ view: 'leader', i }) }, t('Change', 'மாற்று'))); })),
     list.length < 12 && h('div', { className: 'row' }, h('button', { type: 'button', className: 'btn main', onclick: () => go({ view: 'leader', i: list.length }) }, t('Add a person', 'நபரைச் சேர்')))].filter(Boolean);
 }
 function leader({ i }) {
   if (!D) return missingWords();
-  const list = leadersNow(), old = list[i], p = old || { name: {}, role: {}, bio: {}, photo: null }, er = errP(), f = {}; let pic = p.photo;
+  const was = S.leaders, list = leadersNow(), old = list[i], p = old || { name: {}, role: {}, bio: {}, photo: null }, er = errP(), f = {}; let pic = p.photo;
   const two = (k, en, ta, small, props) => h('fieldset', { className: 'field' }, h('legend', {}, t(en, ta)), small && h('p', { className: 'note' }, small), h('div', { className: 'two' }, ['en', 'ta'].map((l) => { const [lab, box] = input(l === 'en' ? t('English', 'ஆங்கிலம்') : t('Tamil', 'தமிழ்'), { lang: l, value: p[k][l] || '', oninput: () => mark(true), ...props }); f[k + l] = box; return h('div', {}, lab); })));
   const shot = h('div', { className: 'shot' }), draw = () => shot.replaceChildren(...[pic && h('img', { src: photoUrl(pic), alt: '' }), h('button', { type: 'button', className: 'btn', onclick: async (e) => { const b = e.currentTarget, file = await choosePhoto(); if (file) await busy(b, er, async () => { b.textContent = t('Sending the photo…', 'படம் அனுப்பப்படுகிறது…'); try { pic = await sendPhoto(file); mark(true); } finally { draw(); } }); } }, pic ? t('Choose another photo', 'வேறு படத்தைத் தேர்ந்தெடு') : t('Choose a photo', 'படத்தைத் தேர்ந்தெடு')), pic && h('button', { type: 'button', className: 'link', onclick: () => { pic = null; mark(true); draw(); } }, t('Remove the photo', 'படத்தை நீக்கு'))].filter(Boolean)); draw();
   const w = (k) => ({ en: f[k + 'en'].value, ta: f[k + 'ta'].value }), value = () => { const n = structuredClone(list); n[i] = { name: w('name'), role: w('role'), bio: w('bio'), photo: pic }; return n; };
   return [back({ view: 'leaders' }, t('Leaders', 'தலைமைக் குழு')), h('h1', {}, old ? nameIn(p.name) : t('Add a person', 'நபரைச் சேர்')), h('form', { className: 'card', onsubmit: (e) => e.preventDefault() }, h('p', { className: 'lbl' }, t('Photo', 'படம்')), shot, two('name', 'Name', 'பெயர்', t('If one language is empty, visitors see the other one.', 'ஒரு மொழி காலியாக இருந்தால், மற்ற மொழி காட்டப்படும்.'), { maxLength: 80 }), two('role', 'Role', 'பொறுப்பு', null, { maxLength: 120 }), two('bio', 'About this person', 'இவரைப் பற்றி', null, { rows: 6, maxLength: 3000 }), er,
-    h('div', { className: 'bar' }, h('button', { type: 'button', className: 'btn', onclick: () => preview('/about', { leaders: value() }, (l) => w('name')[l] || w('name').en || w('name').ta) }, t('See how it looks', 'எப்படித் தெரியும் எனப் பார்')), h('button', { type: 'button', className: 'btn main', onclick: (e) => busy(e.currentTarget, er, () => saveLeaders(value(), w('name'), t('Saved. It is on the website now.', 'சேமிக்கப்பட்டது. இப்போது இணையதளத்தில் உள்ளது.'))) }, t('Save on the website', 'இணையதளத்தில் சேமி')),
-      old && list.length > 1 && h('button', { type: 'button', className: 'link', style: 'color:#a61b1b', onclick: async (e) => { const b = e.currentTarget; if (await sure(t(`Remove ${nameIn(p.name)}?`, `${nameIn(p.name)} அவர்களை நீக்கவா?`), t('They are no longer shown on the website. You can bring them back under “Undo a change”.', 'இணையதளத்தில் இனி காட்டப்படமாட்டார். “மாற்றத்தைத் திரும்பப் பெறு” பகுதியில் மீட்கலாம்.'), t('Remove', 'நீக்கு'))) busy(b, er, () => saveLeaders(list.filter((_, n) => n !== i), p.name, t('Removed.', 'நீக்கப்பட்டது.'))); } }, t('Remove', 'நீக்கு'))))];
+    h('div', { className: 'bar' }, h('button', { type: 'button', className: 'btn', onclick: () => preview('/about', { leaders: value() }, (l) => w('name')[l] || w('name').en || w('name').ta) }, t('See how it looks', 'எப்படித் தெரியும் எனப் பார்')), h('button', { type: 'button', className: 'btn main', onclick: (e) => busy(e.currentTarget, er, () => saveLeaders(was, value(), w('name'), t('Saved. It is on the website now.', 'சேமிக்கப்பட்டது. இப்போது இணையதளத்தில் உள்ளது.'))) }, t('Save on the website', 'இணையதளத்தில் சேமி')),
+      old && list.length > 1 && h('button', { type: 'button', className: 'link', style: 'color:#a61b1b', onclick: async (e) => { const b = e.currentTarget; if (await sure(t(`Remove ${nameIn(p.name)}?`, `${nameIn(p.name)} அவர்களை நீக்கவா?`), t('They are no longer shown on the website. You can bring them back under “Undo a change”.', 'இணையதளத்தில் இனி காட்டப்படமாட்டார். “மாற்றத்தைத் திரும்பப் பெறு” பகுதியில் மீட்கலாம்.'), t('Remove', 'நீக்கு'))) busy(b, er, () => saveLeaders(was, list.filter((_, n) => n !== i), p.name, t('Removed.', 'நீக்கப்பட்டது.'))); } }, t('Remove', 'நீக்கு'))))];
 }
 export const VIEWS = { text: textHome, page, part: partForm, info: infoForm, leaders, leader };

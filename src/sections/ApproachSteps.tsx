@@ -114,7 +114,13 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
       </Reveal>
 
       {/* Active step detail */}
-      <div className="mt-8 lg:mt-10">
+      <div className="mt-8 lg:mt-10 relative overflow-hidden rounded-lg bg-white border border-[#E6E6E1] p-6 sm:p-8 lg:p-10 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+        <span
+          className="pointer-events-none select-none absolute -right-2 -bottom-8 text-[9rem] sm:text-[11rem] font-extrabold leading-none text-[#586BB0]/[0.07] tabular-nums"
+          aria-hidden="true"
+        >
+          {step.number}
+        </span>
         <AnimatePresence mode="wait">
           <motion.div
             key={step.number}
@@ -125,15 +131,9 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="relative overflow-hidden rounded-lg bg-white border border-[#E6E6E1] p-6 sm:p-8 lg:p-10 shadow-xs"
+            className="relative lg:col-span-10"
           >
-            <span
-              className="pointer-events-none select-none absolute -right-2 -bottom-8 text-[9rem] sm:text-[11rem] font-extrabold leading-none text-[#586BB0]/[0.07] tabular-nums"
-              aria-hidden="true"
-            >
-              {step.number}
-            </span>
-            <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+            <div className="relative grid grid-cols-1 lg:grid-cols-10 gap-6 lg:gap-10 items-center">
               <div className="lg:col-span-4 flex items-center gap-4">
                 <span className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-[#EEF0F7] text-[#586BB0] shrink-0">
                   <ActiveIcon className="w-7 h-7" aria-hidden="true" />
@@ -148,28 +148,29 @@ export function ApproachSteps({ tone = 'light' }: ApproachStepsProps) {
                 <p className="text-lg sm:text-xl font-semibold text-[#111418] leading-snug">{step.summary}</p>
                 <p className="text-sm sm:text-base text-[#5E6470] leading-relaxed">{step.detail}</p>
               </div>
-
-              <div className="lg:col-span-2 flex items-center lg:justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => go(-1)}
-                  aria-label={c.common.prevStep}
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-[#E6E6E1] text-[#111418] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => go(1)}
-                  aria-label={c.common.nextStep}
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-[#E6E6E1] text-[#111418] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
             </div>
           </motion.div>
         </AnimatePresence>
+
+        {/* Outside the part that is replaced for each step, so a button keeps the keyboard focus */}
+        <div className="relative lg:col-span-2 flex items-center lg:justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            aria-label={c.common.prevStep}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-[#E6E6E1] text-[#111418] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            aria-label={c.common.nextStep}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-[#E6E6E1] text-[#111418] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
       </div>
     </div>
   );
