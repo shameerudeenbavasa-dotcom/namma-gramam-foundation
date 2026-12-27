@@ -50,19 +50,20 @@ A review of the whole website, control panel and server setup led to the changes
   cleared by hand now and then.
 - `deploy/nginx-nammagramam.conf` is for a new server only. Do not copy it over the live one.
 
-### Tamil text approval
+### Tamil text approval: finished
 
-NGF approves or edits all Tamil text (website, leaders, stories and the 20 newest panel texts) in the control panel: `/console/#tamil`, or the first tile on its home screen.
-Edits to website texts are live at once. For someone who should only do this, add them
-under People as "Can only approve the Tamil text": they see no messages, volunteers or other screens.
-A text changed after its approval must be approved again. Edits to the panel's own texts (keys 21 to 40) are kept in `/var/lib/ngf/approvals.json`
-and must be put into `console/web` by hand (40 is in `console/server.py`). When that is done, `approve.js` can be removed.
+NGF approved all 411 Tamil texts by 2026-12-24 and corrected 191 of them. The corrections are now in `src/i18n/content.ta.ts`.
+The draft notice on the Tamil pages and the approval screen in the panel are gone, and NGF needs no further approval step.
+NGF can still change the texts of the pages under **Page text**. The menu, footer, browser tab titles and some small form and button
+texts are not there: the Tamil ones could only be changed on the approval screen, so they now need the website team.
+The 191 corrections are also still saved on the server, and what is saved there wins over the code. To change one of those
+texts in the code, its saved copy in `/var/lib/ngf/content.json` must be changed or removed too. Accounts that could only approve can no longer sign in; a main admin can remove
+them under **People**. The record of who approved what stays in `/var/lib/ngf/approvals.json`; nothing uses it any more.
 
 ### Still open
 
 - Tested in Chrome on a Mac. On the live server, only opening the pages and the sign-in page was tested. Not tested in Safari or
   on a real phone.
-- The new Tamil sentences, on the website and in the panel, need NGF's approval.
 
 ## Menu dropdowns: review findings (recorded 2026-12-23)
 
@@ -90,7 +91,6 @@ Also raised: the English menu might touch the language switcher at 1280px. Measu
 
 ### Still open
 
-- NGF to approve the short Tamil names in `menuTopics` (`content.ta.ts`); they are drafts.
 - Not yet tried in Safari or on a real phone or tablet; tested in Chrome only.
 
 ## Events, programs, numbers and partners (recorded 2026-12-27)
@@ -99,14 +99,17 @@ Also raised: the English menu might touch the language switcher at 1280px. Measu
 
 - A new **Events** page with Upcoming, Ongoing and Past Events. Events move between the three by themselves, by India's date.
 - **Join this event** on every event that is open, and **Join Events** on the home page while at least one is open.
+  All Join buttons are in the blue of the logo (`#586BB0`).
 - **Programs We Conducted** at the bottom of Flagship Initiatives.
 - Numbers that count up on the home page. Hidden until NGF enters some.
 - A **Partners** page. Nothing links to it until the first partner is added in `src/data/partners.ts`.
+- The Tamil pages show NGF's 191 corrected texts, now part of the website itself, and no longer the draft notice at the top.
 - On computers, the English menu now has its own row, like the Tamil one: seven titles do not fit beside the logo.
 
 ### What admins and editors will notice
 
 - New screens **Events** and **Participants**. Participants can be filtered by event and downloaded for Excel.
+- The Tamil approval screen is gone. See "Tamil text approval: finished" above.
 - Programs are added like stories: choose "Programs We Conducted" as the place.
 - The numbers are under Page text > Numbers on the home page. Use only numbers NGF can prove.
 - Deleting an event does not delete the people who joined it. Delete them under Participants when they are no longer needed.
@@ -117,8 +120,20 @@ Also raised: the English menu might touch the language switcher at 1280px. Measu
 - NGF's edited texts are kept by position. Add new entries at the end of a list in `content.en.ts` and `content.ta.ts`, or saved
   edits move to the wrong text.
 
+### How it goes live
+
+1. Update the panel on the server with the command in `console/README.md`. A first version, with Events and Participants, was
+   installed on 2026-12-27. It must be run again for the removal of the approval screen.
+2. Merge pull request 23. This puts the website live at once.
+3. NGF's team adds the events, programs and numbers. The partners are added in the code.
+
 ### Still open
 
-- NGF to approve the new Tamil texts, and the new privacy section "When you join an event".
+- The Tamil texts of the Events, Programs and Partners parts were written after NGF's approval, in NGF's wording. NGF has not
+  checked them. No approval step is needed; NGF can change most of them under Page text.
+- The Tamil menu name of "Our Approach" is "நமது முன்னெடுப்புகள்", as NGF approved it. It means "Our Initiatives" and stands beside
+  the menu name that says the same. NGF to decide; the website team can change it to "எங்கள் அணுகுமுறை".
+- The Tamil Terms page uses "அறக்கட்டளை" for NGF's name in two places, while the other texts say "ஃபவுண்டேஷன்". Both were approved.
+- NGF to review the new privacy section "When you join an event", like the rest of the draft privacy policy.
 - Partner names, logos and links, with their permission.
 - Tested in Chrome on a Mac only, not in Safari or on a real phone.

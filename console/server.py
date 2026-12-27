@@ -2,7 +2,7 @@
 """NGF control panel: lets NGF's own team change stories, pictures and page text. Python standard library only.
 
 Run:            DATA_DIR=/var/lib/ngf python3 server.py
-Invite someone: DATA_DIR=/var/lib/ngf python3 server.py invite "Name" owner|editor|approver   (prints a one-time link)
+Invite someone: DATA_DIR=/var/lib/ngf python3 server.py invite "Name" owner|editor   (prints a one-time link)
 
 Everything the public can read is under DATA_DIR/public, which nginx serves. Accounts, drafts and history are private.
 """
@@ -148,23 +148,6 @@ def text_value(v):
         out = [words({'en': x}, 3000)['en'] for x in v]
         return list(dict.fromkeys(x for x in out if x)) or None  # the website needs every line to be different
     return words({'en': v}, 3000)['en']
-
-
-def tamil_of(c, path):
-    """The words of a story, an event, or a leader changed in the panel, that this place stands for. None: ordinary page text."""
-    k = path.split('.')
-    if k[0] in ('story', 'event'):
-        list_, parts = (c['stories'], ('title', 'body')) if k[0] == 'story' else (c.get('events', []), EVENT_WORDS)
-        s = next((s for s in list_ if len(k) == 3 and s['id'] == k[1] and s['live'] and k[2] in parts), None)
-        if not s:
-            raise Bad('gone', 409)
-        s['updated'] = str(time.time_ns())
-        return s[k[2]]
-    if path.startswith('about.leadership.people.') and c['leaders'] is not None:
-        if len(k) != 5 or not k[3].isdigit() or int(k[3]) >= len(c['leaders']) or k[4] not in ('name', 'role', 'bio'):
-            raise Bad('gone', 409)
-        return c['leaders'][int(k[3])][k[4]]
-    return None
 
 
 def link(v):
@@ -454,7 +437,7 @@ def person_id(name):
 
 def invite(name, role):
     """Makes a one-time link where the person chooses their own password. For someone who exists it is a reset."""
-    if role not in ('owner', 'editor', 'approver'):
+    if role not in ('owner', 'editor'):
         raise Bad('invalid')
     key, name = person_id(name)
     token = secrets.token_urlsafe(24)
@@ -471,7 +454,7 @@ def invited(people, token):
     want = sha(str(token or ''))
     for key, p in people.items():
         i = p.get('invite')
-        if i and i['until'] > time.time() and hmac.compare_digest(i['hash'], want):
+        if i and p['role'] != 'approver' and i['until'] > time.time() and hmac.compare_digest(i['hash'], want):
             return key
     raise Bad('bad-link', 403)
 
@@ -554,7 +537,7 @@ class Handler(BaseHTTPRequestHandler):
                 all_, k = read('sessions.json', {}), sha(m[1])
                 s = all_.get(k)
                 p = s and read('people.json', {}).get(s['who'])
-                if s and p and s['until'] > time.time():
+                if s and p and p['role'] != 'approver' and s['until'] > time.time():
                     if s['until'] < time.time() + IDLE - 600:  # still in use: keep it going
                         s['until'] = int(time.time()) + IDLE
                         write(DATA / 'sessions.json', all_)
@@ -614,12 +597,6 @@ class Handler(BaseHTTPRequestHandler):
         p = self.path.split('?')[0]
         if p == '/console/api/state':
             key, me = self.who()
-            if me['role'] == 'approver':  # only what is on the website already, and the answers about it
-                c = content()
-                live = [s for s in c['stories'] if s['live']]
-                gone = {'story.' + s['id'] for s in c['stories'] if not s['live']} | {'event.' + e['id'] for e in c['events'] if not e['live']}
-                return self.send(200, {'me': {'name': me['name'], 'role': me['role']}, **c, 'stories': live, 'events': [e for e in c['events'] if e['live']], 'people': None, 'history': [],
-                                       'approvals': {k: v for k, v in read('approvals.json', {}).items() if not k.isdigit() and '.'.join(k.split('.')[:2]) not in gone}})
             people, a = read('people.json', {}), alerts()
             past = read('history.json', [])
             last = past[-1] if past else None
@@ -627,17 +604,16 @@ class Handler(BaseHTTPRequestHandler):
             count = {k: waiting(k) for k in INBOX}
             return self.send(200, {
                 'alerts': {'on': bool(a), 'problem': a['problem'] if a else '', **({'from': a['from'], 'to': a['to']} if a and me['role'] == 'owner' else {})},
-                'me': {'name': me['name'], 'role': me['role']}, **content(), 'approvals': read('approvals.json', {}), 'newMessages': count['message'][0], 'newVolunteers': count['volunteer'][0], 'newParticipants': count['participant'][0],
+                'me': {'name': me['name'], 'role': me['role']}, **content(), 'newMessages': count['message'][0], 'newVolunteers': count['volunteer'][0], 'newParticipants': count['participant'][0],
                 'nearlyFull': {k: n[1] >= NEARLY_FULL for k, n in count.items()}, 'room': {k: MAX_MESSAGES - n[1] for k, n in count.items()}, 'today': today(), 'most': MAX_MESSAGES, 'nearly': NEARLY_FULL,
                 'history': [brief(h) for h in in_effect(past)[::-1][:40]], 'newest': last and last['id'],
                 # the last thing done was an undo: it can be taken back
                 'undone': brief(last) if last and 'back' in last and not any(h['id'] == last['back'] and 'back' in h for h in past) else None,
-                'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash']), 'approved': sum(v['who'] == x['name'] for v in read('approvals.json', {}).values())} for x in people.values()] if me['role'] == 'owner' else None})
+                'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash'])} for x in people.values()] if me['role'] == 'owner' else None})
         if p in ('/console/api/messages', '/console/api/volunteers', '/console/api/participants'):
-            if self.who()[1]['role'] == 'approver':
-                raise Bad('not-allowed', 403)
+            self.who()
             return self.send(200, {'list': read(INBOX[p[len('/console/api/'):-1]][0], [])[::-1]})
-        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/approve.js': 'approve.js', '/console/events.js': 'events.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/messages.js': 'messages.js', '/console/style.css': 'style.css'}.get(p)
+        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/events.js': 'events.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/messages.js': 'messages.js', '/console/style.css': 'style.css'}.get(p)
         if not name:
             raise Bad('not-found', 404)
         f = WEB / name
@@ -701,8 +677,6 @@ class Handler(BaseHTTPRequestHandler):
         p = p[len('/console/api/'):]
         open_ = p in ('login', 'setup-name', 'setup')
         key, me = (None, None) if open_ else self.who()  # who is asking comes first: a stranger's request is never read into memory
-        if me and me['role'] == 'approver' and p not in ('approve', 'password', 'logout'):
-            raise Bad('not-allowed', 403)
         if p == 'upload':
             return self.upload()
         raw = self.body(MAX_OPEN if open_ else MAX_JSON)
@@ -720,6 +694,8 @@ class Handler(BaseHTTPRequestHandler):
             h = pw_hash(str(b.get('password') or '')[:200], who['salt'] if who and who['hash'] else '00' * 16)
             if not who or not who['hash'] or not hmac.compare_digest(h, who['hash']):
                 raise Bad('wrong-login', 403)
+            if who['role'] == 'approver':  # an account from when NGF approved the Tamil texts: it never becomes more than that by itself
+                raise Bad('not-allowed', 403)
             forget()
             return self.send(200, {'ok': 1}, extra=[self.cookie(new_session(key), IDLE * 3)])
         if p in ('setup-name', 'setup'):
@@ -848,25 +824,17 @@ class Handler(BaseHTTPRequestHandler):
             ph = photo(b.get('photo'))
             change(by, 'image' if ph else 'image-reset', slot, lambda c: c['images'].__setitem__(slot, ph) if ph else c['images'].pop(slot, None))
             return self.send(200, {'ok': 1})
-        if p in ('text', 'approve'):
+        if p == 'text':
             todo = b.get('changes')
-            if not isinstance(todo, list) or not (p == 'text') <= len(todo) <= 120:
+            if not isinstance(todo, list) or not 1 <= len(todo) <= 120:
                 raise Bad('invalid')
             for x in todo:
                 if not isinstance(x, dict) or x.get('lang') not in ('en', 'ta') or not re.fullmatch(r'[A-Za-z]{2,30}(\.[A-Za-z0-9]{1,30}){1,6}', str(x.get('path'))):
                     raise Bad('invalid')
-                x['value'] = (words({'ta': x.get('value')}, 20000)['ta'] if x['path'].startswith(('story.', 'event.')) else text_value(x.get('value')))
+                x['value'] = text_value(x.get('value'))
 
             def edit(c):
                 for x in todo:
-                    own = tamil_of(c, x['path']) if p == 'approve' else None
-                    if own:  # a leader, a story or an event, kept outside the page text
-                        if own['ta'] not in (x.get('was'), x['value']):
-                            raise Bad('changed', 409)
-                        if len(x['value'] or '') > {'title': 160, 'place': 200, 'name': 80, 'role': 120, 'bio': 3000}.get(x['path'].split('.')[-1], 20000):
-                            raise Bad('too-long')
-                        own['ta'] = x['value'] or ''
-                        continue
                     now = c['text'][x['lang']]
                     if now.get(x['path']) not in (x.get('was'), x['value']):  # someone else saved it in the meantime
                         raise Bad('changed', 409)
@@ -874,32 +842,7 @@ class Handler(BaseHTTPRequestHandler):
                         now.pop(x['path'], None)
                     else:
                         now[x['path']] = x['value']
-            if p == 'text':
-                change(by, 'text', words(b.get('title'), 200), edit)
-                return self.send(200, {'ok': 1})
-            # approving Tamil text (web/approve.js); a correction to the website is saved together with its approval
-            items = b.get('items')
-            if not isinstance(items, list) or not 1 <= len(items) <= 120 or not all(isinstance(x, dict) and re.fullmatch(r'\d{1,2}|[A-Za-z]{2,30}(\.[A-Za-z0-9]{1,30}){1,6}', str(x.get('key'))) for x in items):
-                raise Bad('invalid')
-            keys = {str(x['key']) for x in items}
-            if not all(x['lang'] == 'ta' and x['path'] in keys for x in todo) or (me['role'] == 'approver' and any(k.isdigit() for k in keys)):
-                raise Bad('invalid')
-            new = {str(x['key']): words({'ta': x.get('text')}, 21000, True)['ta'] for x in items}
-            with LOCK:
-                all_ = read('approvals.json', {})
-                for x in items:
-                    old = all_.get(str(x['key']))
-                    if old and old['at'] != x.get('seen') and old['text'] != new[str(x['key'])]:  # a colleague answered in the meantime
-                        raise Bad('changed', 409)
-                if todo:
-                    change(by, 'text', words(b.get('title'), 200), edit)
-                at = int(time.time())
-                for k, text in new.items():
-                    if all_.get(k, {}).get('text') != text:
-                        all_[k] = {'text': text, 'who': by, 'at': at}
-                if len(all_) > 2000:
-                    raise Bad('full')
-                write(DATA / 'approvals.json', all_)
+            change(by, 'text', words(b.get('title'), 200), edit)
             return self.send(200, {'ok': 1})
         if p in ('info', 'leaders', 'counters'):
             value = {'info': info, 'leaders': leaders, 'counters': counters}[p](b.get('value'))

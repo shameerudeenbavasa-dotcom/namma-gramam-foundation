@@ -36,8 +36,6 @@ export const en = {
     email: 'Email',
     phone: 'Phone',
     organisation: 'Organisation',
-    draftNoticeBadge: '',
-    draftNoticeText: '',
     loadError: {
       title: 'This page could not be loaded',
       text: 'The internet connection may have been interrupted. Please check it and try again.',

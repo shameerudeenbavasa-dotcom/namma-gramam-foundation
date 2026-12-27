@@ -54,6 +54,16 @@
   box-shadow: 0 10px 24px rgba(17, 20, 24, .16);
 }
 
+.btn-blue {
+  background: var(--blue);
+  color: #fff;
+}
+.btn-blue:hover {
+  color: #fff;
+  background: #435494;
+  box-shadow: 0 10px 24px rgba(88, 107, 176, .28);
+}
+
 .btn-line {
   background: #fff;
   color: var(--ink);

@@ -271,17 +271,6 @@ export function Navbar() {
         <nav aria-label={c.common.primaryNavLabel} className="hidden xl:block border-t border-[#EEF0F7]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1 h-12">{desktopLinks}</div>
         </nav>
-
-        {/* Draft notice shown only while the Tamil translation awaits NGF approval */}
-        {c.common.draftNoticeBadge && (
-          <div className="bg-[#EEF0F7] border-t border-[#D9D9D4] px-4 py-1.5 text-center">
-            <p className="max-w-7xl mx-auto text-[11.5px] sm:text-xs font-medium text-[#111418]">
-              <span className="font-bold text-[#586BB0] mr-1.5">[{c.common.draftNoticeBadge}]</span>
-              <span>{c.common.draftNoticeText}</span>
-            </p>
-          </div>
-        )}
-
       </div>
 
       {/* Mobile Navigation Drawer: lies over the page, so closing it does not move the topic just chosen */}

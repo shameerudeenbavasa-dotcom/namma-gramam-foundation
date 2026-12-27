@@ -33,8 +33,6 @@ These spots are clearly marked on the site as "to be published" until the real c
 - **Partners** — names, logos and website links, with each partner's permission. Until `src/data/partners.ts` has one,
   nothing links to `/partners` and search engines skip it.
 - **Reports & documents**, verified programme updates, social media accounts.
-- **Tamil translation approval** — the Tamil text is a draft and carries a notice saying so; remove
-  `draftNoticeBadge`/`draftNoticeText` in `content.ta.ts` once approved.
 - **Privacy Policy and Terms & Conditions** — drafts, to be reviewed.
 
 ## Control panel

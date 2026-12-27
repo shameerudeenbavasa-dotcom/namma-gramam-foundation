@@ -262,7 +262,7 @@ export function HomePage() {
           </p>
           {anyToJoin() ? (
             <div className="hero-actions fade" style={d(0.66)}>
-              <Link className="btn btn-dark" to="/events">
+              <Link className="btn btn-blue" to="/events">
                 {c.events.joinEvents}
               </Link>
             </div>
