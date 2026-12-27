@@ -513,6 +513,37 @@ section { scroll-margin-top: 86px; }
   .hero-actions .btn { flex: 0 0 auto; min-width: 168px; }
 }
 
+/* ---------------- Numbers ---------------- */
+.impact-list {
+  list-style: none;
+  margin: 36px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px 20px;
+}
+.impact-list li {
+  flex: 1 1 150px;
+  max-width: 260px;
+  text-align: center;
+}
+.impact-number {
+  display: block;
+  font-size: clamp(34px, 5vw, 54px);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--blue-text);
+}
+.impact-label {
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 /* ---------------- Scroll Reveal ---------------- */
 .reveal {
   opacity: 0;

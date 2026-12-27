@@ -2,7 +2,10 @@ import { motion } from 'framer-motion';
 import { ArrowRight, BookOpenText, Camera, FlaskConical, Info } from 'lucide-react';
 import { LinkButton } from '../components/Button';
 import { OFFICIAL_ASSETS } from '../assets/assetPaths';
+import { PendingNote } from '../components/PendingNote';
 import { Reveal } from '../components/Reveal';
+import { StoryList } from '../components/StoryList';
+import { storiesIn } from '../data/siteContent';
 import { useLanguage } from '../i18n/LanguageContext';
 
 /**
@@ -11,7 +14,8 @@ import { useLanguage } from '../i18n/LanguageContext';
  */
 export function FlagshipInitiatives() {
   const { c } = useLanguage();
-  const { nok, nol } = c.initiatives.flagship;
+  const { nok, nol, programs } = c.initiatives.flagship;
+  const conducted = storiesIn('programs');
 
   return (
     <div className="space-y-6 lg:space-y-8">
@@ -124,6 +128,17 @@ export function FlagshipInitiatives() {
             </figure>
           </div>
         </article>
+      </Reveal>
+
+      {/* Programs already held, added by NGF's team in the control panel */}
+      <Reveal>
+        <section id="programs" aria-labelledby="programs-title" className="scroll-mt-28 rounded-lg bg-white border border-[#E6E6E1] border-t-4 border-t-[#CE272C] p-6 sm:p-8 lg:p-10">
+          <h3 id="programs-title" className="text-2xl sm:text-3xl font-bold text-[#111418] leading-tight">
+            {programs.title}
+          </h3>
+          <p className="mt-2.5 text-[15px] sm:text-base text-[#5E6470] leading-relaxed max-w-3xl">{programs.text}</p>
+          <div className="mt-6">{conducted.length ? <StoryList stories={conducted} /> : <PendingNote>{programs.emptyNote}</PendingNote>}</div>
+        </section>
       </Reveal>
     </div>
   );

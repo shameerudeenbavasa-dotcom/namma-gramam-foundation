@@ -92,3 +92,33 @@ Also raised: the English menu might touch the language switcher at 1280px. Measu
 
 - NGF to approve the short Tamil names in `menuTopics` (`content.ta.ts`); they are drafts.
 - Not yet tried in Safari or on a real phone or tablet; tested in Chrome only.
+
+## Events, programs, numbers and partners (recorded 2026-12-27)
+
+### What visitors will notice
+
+- A new **Events** page with Upcoming, Ongoing and Past Events. Events move between the three by themselves, by India's date.
+- **Join this event** on every event that is open, and **Join Events** on the home page while at least one is open.
+- **Programs We Conducted** at the bottom of Flagship Initiatives.
+- Numbers that count up on the home page. Hidden until NGF enters some.
+- A **Partners** page. Nothing links to it until the first partner is added in `src/data/partners.ts`.
+- On computers, the English menu now has its own row, like the Tamil one: seven titles do not fit beside the logo.
+
+### What admins and editors will notice
+
+- New screens **Events** and **Participants**. Participants can be filtered by event and downloaded for Excel.
+- Programs are added like stories: choose "Programs We Conducted" as the place.
+- The numbers are under Page text > Numbers on the home page. Use only numbers NGF can prove.
+- Deleting an event does not delete the people who joined it. Delete them under Participants when they are no longer needed.
+
+### For whoever maintains the site
+
+- Update the control panel before the website, or the Join form appears before the server can accept it.
+- NGF's edited texts are kept by position. Add new entries at the end of a list in `content.en.ts` and `content.ta.ts`, or saved
+  edits move to the wrong text.
+
+### Still open
+
+- NGF to approve the new Tamil texts, and the new privacy section "When you join an event".
+- Partner names, logos and links, with their permission.
+- Tested in Chrome on a Mac only, not in Safari or on a real phone.

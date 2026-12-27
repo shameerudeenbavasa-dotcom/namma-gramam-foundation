@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
 import { ORGANISATION_DATA } from './src/data/organisation';
+import { PARTNERS } from './src/data/partners';
 import { en } from './src/i18n/content.en';
 import { ta } from './src/i18n/content.ta';
 
@@ -15,12 +16,16 @@ const PAGES: [address: string, title: string, description: string][] = [
   ['/approach', en.pageTitles.approach, en.about.belief.paragraphs.join(' ')],
   ['/be-a-part-of-change', en.pageTitles.change, en.change.header.lead],
   ['/volunteer', en.pageTitles.volunteer, en.volunteer.header.lead],
+  ['/events', en.pageTitles.events, en.events.header.lead],
+  ['/partners', en.pageTitles.partners, en.partners.header.lead],
   ['/stories', en.pageTitles.stories, en.stories.intro.join(' ')],
   ['/contact', en.pageTitles.contact, en.contact.intro.join(' ')],
   ['/impact-and-transparency', en.pageTitles.impact, en.impact.header.lead],
   ['/privacy-policy', en.pageTitles.privacy, en.privacy.header.lead],
   ['/terms-and-conditions', en.pageTitles.terms, en.terms.header.lead],
 ];
+/** Pages with nothing on them yet: they work, but search engines are told to skip them. */
+const EMPTY = new Set(PARTNERS.length ? [] : ['/partners']);
 /** Addresses of the previous site, which App.tsx sends on to the new pages. */
 const OLD = { '/our-work': '/initiatives', '/our-focus': '/initiatives', '/get-involved': '/be-a-part-of-change' };
 
@@ -49,6 +54,7 @@ export function siteFiles(): Plugin {
           title,
           [
             `<meta name="description" content="${safe(description)}" />`,
+            ...(EMPTY.has(address) ? ['<meta name="robots" content="noindex" />'] : []),
             `<link rel="canonical" href="${SITE}${address}" />`,
             `<meta property="og:type" content="website" />`,
             `<meta property="og:site_name" content="${safe(en.brand.name)}" />`,
@@ -64,7 +70,7 @@ export function siteFiles(): Plugin {
       save('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
       save(
         'sitemap.xml',
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map(([a]) => `  <url><loc>${SITE}${a}</loc></url>`).join('\n')}\n</urlset>\n`,
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.filter(([a]) => !EMPTY.has(a)).map(([a]) => `  <url><loc>${SITE}${a}</loc></url>`).join('\n')}\n</urlset>\n`,
       );
       const { contact } = ORGANISATION_DATA;
       save('page-text.json', JSON.stringify({ en, ta, info: { email: contact.email, office: contact.registeredOffice } }));

@@ -64,13 +64,15 @@ async function save(path, body) {
 }
 
 /* ---------- what it can do ---------- */
-const JOBS = () => [[t('Add a new story', 'புதிய கதையைச் சேர்'), addStory], [t('Change a story', 'கதையை மாற்று'), editStory], [t('Change a picture on the website', 'இணையதளப் படத்தை மாற்று'), changePicture], [t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), changeWords], [t('Change contact details or links', 'தொடர்பு விவரங்களை அல்லது இணைப்புகளை மாற்று'), changeInfo], [t('Read messages from visitors', 'பார்வையாளர்களின் செய்திகளைப் படி'), readMessages], [t('See who wants to volunteer', 'தன்னார்வலர்களைப் பார்'), seeVolunteers], [t('Undo the last change', 'கடைசி மாற்றத்தைத் திரும்பப் பெறு'), undo]];
+const JOBS = () => [[t('Add a new story', 'புதிய கதையைச் சேர்'), addStory], [t('Change a story', 'கதையை மாற்று'), editStory], [t('Change a picture on the website', 'இணையதளப் படத்தை மாற்று'), changePicture], [t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), changeWords], [t('Change contact details or links', 'தொடர்பு விவரங்களை அல்லது இணைப்புகளை மாற்று'), changeInfo], [t('Read messages from visitors', 'பார்வையாளர்களின் செய்திகளைப் படி'), readMessages], [t('See who wants to volunteer', 'தன்னார்வலர்களைப் பார்'), seeVolunteers], [t('Add or change an event', 'நிகழ்வைச் சேர் அல்லது மாற்று'), openEvents], [t('See who joined an event', 'நிகழ்வில் சேர்ந்தவர்களைப் பார்'), seeParticipants], [t('Undo the last change', 'கடைசி மாற்றத்தைத் திரும்பப் பெறு'), undo]];
 const has = (s, ...w) => w.some((x) => s.includes(x));
 /** Works out what a typed request is about. */
 function understand(text) {
   const s = text.toLowerCase();
   if (has(s, 'password', 'login', 'sign in', 'கடவுச்சொல்', 'உள்நுழை')) return () => tell(t('Open the last tab at the top of this page to change your password. If you forgot it, the main admin can make a new link for you.', 'கடவுச்சொல்லை மாற்ற, மேலே உள்ள கடைசிப் பகுதியைத் திறங்கள். மறந்துவிட்டால், முதன்மை நிர்வாகி புதிய இணைப்பை உருவாக்கித் தருவார்.'));
   if (has(s, 'undo', 'mistake', 'wrong', 'go back', 'restore', 'bring back', 'திரும்ப', 'தவறு', 'மீட்')) return undo;
+  if (has(s, 'participant', 'joined', 'பங்கேற்பாள', 'சேர்ந்தவர்')) return seeParticipants;
+  if (has(s, 'event', 'நிகழ்வு')) return openEvents;
   if (has(s, 'message', 'enquir', 'inbox', 'who wrote', 'செய்திகளை', 'விசாரணை')) return readMessages;
   if (has(s, 'volunteer', 'registration', 'registered', 'தன்னார்வ') && !has(s, 'word', 'text', 'change', 'picture', 'photo', 'story', 'உரை', 'மாற்ற', 'படம்', 'கதை')) return seeVolunteers;
   if (has(s, 'email', 'address', 'phone', 'contact', 'facebook', 'instagram', 'youtube', 'whatsapp', 'linkedin', 'social', 'மின்னஞ்சல்', 'முகவரி', 'தொடர்பு', 'சமூக ஊடக')) return changeInfo;
@@ -200,6 +202,12 @@ async function readMessages() {
 }
 async function seeVolunteers() {
   await go('volunteers'); say(S.newVolunteers ? t(`I opened Volunteers. ${S.newVolunteers} new.`, `தன்னார்வலர்களைத் திறந்துள்ளேன். புதியவர்கள்: ${S.newVolunteers}.`) : t('I opened Volunteers. There are no new ones.', 'தன்னார்வலர்களைத் திறந்துள்ளேன். புதியவர்கள் இல்லை.'));
+}
+async function openEvents() {
+  await go('events'); say(t('I opened Events. Choose “Add an event”, or choose an event to change it.', 'நிகழ்வுகளைத் திறந்துள்ளேன். “நிகழ்வைச் சேர்” என்பதை அல்லது மாற்ற வேண்டிய நிகழ்வைத் தேர்ந்தெடுங்கள்.'));
+}
+async function seeParticipants() {
+  await go('participants'); say(S.newParticipants ? t(`I opened Participants. ${S.newParticipants} new.`, `பங்கேற்பாளர்களைத் திறந்துள்ளேன். புதியவர்கள்: ${S.newParticipants}.`) : t('I opened Participants. There are no new ones.', 'பங்கேற்பாளர்களைத் திறந்துள்ளேன். புதியவர்கள் இல்லை.'));
 }
 async function undo() {
   const x = S.history[0], { newest } = S; if (!x) return say(t('There is nothing to undo.', 'திரும்பப் பெற எதுவும் இல்லை.'));

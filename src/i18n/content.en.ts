@@ -55,6 +55,7 @@ export const en = {
     initiatives: 'Our Initiatives',
     approach: 'Our Approach',
     change: 'Be a Part of Change',
+    events: 'Events',
     stories: 'Stories',
     contact: 'Contact',
   },
@@ -73,6 +74,7 @@ export const en = {
       { id: 'livelihood', label: 'Livelihood' },
       { id: 'community', label: 'Community' },
       { id: 'flagship', label: 'Flagship Initiatives' },
+      { id: 'programs', label: 'Programs Conducted' },
     ],
     approach: [
       { id: 'six-steps', label: 'Six Steps' },
@@ -88,6 +90,8 @@ export const en = {
     approach: 'Our Approach — Namma Gramam Foundation',
     change: 'Be a Part of Change — Namma Gramam Foundation',
     volunteer: 'Volunteer Registration — Namma Gramam Foundation',
+    events: 'Events — Namma Gramam Foundation',
+    partners: 'Our Partners — Namma Gramam Foundation',
     stories: 'Stories — Namma Gramam Foundation',
     contact: 'Contact — Namma Gramam Foundation',
     impact: 'Impact & Transparency — Namma Gramam Foundation',
@@ -103,6 +107,7 @@ export const en = {
   },
 
   footer: {
+    partners: 'Our Partners',
     quickLinks: 'Quick Links',
     additionalLinks: 'Additional Links',
     contact: 'Contact',
@@ -126,6 +131,7 @@ export const en = {
       title: 'A community-centred approach to rural development.',
       link: 'More about us',
     },
+    impact: { eyebrow: 'Our impact', title: 'What we have done together' },
     belief: { eyebrow: 'Our guiding belief' },
     pillars: {
       eyebrow: 'Our focus areas',
@@ -318,6 +324,11 @@ export const en = {
       'Through these focus areas, Namma Gramam Foundation works towards strengthening individuals, creating opportunities and supporting sustainable community development.',
     jumpLabel: 'Jump to',
     flagship: {
+      programs: {
+        title: 'Programs We Conducted',
+        text: 'A look at the programs Namma Gramam Foundation has already organised with communities.',
+        emptyNote: 'Programs will be listed here as NGF adds them.',
+      },
       eyebrow: 'Flagship Initiatives',
       title: 'Our Flagship Initiatives',
       nok: {
@@ -739,6 +750,60 @@ export const en = {
     },
   },
 
+  /* ------------------------------------------------------------- EVENTS */
+  events: {
+    header: {
+      eyebrow: 'Events',
+      title: 'Events',
+      lead: 'See what is coming up, what is happening now and what we have done together. Everyone is welcome to join.',
+    },
+    join: 'Join this event',
+    joinEvents: 'Join Events',
+    allEvents: 'See all events',
+    closed: 'This event can no longer be joined. Please look at our other events.',
+    groups: [
+      { id: 'upcoming', title: 'Upcoming Events', text: 'Events planned for the coming days.', emptyNote: 'New events will be announced here.' },
+      { id: 'ongoing', title: 'Ongoing Events', text: 'Events happening now.', emptyNote: 'There is no event at the moment.' },
+      { id: 'past', title: 'Past Events', text: 'Events that have already taken place.', emptyNote: 'Events will be listed here after they have taken place.' },
+    ],
+    form: {
+      title: 'Join this event',
+      fields: {
+        name: 'Full Name',
+        phone: 'WhatsApp / Mobile Number',
+        city: 'Village / Town / City',
+        people: 'How many people are coming?',
+        email: 'Email Address (Optional)',
+        note: 'Anything we should know? (Optional)',
+      },
+      errors: {
+        city: 'Please enter your village, town or city.',
+        people: 'Please enter a number from 1 to 100.',
+      },
+      submit: 'Join',
+      sentTitle: 'Thank you for joining',
+      sentBody: 'Namma Gramam Foundation has received your details and will contact you if needed.',
+      again: 'Register another person',
+    },
+  },
+
+  /* ----------------------------------------------------------- PARTNERS */
+  partners: {
+    header: {
+      eyebrow: 'Partnerships',
+      title: 'Our Partners',
+      lead: 'The institutions and organisations we work with for inclusive and sustainable rural development.',
+    },
+    link: 'See our partners',
+    visit: 'Visit website',
+    emptyNote: 'Our partners will be listed here soon.',
+    cta: {
+      title: 'Would you like to work with us?',
+      text: 'We welcome institutions and organisations that share our commitment to rural communities.',
+      button: 'Partnership Enquiry',
+    },
+  },
+
   /* ------------------------------------------------------------- LEGAL */
   privacy: {
     header: { eyebrow: 'Legal', title: 'Privacy Policy', lead: 'How Namma Gramam Foundation handles information shared through this website.' },
@@ -769,6 +834,12 @@ export const en = {
         paragraphs: [
           'We do not sell or rent personal information. We share it only where needed to respond to you, or where required by law.',
           'You can ask us to access, correct or delete information you have shared with us by writing to our email address below.',
+        ],
+      },
+      {
+        heading: 'When you join an event',
+        paragraphs: [
+          'When you join an event, the details you enter (your name, phone number, village, town or city, the number of people coming and, if you give them, your email address and note) are saved on our own server together with the name of the event. Only people authorised by NGF can read them, to organise the event and to contact you about it. We keep them only for as long as we need them for this.',
         ],
       },
     ],

@@ -20,6 +20,7 @@ npm run dev
 | All English text | `src/i18n/content.en.ts` |
 | All Tamil text (same structure; TypeScript flags anything missing) | `src/i18n/content.ta.ts` |
 | Email, registered office, social links | `src/data/organisation.ts` |
+| Partners page: names, logos, links | `src/data/partners.ts`, with the logos in `public/assets/partners/` |
 | Images (logo, hero, pillar photos) | `public/assets/` and `src/assets/assetPaths.ts` |
 
 ## Still to be supplied by NGF
@@ -29,6 +30,8 @@ These spots are clearly marked on the site as "to be published" until the real c
 - **Leadership** — approved photographs and biographies.
 - **Leaders Who Inspire Change** — curated list and biographies.
 - **Namma Oor Kathai** — event photographs; **Stories** — verified stories.
+- **Partners** — names, logos and website links, with each partner's permission. Until `src/data/partners.ts` has one,
+  nothing links to `/partners` and search engines skip it.
 - **Reports & documents**, verified programme updates, social media accounts.
 - **Tamil translation approval** — the Tamil text is a draft and carries a notice saying so; remove
   `draftNoticeBadge`/`draftNoticeText` in `content.ta.ts` once approved.
@@ -36,14 +39,16 @@ These spots are clearly marked on the site as "to be published" until the real c
 
 ## Control panel
 
-NGF's own team changes stories, pictures and page text, and reads messages and volunteer registrations, at `/console/` (not linked from the site, sign-in needed).
+NGF's own team changes stories, programs, events, pictures, page text and the numbers on the home page, and reads messages,
+volunteer registrations and event participants, at `/console/` (not linked from the site, sign-in needed).
 The code is in `console/`; see `console/README.md`. What they save is kept on the server in `/var/lib/ngf`,
 never in this repository, so deploying the site does not overwrite it.
 
-## Contact form and volunteer registration
+## Contact form, volunteer registration and joining events
 
-The forms send to `/api/contact` and `/api/volunteer`, which the control panel's service answers. They are saved in
-`/var/lib/ngf/messages.json` and `volunteers.json`, and read under **Messages** and **Volunteers** in the panel.
+The forms send to `/api/contact`, `/api/volunteer` and `/api/event`, which the control panel's service answers. They are saved in
+`/var/lib/ngf/messages.json`, `volunteers.json` and `participants.json`, and read under **Messages**, **Volunteers** and
+**Participants** in the panel.
 A main admin can turn on email alerts there, under **People**. If saving fails, the form offers the visitor's own email app instead.
 
 ## Page addresses and search engines

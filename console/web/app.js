@@ -1,7 +1,8 @@
 // NGF control panel. Every label is written as t('English', 'தமிழ்').
 import { approve, toApprove } from './approve.js';
+import { eventForm, events } from './events.js';
 import { openHelp, setupHelp, unsaid } from './helper.js';
-import { alertsCard, fullNotes, messages, volunteers } from './messages.js';
+import { alertsCard, fullNotes, messages, participants, volunteers } from './messages.js';
 import { hasWords, loadWords, VIEWS } from './text.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,6 +28,7 @@ export function h(tag, props = {}, ...kids) {
 export const SECTIONS = [
   ['namma-oor-kathai', 'Namma Oor Kathai', 'நம்ம ஊர் கதை'], ['community-stories', 'Community Stories', 'சமூகக் கதைகள்'],
   ['perspectives', 'Perspectives & Articles', 'பார்வைகள் & கட்டுரைகள்'], ['news', 'News & Updates', 'செய்திகள் & புதுப்பிப்புகள்'],
+  ['programs', 'Programs We Conducted (Our Initiatives page)', 'நாங்கள் நடத்திய நிகழ்ச்சிகள் (முன்னெடுப்புகள் பக்கம்)'],
 ];
 export const PICTURES = [
   ['hero', 'Main picture', 'முதன்மைப் படம்', 'The large picture at the top of the home page, and on About Us', 'முகப்புப் பக்கத்தின் மேலே உள்ள பெரிய படம்; எங்களைப் பற்றி பக்கத்திலும் வரும்', 'ngf-hero-background-v4.webp'],
@@ -51,6 +53,8 @@ const ERRORS = {
   'wrong-old': () => t('Your current password is not right.', 'தற்போதைய கடவுச்சொல் சரியில்லை.'),
   'need-title': () => t('Write a title in English or Tamil.', 'ஆங்கிலத்திலோ தமிழிலோ ஒரு தலைப்பை எழுதுங்கள்.'),
   'need-date': () => t('Choose a date.', 'தேதியைத் தேர்ந்தெடுங்கள்.'),
+  'end-first': () => t('The last day is before the first day. Please check the dates.', 'கடைசி நாள் முதல் நாளுக்கு முன்னதாக உள்ளது. தேதிகளைச் சரிபாருங்கள்.'),
+  'bad-number': () => t('Write a whole number, such as 1500.', '1500 போன்ற ஒரு முழு எண்ணை எழுதுங்கள்.'),
   'need-name': () => t('Write a name of 2 to 40 letters.', '2 முதல் 40 எழுத்துகள் கொண்ட பெயரை எழுதுங்கள்.'),
   'too-long': () => t('This text is too long. Please shorten it.', 'உரை மிக நீளமாக உள்ளது. சுருக்குங்கள்.'),
   'too-big': () => t('This is too large to send. Try a smaller photo or shorter text.', 'இது அனுப்ப முடியாத அளவுக்குப் பெரியது. சிறிய படத்தை அல்லது உரையை முயலுங்கள்.'),
@@ -185,15 +189,15 @@ function shell(inside) {
 function draw() {
   if (onlyApproves() && tab !== 'account') tab = { view: 'approve' };
   shell(true); if (!$('help').hidden) $('helpBtn').hidden = true;
-  const tabs = onlyApproves() ? [] : [['home', t('Home', 'முகப்பு')], ['stories', t('Stories', 'கதைகள்')], ['pictures', t('Pictures', 'படங்கள்')], ['text', t('Page text', 'பக்க உரை')], ['messages', t('Messages', 'செய்திகள்')], ['volunteers', t('Volunteers', 'தன்னார்வலர்கள்')], ['changes', t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')], ['account', S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்')]];
-  $('tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { type: 'button', 'aria-current': tab === k || (typeof tab === 'object' && k === (tab.view ? 'text' : 'stories')) ? 'page' : null, onclick: () => go(k), id: 'tab-' + k }, l))); showCount();
+  const tabs = onlyApproves() ? [] : [['home', t('Home', 'முகப்பு')], ['stories', t('Stories', 'கதைகள்')], ['events', t('Events', 'நிகழ்வுகள்')], ['pictures', t('Pictures', 'படங்கள்')], ['text', t('Page text', 'பக்க உரை')], ['messages', t('Messages', 'செய்திகள்')], ['volunteers', t('Volunteers', 'தன்னார்வலர்கள்')], ['participants', t('Participants', 'பங்கேற்பாளர்கள்')], ['changes', t('Undo a change', 'மாற்றத்தைத் திரும்பப் பெறு')], ['account', S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்')]];
+  $('tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { type: 'button', 'aria-current': tab === k || (typeof tab === 'object' && k === (tab.tab || (tab.view ? 'text' : 'stories'))) ? 'page' : null, onclick: () => go(k), id: 'tab-' + k }, l))); showCount();
   const on = $('tabs').querySelector('[aria-current]'); if (on) $('tabs').scrollLeft = on.offsetLeft - ($('tabs').clientWidth - on.offsetWidth) / 2; // on a phone the row of tabs is wider than the screen
-  $('main').replaceChildren(...(tab.view === 'approve' ? approve() : tab.view ? VIEWS[tab.view](tab) : typeof tab === 'object' ? storyForm(tab) : { home, stories, pictures, text: VIEWS.text, messages, volunteers, changes, account }[tab]()));
+  $('main').replaceChildren(...(tab.view === 'approve' ? approve() : tab.view === 'event' ? eventForm(tab) : tab.view ? VIEWS[tab.view](tab) : typeof tab === 'object' ? storyForm(tab) : { home, stories, events, pictures, text: VIEWS.text, messages, volunteers, participants, changes, account }[tab]()));
 }
 
-/** Shows how many messages and volunteers are waiting. */
+/** Shows how many messages, volunteers and participants are waiting. */
 export function showCount() {
-  for (const [k, name, n] of [['messages', t('Messages', 'செய்திகள்'), S.newMessages], ['volunteers', t('Volunteers', 'தன்னார்வலர்கள்'), S.newVolunteers]]) $('tab-' + k)?.replaceChildren(name, n ? h('span', { className: 'count', 'aria-label': t(`${n} new`, `${n} புதியவை`) }, String(n)) : '');
+  for (const [k, name, n] of [['messages', t('Messages', 'செய்திகள்'), S.newMessages], ['volunteers', t('Volunteers', 'தன்னார்வலர்கள்'), S.newVolunteers], ['participants', t('Participants', 'பங்கேற்பாளர்கள்'), S.newParticipants]]) $('tab-' + k)?.replaceChildren(name, n ? h('span', { className: 'count', 'aria-label': t(`${n} new`, `${n} புதியவை`) }, String(n)) : '');
 }
 
 /* ---------- home ---------- */
@@ -202,10 +206,12 @@ function home() {
   return [h('h1', {}, t(`Welcome, ${S.me.name}`, `வணக்கம், ${S.me.name}`)), h('p', { className: 'note' }, t('What would you like to do?', 'என்ன செய்ய விரும்புகிறீர்கள்?')), ...fullNotes(),
     h('div', { className: 'tiles' }, ...(toApprove() ? [tile(t('Approve the Tamil text', 'தமிழ் உரைக்கு ஒப்புதல்'), t(`${toApprove()} waiting for NGF’s approval`, `NGF-இன் ஒப்புதலுக்காகக் காத்திருப்பவை: ${toApprove()}`), () => go({ view: 'approve' }))] : []), tile(t('Add a story', 'கதையைச் சேர்'), t('Write a new story with a photo', 'படத்துடன் புதிய கதையை எழுதுங்கள்'), () => go({ section: SECTIONS[0][0] })),
       tile(t('Change a story', 'கதையை மாற்று'), t(`${live} on the website, ${S.stories.length - live} not shown`, `இணையதளத்தில் ${live}, காட்டப்படாதவை ${S.stories.length - live}`), () => go('stories')),
+      tile(t('Add or change an event', 'நிகழ்வைச் சேர் அல்லது மாற்று'), t('Upcoming, ongoing and past events', 'வரவிருக்கும், நடைபெறும், நிறைவடைந்த நிகழ்வுகள்'), () => go('events')),
       tile(t('Change a picture', 'படத்தை மாற்று'), t('Pictures on the home page and other pages', 'முகப்பு மற்றும் பிற பக்கங்களில் உள்ள படங்கள்'), () => go('pictures')),
       tile(t('Change words on a page', 'பக்கத்தில் உள்ள உரையை மாற்று'), t('About Us, contact details, leaders and more', 'எங்களைப் பற்றி, தொடர்பு விவரங்கள், தலைமைக் குழு மற்றும் பல'), () => go('text')),
       tile(t('Read messages', 'செய்திகளைப் படி'), S.newMessages ? t(`${S.newMessages} new from the Contact page`, `தொடர்புப் பக்கத்திலிருந்து ${S.newMessages} புதியவை`) : t('No new messages', 'புதிய செய்திகள் இல்லை'), () => go('messages')),
       tile(t('See volunteers', 'தன்னார்வலர்களைப் பார்'), S.newVolunteers ? t(`${S.newVolunteers} new to contact`, `தொடர்புகொள்ள வேண்டிய புதியவர்கள்: ${S.newVolunteers}`) : t('No new registrations', 'புதிய பதிவுகள் இல்லை'), () => go('volunteers')),
+      tile(t('See who joined an event', 'நிகழ்வில் சேர்ந்தவர்களைப் பார்'), S.newParticipants ? t(`${S.newParticipants} new to contact`, `தொடர்புகொள்ள வேண்டிய புதியவர்கள்: ${S.newParticipants}`) : t('No new participants', 'புதிய பங்கேற்பாளர்கள் இல்லை'), () => go('participants')),
       tile(t('Help me step by step', 'படிப்படியாக உதவுங்கள்'), t('The assistant asks simple questions and makes the change with you', 'உதவியாளர் எளிய கேள்விகள் கேட்டு உங்களுடன் சேர்ந்து மாற்றுவார்'), () => openHelp()))];
 }
 
@@ -266,7 +272,7 @@ async function pictureDialog(id, p) {
 /* ---------- undo ---------- */
 export function told(x) {
   const n = typeof x.title === 'string' ? nameOf(PICTURES, x.title) : titleOf(x.title);
-  return { 'story-add': () => t(`Added the story “${n}”`, `“${n}” கதை சேர்க்கப்பட்டது`), 'story-edit': () => t(`Changed the story “${n}”`, `“${n}” கதை மாற்றப்பட்டது`), 'story-delete': () => t(`Deleted the story “${n}”`, `“${n}” கதை நீக்கப்பட்டது`), image: () => t(`Changed the picture “${n}”`, `“${n}” படம் மாற்றப்பட்டது`), 'image-reset': () => t(`Put back the original picture “${n}”`, `“${n}” பழைய படம் மீண்டும் வைக்கப்பட்டது`), text: () => t(`Changed the words in “${n}”`, `“${n}” உரை மாற்றப்பட்டது`), info: () => t('Changed the contact details and links', 'தொடர்பு விவரங்களும் இணைப்புகளும் மாற்றப்பட்டன'), leaders: () => t(`Changed the leaders: ${n}`, `தலைமைக் குழு மாற்றப்பட்டது: ${n}`), undo: () => t('Went back to an earlier version', 'முந்தைய நிலைக்குத் திரும்பியது') }[x.what]();
+  return { 'story-add': () => t(`Added the story “${n}”`, `“${n}” கதை சேர்க்கப்பட்டது`), 'story-edit': () => t(`Changed the story “${n}”`, `“${n}” கதை மாற்றப்பட்டது`), 'story-delete': () => t(`Deleted the story “${n}”`, `“${n}” கதை நீக்கப்பட்டது`), 'event-add': () => t(`Added the event “${n}”`, `“${n}” நிகழ்வு சேர்க்கப்பட்டது`), 'event-edit': () => t(`Changed the event “${n}”`, `“${n}” நிகழ்வு மாற்றப்பட்டது`), 'event-delete': () => t(`Deleted the event “${n}”`, `“${n}” நிகழ்வு நீக்கப்பட்டது`), counters: () => t('Changed the numbers on the home page', 'முகப்புப் பக்க எண்கள் மாற்றப்பட்டன'), image: () => t(`Changed the picture “${n}”`, `“${n}” படம் மாற்றப்பட்டது`), 'image-reset': () => t(`Put back the original picture “${n}”`, `“${n}” பழைய படம் மீண்டும் வைக்கப்பட்டது`), text: () => t(`Changed the words in “${n}”`, `“${n}” உரை மாற்றப்பட்டது`), info: () => t('Changed the contact details and links', 'தொடர்பு விவரங்களும் இணைப்புகளும் மாற்றப்பட்டன'), leaders: () => t(`Changed the leaders: ${n}`, `தலைமைக் குழு மாற்றப்பட்டது: ${n}`), undo: () => t('Went back to an earlier version', 'முந்தைய நிலைக்குத் திரும்பியது') }[x.what]();
 }
 export const when = (at) => new Date(at * 1000).toLocaleString(ui === 'ta' ? 'ta-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 function changes() {
@@ -287,7 +293,7 @@ function account() {
   const out = [h('h1', {}, S.people ? t('People', 'நபர்கள்') : t('My password', 'என் கடவுச்சொல்'))];
   if (S.people) {
     const [a, name] = input(t('Name', 'பெயர்'), { required: true, maxLength: 40 }), er = errP(), ok = h('button', { className: 'btn main' }, t('Make a link', 'இணைப்பை உருவாக்கு'));
-    let role = 'editor'; const ro = h('div', { className: 'opts' }), dr = () => ro.replaceChildren(...[['editor', t('Can change the website, read messages and see volunteers', 'இணையதளத்தை மாற்றலாம், செய்திகளையும் தன்னார்வலர்களையும் பார்க்கலாம்')], ['owner', t('Main admin: can also add people', 'முதன்மை நிர்வாகி: நபர்களையும் சேர்க்கலாம்')], ['approver', t('Can only approve the Tamil text. Sees nothing else', 'தமிழ் உரைக்கு ஒப்புதல் மட்டும் அளிக்கலாம். வேறு எதையும் பார்க்க முடியாது')]].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': role === v, onclick: () => { role = v; dr(); } }, l))); dr();
+    let role = 'editor'; const ro = h('div', { className: 'opts' }), dr = () => ro.replaceChildren(...[['editor', t('Can change the website, read messages, and see volunteers and participants', 'இணையதளத்தை மாற்றலாம், செய்திகளையும் தன்னார்வலர்களையும் பங்கேற்பாளர்களையும் பார்க்கலாம்')], ['owner', t('Main admin: can also add people', 'முதன்மை நிர்வாகி: நபர்களையும் சேர்க்கலாம்')], ['approver', t('Can only approve the Tamil text. Sees nothing else', 'தமிழ் உரைக்கு ஒப்புதல் மட்டும் அளிக்கலாம். வேறு எதையும் பார்க்க முடியாது')]].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': role === v, onclick: () => { role = v; dr(); } }, l))); dr();
     out.push(h('ul', { className: 'list', style: 'margin-top:18px' }, S.people.map((p) => { const e2 = errP(), me = p.name === S.me.name; return h('li', { className: 'item' }, h('div', {}, h('b', {}, p.name + (me ? t(' (you)', ' (நீங்கள்)') : '')), h('span', { className: 'note' }, (p.role === 'owner' ? t('Main admin', 'முதன்மை நிர்வாகி') : p.role === 'approver' ? t('Approver', 'ஒப்புதல் அளிப்பவர்') : t('Editor', 'திருத்துபவர்')) + (p.approved ? t(`, approved ${p.approved} texts`, `, ஒப்புதல் அளித்த உரைகள்: ${p.approved}`) : '') + (p.ready ? '' : t(', has not set a password yet', ', இன்னும் கடவுச்சொல் அமைக்கவில்லை'))), e2), !me && h('button', { type: 'button', className: 'link', onclick: (e) => busy(e.currentTarget, e2, () => showLink(p.name, p.role)) }, t('New link', 'புதிய இணைப்பு')), !me && h('button', { type: 'button', className: 'link', style: 'color:#a61b1b', onclick: async (e) => { const b = e.currentTarget; if (await sure(t(`Remove ${p.name}?`, `${p.name} அவர்களை நீக்கவா?`), t('They are signed out and cannot come back in. Their stories stay.', 'அவர் வெளியேற்றப்படுவார்; மீண்டும் நுழைய முடியாது. அவரது கதைகள் இருக்கும்.'), t('Remove', 'நீக்கு'))) busy(b, e2, async () => { await api('person-remove', { name: p.name }); await refresh(); }); } }, t('Remove', 'நீக்கு'))); })),
       h('form', { className: 'card', onsubmit: (e) => { e.preventDefault(); busy(ok, er, async () => { const n = name.value.trim(); if (S.people.some((p) => p.name.toLowerCase() === n.toLowerCase())) throw new Error(t('This person is already in the list. Use “New link”.', 'இவர் ஏற்கெனவே பட்டியலில் உள்ளார். “புதிய இணைப்பு” பயன்படுத்துங்கள்.')); await showLink(n, role); }); } }, h('h2', { style: 'margin-top:0' }, t('Add a person', 'நபரைச் சேர்')), a, h('div', { className: 'field' }, ro), er, h('div', { className: 'row' }, ok)));
   }

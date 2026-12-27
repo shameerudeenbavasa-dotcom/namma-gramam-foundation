@@ -29,13 +29,16 @@ export const HAS_SERVER = import.meta.env.BASE_URL === '/';
 /** A number for one filled-in form. The server uses it to save the form once, even if it is sent again after a lost reply. */
 export const newOnce = () => [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join('');
 
+/** The event can no longer be joined, although the page still showed the button. */
+export const CLOSED = 'closed';
+
 /** Saves a form on NGF's own server, where NGF's team reads it in the control panel. Gives up after 20 seconds, so the visitor can try again. */
-export async function sendToServer(form: 'contact' | 'volunteer', data: object) {
+export async function sendToServer(form: 'contact' | 'volunteer' | 'event', data: object) {
   const giveUp = new AbortController();
   const timer = window.setTimeout(() => giveUp.abort(), 20000);
   try {
     const res = await fetch(`/api/${form}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: giveUp.signal });
-    if (!res.ok) throw new Error('Delivery failed');
+    if (!res.ok) throw new Error(res.status === 409 ? CLOSED : 'Delivery failed');
   } finally {
     window.clearTimeout(timer);
   }

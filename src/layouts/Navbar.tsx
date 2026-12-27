@@ -149,8 +149,7 @@ function MobileItem({ item, open, onToggle }: { item: NavItem; open: boolean; on
 }
 
 export function Navbar() {
-  const { language, c } = useLanguage();
-  const isTamil = language === 'ta';
+  const { c } = useLanguage();
   const desktopShow = 'hidden xl:flex';
   const desktopHide = 'xl:hidden';
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -232,13 +231,6 @@ export function Navbar() {
               <BrandLogo size="sm" />
             </Link>
 
-            {/* Desktop Navigation (English: inline; Tamil: its own row below, as the labels are longer) */}
-            {!isTamil && (
-              <nav aria-label={c.common.primaryNavLabel} className={`${desktopShow} items-center gap-0.5 min-w-0`}>
-                {desktopLinks}
-              </nav>
-            )}
-
             {/* Desktop Language + Partner Button */}
             <div className={`${desktopShow} items-center gap-3 shrink-0`}>
               <LanguageSwitcher />
@@ -275,11 +267,10 @@ export function Navbar() {
           </div>
         </div>
 
-        {isTamil && (
-          <nav aria-label={c.common.primaryNavLabel} className="hidden xl:block border-t border-[#EEF0F7]">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1 h-12">{desktopLinks}</div>
-          </nav>
-        )}
+        {/* Desktop navigation: a row of its own, because seven titles do not fit next to the logo and the buttons */}
+        <nav aria-label={c.common.primaryNavLabel} className="hidden xl:block border-t border-[#EEF0F7]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1 h-12">{desktopLinks}</div>
+        </nav>
 
         {/* Draft notice shown only while the Tamil translation awaits NGF approval */}
         {c.common.draftNoticeBadge && (

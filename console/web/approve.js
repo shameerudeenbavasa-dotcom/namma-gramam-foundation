@@ -35,7 +35,7 @@ const BETTER = {
 const SKIP = /^home\.hero\.aria$|\.photosNote$|^about\.leadership\.people\./;
 const TAMIL = /[\u0b80-\u0bff]/;
 
-/** Everything to approve, by group. key: where the answer is kept. place: page text. own: a leader or a story. Otherwise: text of this panel. */
+/** Everything to approve, by group. key: where the answer is kept. place: page text. own: a leader, a story or an event. Otherwise: text of this panel. */
 function groups() {
   const site = (roots) => {
     const out = [];
@@ -56,6 +56,7 @@ function groups() {
     { name: ['Menu, footer and buttons', 'பட்டி, அடிப்பகுதி, பொத்தான்கள்'], items: site(['menuTopics', 'nav', 'common', 'footer', 'brand', 'pageTitles']) },
     { name: ['Leaders', 'தலைமைக் குழு'], items: leaders },
     { name: ['Stories on the website', 'இணையதளத்தில் உள்ள கதைகள்'], items: S.stories.filter((s) => s.live).flatMap((s) => [...own(s.title, `story.${s.id}.title`, true), ...own(s.body, `story.${s.id}.body`)]) },
+    { name: ['Events on the website', 'இணையதளத்தில் உள்ள நிகழ்வுகள்'], items: S.events.filter((e) => e.live).flatMap((e) => [...own(e.title, `event.${e.id}.title`, true), ...own(e.place, `event.${e.id}.place`, true), ...own(e.body, `event.${e.id}.body`)]) },
     { name: ['Control panel: newest texts', 'கட்டுப்பாட்டுப் பலகம்: புதிய உரைகள்'], panel: true, items: PANEL.map(([n, en, ta]) => ({ key: String(n), en, ta })) },
   ].filter((g) => g.items.length && !(g.panel && onlyApproves()));
 }

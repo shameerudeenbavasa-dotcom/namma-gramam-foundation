@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Link } from 'react-router-dom';
 import { OFFICIAL_ASSETS } from '../assets/assetPaths';
 import { ORGANISATION_DATA } from '../data/organisation';
-import { hasCustomHero } from '../data/siteContent';
+import { PARTNERS } from '../data/partners';
+import { anyToJoin, hasCustomHero, impactCounters } from '../data/siteContent';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
-import { contactLink } from '../i18n/routes';
+import { contactLink, PARTNERS_ROUTE } from '../i18n/routes';
 import '../styles/home.css';
+import { ImpactCounters } from '../sections/ImpactCounters';
 import { IdentityPhrase } from '../components/IdentityPhrase';
 
 /**
@@ -258,6 +260,13 @@ export function HomePage() {
           <p className="hero-desc fade" style={d(0.58)}>
             {h.hero.desc}
           </p>
+          {anyToJoin() ? (
+            <div className="hero-actions fade" style={d(0.66)}>
+              <Link className="btn btn-dark" to="/events">
+                {c.events.joinEvents}
+              </Link>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -293,6 +302,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ------------------------------------------------------------ Numbers */}
+      {impactCounters().length ? <ImpactCounters /> : null}
 
       {/* ----------------------------------------------------- Guiding belief */}
       <section className="sec belief-sec" style={{ backgroundImage: `url(${OFFICIAL_ASSETS.beliefBackground.src})` }}>
@@ -481,6 +493,11 @@ export function HomePage() {
             <Link className="btn btn-dark" style={{ alignSelf: 'flex-start' }} to={contactLink('partnership')}>
               {h.partners.button}
             </Link>
+            {PARTNERS.length ? (
+              <Link className="text-link" style={{ alignSelf: 'flex-start' }} to={PARTNERS_ROUTE}>
+                {c.partners.link} <Arrow />
+              </Link>
+            ) : null}
           </div>
           <div className="reveal" style={stagger(80)}>
             <ul className="rows">

@@ -46,7 +46,7 @@ button.item:hover{border-color:#586bb0}
 form.card,.card{background:#fff;border:1px solid #dcdcd4;border-radius:12px;padding:20px;margin-top:18px}
 label,.lbl{display:block;font-weight:650;margin-bottom:6px}
 label small,.lbl small{font-weight:400;color:#4f5561;font-size:15px;display:block}
-input[type=text],input[type=password],input[type=date],input[type=search],textarea{width:100%;min-height:50px;padding:10px 12px;border:2px solid #848a9c;border-radius:8px;background:#fff}
+input[type=text],input[type=password],input[type=date],input[type=search],input[type=time],select,textarea{width:100%;min-height:50px;padding:10px 12px;border:2px solid #848a9c;border-radius:8px;background:#fff}
 input,textarea{font-weight:400}
 textarea{min-height:210px;resize:vertical;line-height:1.6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -58,7 +58,7 @@ textarea{min-height:210px;resize:vertical;line-height:1.6}
 .bar{position:sticky;bottom:0;background:#fff;border-top:1px solid #dcdcd4;margin:22px -20px -20px;padding:14px 90px 14px 20px;border-radius:0 0 12px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .login{max-width:430px;margin:5vh auto 0}
 .seen{max-width:380px;border:1px solid #dcdcd4;border-radius:8px;overflow:hidden;background:#fafaf8}.seen img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.seen div{padding:16px}.seen h3{font-size:19px;line-height:1.35;margin:4px 0 8px}.seen p{white-space:pre-line;color:#4f5561;font-size:16px;margin-bottom:10px}
-dialog{border:0;border-radius:14px;padding:24px;width:min(560px,calc(100vw - 28px));max-height:88vh;overflow:auto}dialog::backdrop{background:rgba(17,20,24,.55)}dialog h2{margin-top:0}
+dialog{margin:auto;border:0;border-radius:14px;padding:24px;width:min(560px,calc(100vw - 28px));max-height:88vh;overflow:auto}dialog::backdrop{background:rgba(17,20,24,.55)}dialog h2{margin-top:0}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#135c31;color:#fff;font-weight:600;padding:14px 22px;border-radius:10px;z-index:60;max-width:calc(100vw - 32px)}
 #helpBtn{position:fixed;right:18px;bottom:18px;z-index:20;min-height:58px;padding:0 22px;border-radius:29px;background:#ce272c;color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.28)}
 #help{position:fixed;right:18px;bottom:18px;z-index:30;width:min(430px,calc(100vw - 24px));height:min(660px,calc(100vh - 36px));height:min(660px,calc(100dvh - 36px));background:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
