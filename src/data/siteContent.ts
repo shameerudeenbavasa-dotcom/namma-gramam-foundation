@@ -4,7 +4,7 @@ import { ORGANISATION_DATA } from './organisation';
 import { ta } from '../i18n/content.ta';
 import type { Language } from '../i18n/LanguageContext';
 
-/** Stories, pictures and page text that NGF's team changes in the control panel (console/), published as /content/site.json. */
+/** Stories, events, pictures and page text that NGF's team changes in the control panel (console/), published as /content/site.json. */
 type Words = Record<Language, string>;
 interface Photo {
   file: string;
@@ -20,8 +20,31 @@ export interface Story {
   body: Words;
   photo: Photo | null;
 }
+export interface SiteEvent {
+  id: string;
+  /** First and last day, such as 2027-01-15. The same for a one-day event. */
+  start: string;
+  end: string;
+  /** Such as 09:30, or empty. */
+  time: string;
+  title: Words;
+  place: Words;
+  body: Words;
+  photo: Photo | null;
+  /** NGF lets visitors join it. */
+  join: boolean;
+}
+export type EventGroup = 'upcoming' | 'ongoing' | 'past';
+interface Counter {
+  number: number;
+  plus: boolean;
+  label: Words;
+}
 interface SiteContentFile {
   stories: Story[];
+  /** Missing in a copy kept from before the website had them. */
+  events?: SiteEvent[];
+  counters?: Counter[];
   images: Partial<Record<'hero' | 'belief' | 'storytelling' | 'education' | 'livelihood' | 'community', Photo>>;
   /** Changed words, by their place in content.en.ts / content.ta.ts, such as "about.vision.text". */
   text?: Record<Language, Record<string, string | string[]>>;
@@ -172,6 +195,29 @@ export async function loadSiteContent() {
 export const hasCustomHero = () => !!site.images.hero;
 
 export const storiesIn = (section: string) => site.stories.filter((s) => s.section === section);
+
+/** The date in India, wherever the visitor is. */
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const groupOf = (e: SiteEvent): EventGroup => (e.end < today() ? 'past' : e.start > today() ? 'upcoming' : 'ongoing');
+const allEvents = () => site.events ?? [];
+/** The next one first; for past events, the latest first. */
+export const eventsIn = (group: EventGroup) => {
+  const found = allEvents().filter((e) => groupOf(e) === group);
+  return found.sort((a, b) => (group === 'past' ? -1 : 1) * (a.start + a.time).localeCompare(b.start + b.time));
+};
+export const findEvent = (id: string) => allEvents().find((e) => e.id === id);
+export const canJoin = (e: SiteEvent) => e.join && groupOf(e) !== 'past';
+export const anyToJoin = () => allEvents().some(canJoin);
+
+const locale = (lang: Language) => (lang === 'ta' ? 'ta-IN' : 'en-IN');
+export const eventDates = (e: SiteEvent, lang: Language) => {
+  const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale(lang), { day: 'numeric', month: 'long', year: 'numeric' });
+  return e.start === e.end ? day(e.start) : `${day(e.start)} – ${day(e.end)}`;
+};
+export const eventTime = (e: SiteEvent, lang: Language) =>
+  e.time ? new Date(`2000-01-01T${e.time}:00`).toLocaleTimeString(locale(lang), { hour: 'numeric', minute: '2-digit' }) : '';
+
+export const impactCounters = () => site.counters ?? [];
 
 /** Uses the other language when a story is not translated yet. */
 export const pick = (w: Words, lang: Language) => {

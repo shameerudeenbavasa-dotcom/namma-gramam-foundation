@@ -2,11 +2,11 @@
 """NGF control panel: lets NGF's own team change stories, pictures and page text. Python standard library only.
 
 Run:            DATA_DIR=/var/lib/ngf python3 server.py
-Invite someone: DATA_DIR=/var/lib/ngf python3 server.py invite "Name" owner|editor|approver   (prints a one-time link)
+Invite someone: DATA_DIR=/var/lib/ngf python3 server.py invite "Name" owner|editor   (prints a one-time link)
 
 Everything the public can read is under DATA_DIR/public, which nginx serves. Accounts, drafts and history are private.
 """
-import hashlib, hmac, json, os, re, secrets, smtplib, ssl, sys, threading, time, traceback
+import datetime, hashlib, hmac, json, os, re, secrets, smtplib, ssl, sys, threading, time, traceback
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,7 +19,8 @@ ORIGINS = {SITE, SITE.replace('://www.', '://') if '://www.' in SITE else SITE.r
 WEB = Path(__file__).resolve().parent / 'web'
 PUBLIC = DATA / 'public' / 'content'
 UPLOADS = PUBLIC / 'uploads'
-SECTIONS = ('namma-oor-kathai', 'community-stories', 'perspectives', 'news')
+SECTIONS = ('namma-oor-kathai', 'community-stories', 'perspectives', 'news', 'programs')  # programs: shown under Flagship Initiatives
+EVENT_WORDS = {'title': 160, 'place': 200, 'body': 20000}
 ENQUIRIES = ('general', 'volunteer', 'partnership', 'collaboration', 'other')
 STATUSES = ('school', 'college', 'working', 'business', 'other')
 SOCIAL = ('facebook', 'instagram', 'youtube', 'x', 'linkedin', 'whatsapp')
@@ -68,13 +69,16 @@ def waiting(sort):
 
 def content():
     """text: changed words by language and place; info: contact details and links; leaders: None means the built-in ones."""
-    return {'stories': [], 'images': {}, 'text': {'en': {}, 'ta': {}}, 'info': {}, 'leaders': None, **read('content.json', {})}
+    return {'stories': [], 'events': [], 'counters': [], 'images': {}, 'text': {'en': {}, 'ta': {}}, 'info': {}, 'leaders': None, **read('content.json', {})}
 
 
 def publish(c):
     live = [{k: s[k] for k in ('id', 'section', 'date', 'title', 'body', 'photo')} for s in c['stories'] if s['live']]
     live.sort(key=lambda s: s['date'], reverse=True)
-    write(PUBLIC / 'site.json', {**content(), **c, 'stories': live}, 0o644)
+    c = {**content(), **c}
+    events = [{k: e[k] for k in ('id', 'start', 'end', 'time', 'title', 'place', 'body', 'photo', 'join')} for e in c['events'] if e['live']]
+    events.sort(key=lambda e: (e['start'], e['time']))
+    write(PUBLIC / 'site.json', {**c, 'stories': live, 'events': events}, 0o644)
 
 
 def change(user, what, title, edit, **more):
@@ -146,22 +150,6 @@ def text_value(v):
     return words({'en': v}, 3000)['en']
 
 
-def tamil_of(c, path):
-    """The words of a story, or of a leader changed in the panel, that this place stands for. None: ordinary page text."""
-    k = path.split('.')
-    if k[0] == 'story':
-        s = next((s for s in c['stories'] if len(k) == 3 and s['id'] == k[1] and s['live'] and k[2] in ('title', 'body')), None)
-        if not s:
-            raise Bad('gone', 409)
-        s['updated'] = str(time.time_ns())
-        return s[k[2]]
-    if path.startswith('about.leadership.people.') and c['leaders'] is not None:
-        if len(k) != 5 or not k[3].isdigit() or int(k[3]) >= len(c['leaders']) or k[4] not in ('name', 'role', 'bio'):
-            raise Bad('gone', 409)
-        return c['leaders'][int(k[3])][k[4]]
-    return None
-
-
 def link(v):
     v = words({'en': v}, 400)['en']
     if v and not re.fullmatch(r'https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?([/?#][^\s<>"\\]*)?', v):
@@ -185,10 +173,10 @@ def info(v):
     return out
 
 
-def person(b):
-    """What both forms on the website ask for. The website checks these too, with friendlier words."""
+def person(b, need_email=True):
+    """What every form on the website asks for. The website checks these too, with friendlier words."""
     m = {'name': line(b.get('name'), 120), 'email': line(b.get('email'), 160), 'phone': line(b.get('phone'), 40)}
-    if not m['name'] or not re.fullmatch(r'[^\s@<>?&"]+@[^\s@<>?&"]+\.[^\s@<>?&"]+', m['email']):
+    if not m['name'] or (need_email or m['email']) and not re.fullmatch(r'[^\s@<>?&"]+@[^\s@<>?&"]+\.[^\s@<>?&"]+', m['email']):
         raise Bad('invalid')
     if not re.fullmatch(r'\+?[\d\s()-]+', m['phone'], re.A) or not 10 <= len(re.sub(r'\D', '', m['phone'])) <= 15:
         raise Bad('invalid')
@@ -225,9 +213,66 @@ def volunteer(b):
     return m
 
 
+def today():
+    """The date in India, wherever the server is."""
+    return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).date().isoformat()
+
+
+def participant(b):
+    """Someone who wants to join an event. Many villagers have no email address, so it may be left empty.
+    The event's title and date are kept with it, so the list stays readable when the event is changed or deleted."""
+    e = next((e for e in content()['events'] if e['id'] == b.get('event')), None)
+    if not e or not e['live'] or not e['join'] or e['end'] < today():
+        raise Bad('event-closed', 409)
+    n = b.get('people')
+    if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 100:
+        raise Bad('invalid')
+    m = {**person(b, need_email=False), 'city': line(b.get('city'), 120), 'people': n, 'note': words({'en': b.get('note')}, 1000)['en'],
+         'event': e['id'], 'eventTitle': e['title'], 'eventDate': e['start']}
+    if not m['city']:
+        raise Bad('invalid')
+    return m
+
+
 # What visitors send: the file it is kept in, what checks it, and how many one address may send in 15 minutes and in a day.
-# Volunteers often register together on one school or college connection, so they get more.
-INBOX = {'message': ('messages.json', message, 10, 30), 'volunteer': ('volunteers.json', volunteer, 60, 300)}
+# Volunteers and participants often register together on one school or college connection, so they get more.
+INBOX = {'message': ('messages.json', message, 10, 30), 'volunteer': ('volunteers.json', volunteer, 60, 300), 'participant': ('participants.json', participant, 60, 300)}
+FORMS = {'/api/contact': 'message', '/api/volunteer': 'volunteer', '/api/event': 'participant'}
+
+
+def event_date(v):
+    try:
+        if isinstance(v, str) and re.fullmatch(r'20\d\d-\d\d-\d\d', v, re.A):
+            return datetime.date.fromisoformat(v).isoformat()
+    except ValueError:
+        pass
+    raise Bad('need-date')
+
+
+def event(b):
+    """An event as typed in the panel. Whether it is past, ongoing or upcoming follows from its dates."""
+    e = {'live': b.get('live'), 'join': b.get('join'), 'start': event_date(b.get('start')), 'end': event_date(b.get('end') or b.get('start')), 'time': b.get('time') or '',
+         **{k: words(b.get(k), n, k == 'title') for k, n in EVENT_WORDS.items()}, 'photo': photo(b.get('photo'))}
+    if not isinstance(e['live'], bool) or not isinstance(e['join'], bool) or not isinstance(e['time'], str) or not re.fullmatch(r'(([01]\d|2[0-3]):[0-5]\d)?', e['time'], re.A):
+        raise Bad('invalid')
+    if e['end'] < e['start']:
+        raise Bad('end-first')
+    return e
+
+
+def counters(v):
+    """The numbers on the home page. An empty list hides them."""
+    if not isinstance(v, list) or len(v) > 6:
+        raise Bad('invalid')
+    out = []
+    for x in v:
+        if not isinstance(x, dict) or not isinstance(x.get('plus'), bool):
+            raise Bad('invalid')
+        n = x.get('number')
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 999_999_999:
+            raise Bad('bad-number')
+        out.append({'number': n, 'plus': x['plus'], 'label': words(x.get('label'), 80, True)})
+    return out
 
 
 def leaders(v):
@@ -277,7 +322,7 @@ def send_mail(c, subject, text):
 
 
 def send_alerts():
-    """Says how many messages and volunteers are new, never who they are. Returns how long to wait before looking again."""
+    """Says how many messages, volunteers and participants are new, never who they are. Returns how long to wait before looking again."""
     c, now = alerts(), time.time()
     if not c:
         return 3600
@@ -290,8 +335,8 @@ def send_alerts():
     due = c['tried'] + (GAP * 6 if c['problem'] == 'mail-login' else GAP)
     if now < due:
         return due - now
-    en = [f'{n[k]} new {w}{"s" if n[k] > 1 else ""}' for k, w in (('message', 'message'), ('volunteer', 'volunteer registration')) if n[k]]
-    ta = [f'{w}: {n[k]}' for k, w in (('message', 'புதிய செய்திகள்'), ('volunteer', 'புதிய தன்னார்வலர் பதிவுகள்')) if n[k]]
+    en = [f'{n[k]} new {w}{"s" if n[k] > 1 else ""}' for k, w in (('message', 'message'), ('volunteer', 'volunteer registration'), ('participant', 'event registration')) if n[k]]
+    ta = [f'{w}: {n[k]}' for k, w in (('message', 'புதிய செய்திகள்'), ('volunteer', 'புதிய தன்னார்வலர் பதிவுகள்'), ('participant', 'புதிய நிகழ்வுப் பதிவுகள்')) if n[k]]
     try:
         room = 'The list is nearly full. Please delete old entries in the panel.\nபட்டியல் கிட்டத்தட்ட நிரம்பிவிட்டது. பலகத்தில் பழையவற்றை நீக்குங்கள்.\n\n' if full else ''
         refused = send_mail(c, 'NGF website: ' + ', '.join(en), f'{" and ".join(en)} on the NGF website.\n{", ".join(ta)}\n\n{room}Sign in to read / படிக்க உள்நுழைக:\n{SITE}/console/\n')
@@ -330,7 +375,7 @@ def set_alerts(b):
         raise Bad('need-app-password')
     if not c['password'].isascii():
         raise Bad('mail-login')
-    refused = send_mail(c, 'NGF website: email alerts are on', f'You will get an email like this when someone sends a message or registers as a volunteer.\nயாராவது செய்தி அனுப்பும்போது அல்லது தன்னார்வலராகப் பதிவு செய்யும்போது உங்களுக்கு இதுபோன்ற மின்னஞ்சல் வரும்.\n\n{SITE}/console/\n')
+    refused = send_mail(c, 'NGF website: email alerts are on', f'You will get an email like this when someone sends a message, registers as a volunteer or joins an event.\nயாராவது செய்தி அனுப்பும்போது, தன்னார்வலராகப் பதிவு செய்யும்போது அல்லது நிகழ்வில் சேரும்போது உங்களுக்கு இதுபோன்ற மின்னஞ்சல் வரும்.\n\n{SITE}/console/\n')
     if refused:
         raise Bad('mail-to')
     with LOCK:
@@ -392,7 +437,7 @@ def person_id(name):
 
 def invite(name, role):
     """Makes a one-time link where the person chooses their own password. For someone who exists it is a reset."""
-    if role not in ('owner', 'editor', 'approver'):
+    if role not in ('owner', 'editor'):
         raise Bad('invalid')
     key, name = person_id(name)
     token = secrets.token_urlsafe(24)
@@ -409,7 +454,7 @@ def invited(people, token):
     want = sha(str(token or ''))
     for key, p in people.items():
         i = p.get('invite')
-        if i and i['until'] > time.time() and hmac.compare_digest(i['hash'], want):
+        if i and p['role'] != 'approver' and i['until'] > time.time() and hmac.compare_digest(i['hash'], want):
             return key
     raise Bad('bad-link', 403)
 
@@ -492,7 +537,7 @@ class Handler(BaseHTTPRequestHandler):
                 all_, k = read('sessions.json', {}), sha(m[1])
                 s = all_.get(k)
                 p = s and read('people.json', {}).get(s['who'])
-                if s and p and s['until'] > time.time():
+                if s and p and p['role'] != 'approver' and s['until'] > time.time():
                     if s['until'] < time.time() + IDLE - 600:  # still in use: keep it going
                         s['until'] = int(time.time()) + IDLE
                         write(DATA / 'sessions.json', all_)
@@ -552,30 +597,23 @@ class Handler(BaseHTTPRequestHandler):
         p = self.path.split('?')[0]
         if p == '/console/api/state':
             key, me = self.who()
-            if me['role'] == 'approver':  # only what is on the website already, and the answers about it
-                c = content()
-                live = [s for s in c['stories'] if s['live']]
-                gone = {'story.' + s['id'] for s in c['stories'] if not s['live']}
-                return self.send(200, {'me': {'name': me['name'], 'role': me['role']}, **c, 'stories': live, 'people': None, 'history': [],
-                                       'approvals': {k: v for k, v in read('approvals.json', {}).items() if not k.isdigit() and '.'.join(k.split('.')[:2]) not in gone}})
             people, a = read('people.json', {}), alerts()
             past = read('history.json', [])
             last = past[-1] if past else None
             brief = lambda h: {k: h[k] for k in ('id', 'at', 'who', 'what', 'title')}
-            new, kept = zip(*(waiting(k) for k in ('message', 'volunteer')))
+            count = {k: waiting(k) for k in INBOX}
             return self.send(200, {
                 'alerts': {'on': bool(a), 'problem': a['problem'] if a else '', **({'from': a['from'], 'to': a['to']} if a and me['role'] == 'owner' else {})},
-                'me': {'name': me['name'], 'role': me['role']}, **content(), 'approvals': read('approvals.json', {}), 'newMessages': new[0], 'newVolunteers': new[1],
-                'nearlyFull': {'message': kept[0] >= NEARLY_FULL, 'volunteer': kept[1] >= NEARLY_FULL}, 'room': {'message': MAX_MESSAGES - kept[0], 'volunteer': MAX_MESSAGES - kept[1]}, 'most': MAX_MESSAGES, 'nearly': NEARLY_FULL,
+                'me': {'name': me['name'], 'role': me['role']}, **content(), 'newMessages': count['message'][0], 'newVolunteers': count['volunteer'][0], 'newParticipants': count['participant'][0],
+                'nearlyFull': {k: n[1] >= NEARLY_FULL for k, n in count.items()}, 'room': {k: MAX_MESSAGES - n[1] for k, n in count.items()}, 'today': today(), 'most': MAX_MESSAGES, 'nearly': NEARLY_FULL,
                 'history': [brief(h) for h in in_effect(past)[::-1][:40]], 'newest': last and last['id'],
                 # the last thing done was an undo: it can be taken back
                 'undone': brief(last) if last and 'back' in last and not any(h['id'] == last['back'] and 'back' in h for h in past) else None,
-                'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash']), 'approved': sum(v['who'] == x['name'] for v in read('approvals.json', {}).values())} for x in people.values()] if me['role'] == 'owner' else None})
-        if p in ('/console/api/messages', '/console/api/volunteers'):
-            if self.who()[1]['role'] == 'approver':
-                raise Bad('not-allowed', 403)
+                'people': [{'name': x['name'], 'role': x['role'], 'ready': bool(x['hash'])} for x in people.values()] if me['role'] == 'owner' else None})
+        if p in ('/console/api/messages', '/console/api/volunteers', '/console/api/participants'):
+            self.who()
             return self.send(200, {'list': read(INBOX[p[len('/console/api/'):-1]][0], [])[::-1]})
-        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/approve.js': 'approve.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/messages.js': 'messages.js', '/console/style.css': 'style.css'}.get(p)
+        name = {'/console/': 'index.html', '/console/app.js': 'app.js', '/console/events.js': 'events.js', '/console/helper.js': 'helper.js', '/console/text.js': 'text.js', '/console/messages.js': 'messages.js', '/console/style.css': 'style.css'}.get(p)
         if not name:
             raise Bad('not-found', 404)
         f = WEB / name
@@ -632,15 +670,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def post(self):
         p = self.path.split('?')[0]
-        if p in ('/api/contact', '/api/volunteer'):
-            return self.contact('message' if p == '/api/contact' else 'volunteer')
+        if p in FORMS:
+            return self.contact(FORMS[p])
         if not p.startswith('/console/api/') or self.headers.get('X-NGF') != '1':  # other websites cannot send this header
             raise Bad('not-found', 404)
         p = p[len('/console/api/'):]
         open_ = p in ('login', 'setup-name', 'setup')
         key, me = (None, None) if open_ else self.who()  # who is asking comes first: a stranger's request is never read into memory
-        if me and me['role'] == 'approver' and p not in ('approve', 'password', 'logout'):
-            raise Bad('not-allowed', 403)
         if p == 'upload':
             return self.upload()
         raw = self.body(MAX_OPEN if open_ else MAX_JSON)
@@ -658,6 +694,8 @@ class Handler(BaseHTTPRequestHandler):
             h = pw_hash(str(b.get('password') or '')[:200], who['salt'] if who and who['hash'] else '00' * 16)
             if not who or not who['hash'] or not hmac.compare_digest(h, who['hash']):
                 raise Bad('wrong-login', 403)
+            if who['role'] == 'approver':  # an account from when NGF approved the Tamil texts: it never becomes more than that by itself
+                raise Bad('not-allowed', 403)
             forget()
             return self.send(200, {'ok': 1}, extra=[self.cookie(new_session(key), IDLE * 3)])
         if p in ('setup-name', 'setup'):
@@ -745,6 +783,40 @@ class Handler(BaseHTTPRequestHandler):
                     raise Bad('gone', 409)
                 change(by, 'story-delete', s['title'], lambda c: c.update(stories=[x for x in c['stories'] if x['id'] != s['id']]))
             return self.send(200, {'ok': 1})
+        if p == 'event':
+            e, eid = event(b), b.get('id')
+
+            def edit(c):
+                e['updated'] = str(time.time_ns())
+                if not eid:
+                    if len(c['events']) >= 500:
+                        raise Bad('full')
+                    e.update(id=secrets.token_hex(6), made=e['updated'], once=once(b))
+                    c['events'].append(e)
+                    return e
+                old = next((x for x in c['events'] if x['id'] == eid), None)
+                if not old:
+                    raise Bad('gone', 409)
+                if old['updated'] != b.get('updated'):  # someone else saved it in the meantime
+                    raise Bad('changed', 409)
+                old.update(e)
+                return old
+            with LOCK:
+                events = content()['events']
+                if not eid and once(b):
+                    first = next((x for x in events if x.get('once') == once(b)), None)
+                    if first:  # saved before, but the reply was lost: carry on with that one
+                        eid, b['updated'] = first['id'], first['made']
+                now = next((x for x in events if x['id'] == eid), None) if eid else None
+                out = now if now and all(now[k] == e[k] for k in e) else change(by, 'event-edit' if eid else 'event-add', e['title'], edit)
+            return self.send(200, {'ok': 1, 'event': out})
+        if p == 'event-delete':
+            with LOCK:
+                e = next((x for x in content()['events'] if x['id'] == b.get('id')), None)
+                if not e:
+                    raise Bad('gone', 409)
+                change(by, 'event-delete', e['title'], lambda c: c.update(events=[x for x in c['events'] if x['id'] != e['id']]))
+            return self.send(200, {'ok': 1})
         if p == 'image':
             slot = b.get('slot')
             if slot not in SLOTS:
@@ -752,25 +824,17 @@ class Handler(BaseHTTPRequestHandler):
             ph = photo(b.get('photo'))
             change(by, 'image' if ph else 'image-reset', slot, lambda c: c['images'].__setitem__(slot, ph) if ph else c['images'].pop(slot, None))
             return self.send(200, {'ok': 1})
-        if p in ('text', 'approve'):
+        if p == 'text':
             todo = b.get('changes')
-            if not isinstance(todo, list) or not (p == 'text') <= len(todo) <= 120:
+            if not isinstance(todo, list) or not 1 <= len(todo) <= 120:
                 raise Bad('invalid')
             for x in todo:
                 if not isinstance(x, dict) or x.get('lang') not in ('en', 'ta') or not re.fullmatch(r'[A-Za-z]{2,30}(\.[A-Za-z0-9]{1,30}){1,6}', str(x.get('path'))):
                     raise Bad('invalid')
-                x['value'] = (words({'ta': x.get('value')}, 20000)['ta'] if x['path'].startswith('story.') else text_value(x.get('value')))
+                x['value'] = text_value(x.get('value'))
 
             def edit(c):
                 for x in todo:
-                    own = tamil_of(c, x['path']) if p == 'approve' else None
-                    if own:  # a leader or a story, kept outside the page text
-                        if own['ta'] not in (x.get('was'), x['value']):
-                            raise Bad('changed', 409)
-                        if len(x['value'] or '') > {'title': 160, 'name': 80, 'role': 120, 'bio': 3000}.get(x['path'].split('.')[-1], 20000):
-                            raise Bad('too-long')
-                        own['ta'] = x['value'] or ''
-                        continue
                     now = c['text'][x['lang']]
                     if now.get(x['path']) not in (x.get('was'), x['value']):  # someone else saved it in the meantime
                         raise Bad('changed', 409)
@@ -778,35 +842,10 @@ class Handler(BaseHTTPRequestHandler):
                         now.pop(x['path'], None)
                     else:
                         now[x['path']] = x['value']
-            if p == 'text':
-                change(by, 'text', words(b.get('title'), 200), edit)
-                return self.send(200, {'ok': 1})
-            # approving Tamil text (web/approve.js); a correction to the website is saved together with its approval
-            items = b.get('items')
-            if not isinstance(items, list) or not 1 <= len(items) <= 120 or not all(isinstance(x, dict) and re.fullmatch(r'\d{1,2}|[A-Za-z]{2,30}(\.[A-Za-z0-9]{1,30}){1,6}', str(x.get('key'))) for x in items):
-                raise Bad('invalid')
-            keys = {str(x['key']) for x in items}
-            if not all(x['lang'] == 'ta' and x['path'] in keys for x in todo) or (me['role'] == 'approver' and any(k.isdigit() for k in keys)):
-                raise Bad('invalid')
-            new = {str(x['key']): words({'ta': x.get('text')}, 21000, True)['ta'] for x in items}
-            with LOCK:
-                all_ = read('approvals.json', {})
-                for x in items:
-                    old = all_.get(str(x['key']))
-                    if old and old['at'] != x.get('seen') and old['text'] != new[str(x['key'])]:  # a colleague answered in the meantime
-                        raise Bad('changed', 409)
-                if todo:
-                    change(by, 'text', words(b.get('title'), 200), edit)
-                at = int(time.time())
-                for k, text in new.items():
-                    if all_.get(k, {}).get('text') != text:
-                        all_[k] = {'text': text, 'who': by, 'at': at}
-                if len(all_) > 2000:
-                    raise Bad('full')
-                write(DATA / 'approvals.json', all_)
+            change(by, 'text', words(b.get('title'), 200), edit)
             return self.send(200, {'ok': 1})
-        if p in ('info', 'leaders'):
-            value = {'info': info, 'leaders': leaders}[p](b.get('value'))
+        if p in ('info', 'leaders', 'counters'):
+            value = {'info': info, 'leaders': leaders, 'counters': counters}[p](b.get('value'))
 
             def edit(c):
                 if c[p] not in (b.get('was'), value):
@@ -814,7 +853,7 @@ class Handler(BaseHTTPRequestHandler):
                 c[p] = value
             change(by, p, words(b.get('title'), 200), edit)
             return self.send(200, {'ok': 1})
-        if p in ('message-clear', 'volunteer-clear'):  # only the finished ones that were on the screen
+        if p in ('message-clear', 'volunteer-clear', 'participant-clear'):  # only the finished ones that were on the screen
             ids, file = b.get('ids'), INBOX[p.split('-')[0]][0]
             if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
                 raise Bad('invalid')
@@ -822,7 +861,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 write(DATA / file, [m for m in read(file, []) if not (m['done'] and m['id'] in ids)])
             return self.send(200, {'ok': 1})
-        if p in ('message-done', 'message-delete', 'volunteer-done', 'volunteer-delete'):
+        if p in ('message-done', 'message-delete', 'volunteer-done', 'volunteer-delete', 'participant-done', 'participant-delete'):
             sort, act = p.split('-')
             with LOCK:
                 all_ = read(INBOX[sort][0], [])
