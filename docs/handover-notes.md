@@ -7,6 +7,8 @@ Points to carry into the NGF handover document. Newest first.
 - The website and the control panel (`/console/`) are at https://www.nammagramam.org. The address without `www` leads there too.
 - At GoDaddy only the `A` record `@` was changed, from GoDaddy's own site builder to `140.245.240.141`. NGF's email records stayed as they were.
 - The old preview address `ngf.euvantage.co.in` forwards to the new one until it is closed.
+- NGF's previous GoDaddy site left a helper in visitors' browsers that kept showing the old page. `public/sw.js` removes it. Keep that
+  file for at least a year.
 - The certificate renews by itself. **The domain does not:** it expires on 9 February 2027, and GoDaddy showed auto-renew as off.
 
 ## Moving leaves on the hero photo (recorded 2026-12-30)
