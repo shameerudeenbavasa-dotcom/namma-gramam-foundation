@@ -217,7 +217,7 @@ section { scroll-margin-top: 86px; }
   background-position: calc(var(--bx) * 100%) calc(var(--by) * 100%);
 }
 
-/* Swaying branch: a box sized and placed exactly like the cover-scaled 1024x822 hero photo */
+/* Swaying branch: a box sized and placed exactly like the cover-scaled hero photo (--pw by --ph pixels) */
 .hero-branch-frame {
   position: absolute;
   inset: 0;
@@ -227,12 +227,12 @@ section { scroll-margin-top: 86px; }
   container-type: size;
 }
 .hero-photo-box {
-  --iw: max(100cqw, 100cqh * 1024 / 822);
+  --iw: max(100cqw, 100cqh * var(--pw) / var(--ph));
   position: absolute;
   width: var(--iw);
-  height: calc(var(--iw) * 822 / 1024);
+  height: calc(var(--iw) * var(--ph) / var(--pw));
   left: calc((100cqw - var(--iw)) * var(--bx));
-  top: calc((100cqh - var(--iw) * 822 / 1024) * var(--by));
+  top: calc((100cqh - var(--iw) * var(--ph) / var(--pw)) * var(--by));
 }
 /* Top-left canopy hanging from the photo's top edge: three clusters, each pivoting where it hangs
    (photo x 60, 305 and 470), swinging slightly out of step. */
@@ -246,13 +246,11 @@ section { scroll-margin-top: 86px; }
 .hero-canopy.c2 { transform-origin: 38% 0%; --amp: 3.6deg; --dur: 4.4s; --delay: -2.6s; }
 .hero-canopy.c3 { transform-origin: 44% 0%; --amp: 4.2deg; --dur: 4.9s; --delay: -.4s; }
 
-/* Branch cut-out at x 0, y 535, 108x165 px of the photo. It pivots where it meets the field at the
-   left edge (y 692); the photo keeps the branch base below that, and the cut-out fades into it. */
+/* Branch cut-out at the photo's left edge, placed in HomePage.tsx. It pivots where it meets the field at the
+   left edge; the photo keeps the branch base below that, and the cut-out fades into it. */
 .hero-branch {
   position: absolute;
   left: 0;
-  top: calc(535 / 822 * 100%);
-  width: calc(108 / 1024 * 100%);
   transform-origin: 0% 95%;
   animation: branch-sway 5s ease-in-out infinite;
 }

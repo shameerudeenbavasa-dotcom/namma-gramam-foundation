@@ -2,6 +2,12 @@
 
 Points to carry into the NGF handover document. Newest first.
 
+## Moving leaves on the hero photo (recorded 2026-12-30)
+
+The leaves sway on NGF's own hero photo, as they did on the original one. They are cut out of that photo (`ngf-hero2-*.webp`), so
+they fit only that file, named in `src/data/siteContent.ts`. If NGF uploads another main picture, it is shown without swaying
+leaves until new cut-outs are made. Visitors who turned animations off see the photo without movement.
+
 ## Sections that can be hidden (recorded 2026-12-30)
 
 NGF asked to hide three sections for now, with a switch in the control panel to bring each one back:

@@ -195,8 +195,15 @@ export async function loadSiteContent() {
   });
 }
 
-/** The swaying branches are cut from the original hero photo, so they only fit that one. */
-export const hasCustomHero = () => !!site.images.hero;
+/** NGF's hero photo of December 2026, uploaded in the control panel. */
+const NGF_HERO = 'fa9924bc563b505d4ab7e21f.jpg';
+/** The swaying leaves are cut from one photo, so each set fits only that photo. Any other photo is shown without them. */
+export const heroLeaves = () => {
+  const { hero, heroCanopy, heroBranch, hero2Background, hero2Canopy, hero2Branch } = OFFICIAL_ASSETS;
+  const file = site.images.hero?.file;
+  if (!file) return { background: hero.src, width: hero.width, height: hero.height, canopy: heroCanopy, canopyTop: 0, branch: heroBranch, branchLeft: 0, branchTop: 535 };
+  return file === NGF_HERO ? { background: hero2Background.src, width: hero2Background.width, height: hero2Background.height, canopy: hero2Canopy, canopyTop: -16, branch: hero2Branch, branchLeft: -40, branchTop: 605 } : null;
+};
 
 export const storiesIn = (section: string) => site.stories.filter((s) => s.section === section);
 
