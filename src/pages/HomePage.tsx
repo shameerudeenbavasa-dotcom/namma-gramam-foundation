@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { OFFICIAL_ASSETS } from '../assets/assetPaths';
 import { ORGANISATION_DATA } from '../data/organisation';
 import { PARTNERS } from '../data/partners';
-import { anyToJoin, hasCustomHero, impactCounters } from '../data/siteContent';
+import { anyToJoin, hasCustomHero, impactCounters, isShown } from '../data/siteContent';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { contactLink, PARTNERS_ROUTE } from '../i18n/routes';
@@ -480,44 +480,46 @@ export function HomePage() {
       </section>
 
       {/* ------------------------------------------------------- Partnerships */}
-      <section className="sec">
-        <div className="wrap split" style={{ alignItems: 'flex-start' }}>
-          <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <p className="eyebrow">{h.partners.eyebrow}</p>
-            <h2>
-              {h.partners.titleStart} <em style={{ color: 'var(--blue)' }}>{h.partners.titleEm}</em>
-            </h2>
-            <p className="muted" style={{ margin: 0, fontSize: 17 }}>
-              {h.partners.intro}
-            </p>
-            <Link className="btn btn-blue" style={{ alignSelf: 'flex-start' }} to={contactLink('partnership')}>
-              {h.partners.button}
-            </Link>
-            {PARTNERS.length ? (
-              <Link className="text-link" style={{ alignSelf: 'flex-start' }} to={PARTNERS_ROUTE}>
-                {c.partners.link} <Arrow />
+      {isShown('partners') ? (
+        <section className="sec">
+          <div className="wrap split" style={{ alignItems: 'flex-start' }}>
+            <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <p className="eyebrow">{h.partners.eyebrow}</p>
+              <h2>
+                {h.partners.titleStart} <em style={{ color: 'var(--blue)' }}>{h.partners.titleEm}</em>
+              </h2>
+              <p className="muted" style={{ margin: 0, fontSize: 17 }}>
+                {h.partners.intro}
+              </p>
+              <Link className="btn btn-blue" style={{ alignSelf: 'flex-start' }} to={contactLink('partnership')}>
+                {h.partners.button}
               </Link>
-            ) : null}
+              {PARTNERS.length ? (
+                <Link className="text-link" style={{ alignSelf: 'flex-start' }} to={PARTNERS_ROUTE}>
+                  {c.partners.link} <Arrow />
+                </Link>
+              ) : null}
+            </div>
+            <div className="reveal" style={stagger(80)}>
+              <ul className="rows">
+                {c.change.partner.partners.map((partner) => (
+                  <li key={partner}>
+                    <Link to={contactLink('partnership')}>
+                      <span>{partner}</span>
+                      <span className="row-arrow" aria-hidden="true">
+                        ↗
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div className="reveal" style={stagger(80)}>
-            <ul className="rows">
-              {c.change.partner.partners.map((partner) => (
-                <li key={partner}>
-                  <Link to={contactLink('partnership')}>
-                    <span>{partner}</span>
-                    <span className="row-arrow" aria-hidden="true">
-                      ↗
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {/* -------------------------------------------------- Ways to contribute */}
-      <section className="sec sec-tight-top">
+      <section className={isShown('partners') ? 'sec sec-tight-top' : 'sec'}>
         <div className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
           <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <p className="eyebrow">{h.ways.eyebrow}</p>

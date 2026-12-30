@@ -2,6 +2,23 @@
 
 Points to carry into the NGF handover document. Newest first.
 
+## Sections that can be hidden (recorded 2026-12-30)
+
+NGF asked to hide three sections for now, with a switch in the control panel to bring each one back:
+
+| Switch | What it shows or hides |
+| --- | --- |
+| Leadership | "The People Behind Namma Gramam Foundation" on About Us, and its line in the menu |
+| Leaders Who Inspire Change | That section on About Us, and its line in the menu |
+| Partners | The Partnerships section of the home page, and the Our Partners page |
+
+- In the panel: **Page text > Show or hide sections**. Main admins and editors can use it, and "Undo a change" works for it.
+- Hiding deletes nothing. The panel marks a hidden section, and "See how it looks" still shows it.
+- All three are hidden until someone switches them on.
+- Not affected: the directors' names under Board of Directors on Impact & Transparency, the "Partner with Us" button, and the
+  partner section on Be a Part of Change.
+- The website hides the sections by itself. The switches appear after the control panel is updated on the server.
+
 ## Full website review: what to expect after the fixes (recorded 2026-12-23)
 
 A review of the whole website, control panel and server setup led to the changes below. They are live since that day.

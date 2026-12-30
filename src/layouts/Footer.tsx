@@ -4,7 +4,7 @@ import { Mail, MapPin } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { ORGANISATION_DATA } from '../data/organisation';
 import { useLanguage } from '../i18n/LanguageContext';
-import { FOOTER_EXTRA_ROUTES, NAV_ROUTES } from '../i18n/routes';
+import { footerExtraRoutes, NAV_ROUTES } from '../i18n/routes';
 import { IdentityPhrase } from '../components/IdentityPhrase';
 
 const linkClass = 'text-[#EEF0F7] hover:text-white hover:underline underline-offset-4 transition-colors';
@@ -56,7 +56,7 @@ export function Footer() {
           <nav aria-label={c.footer.additionalLinks} className="lg:col-span-2">
             <h2 className={headingClass}>{c.footer.additionalLinks}</h2>
             <ul className="space-y-2.5 text-sm">
-              {FOOTER_EXTRA_ROUTES.map((link) => (
+              {footerExtraRoutes().map((link) => (
                 <li key={link.to}>
                   <Link to={link.to} className={linkClass}>
                     {c.footer[link.key]}

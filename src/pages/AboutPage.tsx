@@ -8,6 +8,7 @@ import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
 import { TamilText } from '../components/TamilText';
 import { ORGANISATION_DATA } from '../data/organisation';
+import { isShown } from '../data/siteContent';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { IdentityPhrase } from '../components/IdentityPhrase';
@@ -137,73 +138,77 @@ export function AboutPage() {
       </section>
 
       {/* 1.6 Leadership */}
-      <section id="leadership" className="scroll-mt-24 py-16 sm:py-20 lg:py-24 bg-[#FAFAF8]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="mb-10 sm:mb-12">
-            <SectionHeading eyebrow={a.leadership.eyebrow} title={a.leadership.title} subtitle={a.leadership.intro} />
-          </Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
-            {a.leadership.people.map((person, idx) => (
-              <Reveal key={person.name} delay={idx * 0.06} className="flex">
-                <article className="w-full overflow-hidden rounded-lg bg-white border border-[#E6E6E1] hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-                  <div className="relative aspect-[4/3] bg-gradient-to-br from-[#EEF0F7] via-[#FFFFFF] to-[#FBEAEA] flex items-center justify-center">
-                    <div className="bg-editorial-grid absolute inset-0 opacity-60" aria-hidden="true" />
-                    {person.photo ? (
-                      <img src={person.photo} alt={person.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover object-[50%_25%]" />
-                    ) : (
-                      <span className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-white border-4 border-[#586BB0] text-3xl font-extrabold text-[#586BB0] shadow-sm">
-                        {person.initials}
-                      </span>
-                    )}
-                    {!person.photo && !person.bio && (
-                      <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded bg-white/90 text-[10.5px] font-semibold text-[#5E6470]">
-                        <UserRound className="w-3 h-3" aria-hidden="true" />
-                        {c.common.pendingBadge}
-                      </span>
-                    )}
-                  </div>
-                  <div className="p-6 border-t-4 border-[#CE272C]">
-                    <h3 className="text-lg sm:text-xl font-bold text-[#111418] leading-snug">{person.name}</h3>
-                    <p className="mt-1 text-sm font-semibold text-[#586BB0]">{person.role}</p>
-                    {person.bio ? (
-                      <p className="mt-4 text-sm text-[#5E6470] leading-relaxed whitespace-pre-line">{person.bio}</p>
-                    ) : (
-                      !person.photo && <p className="mt-4 text-xs text-[#5E6470] leading-relaxed">{a.leadership.pendingNote}</p>
-                    )}
-                  </div>
-                </article>
-              </Reveal>
-            ))}
+      {isShown('leaders') ? (
+        <section id="leadership" className="scroll-mt-24 py-16 sm:py-20 lg:py-24 bg-[#FAFAF8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <Reveal className="mb-10 sm:mb-12">
+              <SectionHeading eyebrow={a.leadership.eyebrow} title={a.leadership.title} subtitle={a.leadership.intro} />
+            </Reveal>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
+              {a.leadership.people.map((person, idx) => (
+                <Reveal key={person.name} delay={idx * 0.06} className="flex">
+                  <article className="w-full overflow-hidden rounded-lg bg-white border border-[#E6E6E1] hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+                    <div className="relative aspect-[4/3] bg-gradient-to-br from-[#EEF0F7] via-[#FFFFFF] to-[#FBEAEA] flex items-center justify-center">
+                      <div className="bg-editorial-grid absolute inset-0 opacity-60" aria-hidden="true" />
+                      {person.photo ? (
+                        <img src={person.photo} alt={person.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover object-[50%_25%]" />
+                      ) : (
+                        <span className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-white border-4 border-[#586BB0] text-3xl font-extrabold text-[#586BB0] shadow-sm">
+                          {person.initials}
+                        </span>
+                      )}
+                      {!person.photo && !person.bio && (
+                        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded bg-white/90 text-[10.5px] font-semibold text-[#5E6470]">
+                          <UserRound className="w-3 h-3" aria-hidden="true" />
+                          {c.common.pendingBadge}
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-6 border-t-4 border-[#CE272C]">
+                      <h3 className="text-lg sm:text-xl font-bold text-[#111418] leading-snug">{person.name}</h3>
+                      <p className="mt-1 text-sm font-semibold text-[#586BB0]">{person.role}</p>
+                      {person.bio ? (
+                        <p className="mt-4 text-sm text-[#5E6470] leading-relaxed whitespace-pre-line">{person.bio}</p>
+                      ) : (
+                        !person.photo && <p className="mt-4 text-xs text-[#5E6470] leading-relaxed">{a.leadership.pendingNote}</p>
+                      )}
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {/* 1.7 Leaders who inspire change */}
-      <section id="inspiring-leaders" className="py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-y border-[#E6E6E1]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          <Reveal className="lg:col-span-7 space-y-5">
-            <SectionHeading eyebrow={a.inspire.eyebrow} title={a.inspire.title} accentColor="red" />
-            {a.inspire.paragraphs.map((p) => (
-              <p key={p} className="text-base sm:text-[17px] text-[#5E6470] leading-relaxed">
-                {p}
-              </p>
-            ))}
-          </Reveal>
-          <Reveal delay={0.08} className="lg:col-span-5 space-y-4">
-            {a.inspire.categories.map((cat, i) => (
-              <div key={cat} className="flex items-center gap-4 rounded-lg bg-white border border-[#E6E6E1] p-5">
-                <span
-                  className={`inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 ${i === 0 ? 'bg-[#586BB0]' : 'bg-[#CE272C]'} text-white`}
-                >
-                  <Sparkles className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <p className="text-base font-bold text-[#111418]">{cat}</p>
-              </div>
-            ))}
-            <PendingNote>{a.inspire.pendingNote}</PendingNote>
-          </Reveal>
-        </div>
-      </section>
+      {isShown('inspire') ? (
+        <section id="inspiring-leaders" className="py-16 sm:py-20 lg:py-24 bg-[#FFFFFF] border-y border-[#E6E6E1]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <Reveal className="lg:col-span-7 space-y-5">
+              <SectionHeading eyebrow={a.inspire.eyebrow} title={a.inspire.title} accentColor="red" />
+              {a.inspire.paragraphs.map((p) => (
+                <p key={p} className="text-base sm:text-[17px] text-[#5E6470] leading-relaxed">
+                  {p}
+                </p>
+              ))}
+            </Reveal>
+            <Reveal delay={0.08} className="lg:col-span-5 space-y-4">
+              {a.inspire.categories.map((cat, i) => (
+                <div key={cat} className="flex items-center gap-4 rounded-lg bg-white border border-[#E6E6E1] p-5">
+                  <span
+                    className={`inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 ${i === 0 ? 'bg-[#586BB0]' : 'bg-[#CE272C]'} text-white`}
+                  >
+                    <Sparkles className="w-5 h-5" aria-hidden="true" />
+                  </span>
+                  <p className="text-base font-bold text-[#111418]">{cat}</p>
+                </div>
+              ))}
+              <PendingNote>{a.inspire.pendingNote}</PendingNote>
+            </Reveal>
+          </div>
+        </section>
+      ) : null}
 
       {/* Link to Impact & Transparency */}
       <section className="py-14 sm:py-16 bg-[#FAFAF8]">

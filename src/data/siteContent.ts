@@ -50,7 +50,11 @@ interface SiteContentFile {
   text?: Record<Language, Record<string, string | string[]>>;
   info?: { email?: string; office?: string[]; social?: Record<string, string> };
   leaders?: { name: Words; role: Words; bio: Words; photo: Photo | null }[] | null;
+  /** The optional sections NGF switched on. The others are hidden, also when this is missing. */
+  shown?: Section[];
 }
+/** Sections that NGF's team can show or hide in the control panel, under Page text. */
+export type Section = 'leaders' | 'inspire' | 'partners';
 
 declare global {
   interface Window {
@@ -216,6 +220,8 @@ export const eventDates = (e: SiteEvent, lang: Language) => {
 };
 export const eventTime = (e: SiteEvent, lang: Language) =>
   e.time ? new Date(`2000-01-01T${e.time}:00`).toLocaleTimeString(locale(lang), { hour: 'numeric', minute: '2-digit' }) : '';
+
+export const isShown = (section: Section) => !!site.shown?.includes(section);
 
 export const impactCounters = () => site.counters ?? [];
 

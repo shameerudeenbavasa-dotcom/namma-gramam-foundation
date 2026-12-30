@@ -68,8 +68,9 @@ def waiting(sort):
 
 
 def content():
-    """text: changed words by language and place; info: contact details and links; leaders: None means the built-in ones."""
-    return {'stories': [], 'events': [], 'counters': [], 'images': {}, 'text': {'en': {}, 'ta': {}}, 'info': {}, 'leaders': None, **read('content.json', {})}
+    """text: changed words by language and place; info: contact details and links; leaders: None means the built-in ones;
+    shown: the optional sections that are switched on."""
+    return {'stories': [], 'events': [], 'counters': [], 'images': {}, 'text': {'en': {}, 'ta': {}}, 'info': {}, 'leaders': None, 'shown': [], **read('content.json', {})}
 
 
 def publish(c):
@@ -286,6 +287,15 @@ def leaders(v):
             raise Bad('need-name')
         out.append({'name': words(p.get('name'), 80), 'role': words(p.get('role'), 120), 'bio': words(p.get('bio'), 3000), 'photo': photo(p.get('photo'))})
     return out
+
+
+OPTIONAL = ('leaders', 'inspire', 'partners')  # sections of the website that NGF can show or hide
+
+
+def shown(v):
+    if not isinstance(v, list) or not all(isinstance(x, str) and x in OPTIONAL for x in v):
+        raise Bad('invalid')
+    return [x for x in OPTIONAL if x in v]
 
 
 # ---------- email alerts ----------
@@ -864,8 +874,8 @@ class Handler(BaseHTTPRequestHandler):
                         now[x['path']] = x['value']
             change(by, 'text', words(b.get('title'), 200), edit)
             return self.send(200, {'ok': 1})
-        if p in ('info', 'leaders', 'counters'):
-            value = {'info': info, 'leaders': leaders, 'counters': counters}[p](b.get('value'))
+        if p in ('info', 'leaders', 'counters', 'shown'):
+            value = {'info': info, 'leaders': leaders, 'counters': counters, 'shown': shown}[p](b.get('value'))
 
             def edit(c):
                 if c[p] not in (b.get('was'), value):
