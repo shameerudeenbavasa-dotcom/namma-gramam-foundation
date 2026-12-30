@@ -1,6 +1,6 @@
 # Control panel
 
-`https://ngf.euvantage.co.in/console/` lets NGF's own team add and change stories, programs and events (English and Tamil),
+`https://www.nammagramam.org/console/` lets NGF's own team add and change stories, programs and events (English and Tamil),
 the site's pictures and texts, and the numbers on the home page, and show or hide the leadership, inspiring leaders and partner sections. It is not linked from the site and search engines are told not to list it, but the
 sign-in is what protects it: this repository is public, so treat the address as known.
 
