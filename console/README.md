@@ -29,7 +29,8 @@ Accounts with the old role `approver` (for approving the Tamil text, finished in
 
 ## Email alerts
 
-A main admin turns them on in the panel under **People**, with a Gmail address and its app password. Alerts say how many
+A main admin turns them on in the panel under **People**, with a Gmail or Zoho Mail address and its app password.
+For Zoho the panel tries Zoho's India, international and EU servers in turn and remembers the one that accepts the login. Alerts say how many
 messages, volunteers and participants are new, never who they are, and come at most once in ten minutes. A failed alert is tried
 again, and the panel shows the reason. The setting, with the app password, is in `/var/lib/ngf-mail/alerts.json`,
 which is not in the backup: after a restore on a new server, turn the alerts on again.

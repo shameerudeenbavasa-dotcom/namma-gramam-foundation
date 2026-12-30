@@ -301,24 +301,44 @@ def alerts():
         return None
 
 
+GMAIL = {'gmail.com', 'googlemail.com'}
+# Any other address is taken to be Zoho Mail. Its servers depend on the region the account was made in and on whether it is
+# an organisation mailbox (smtppro) or a personal one (smtp), so they are tried in turn and the one that works is remembered.
+ZOHO = ('smtppro.zoho.in', 'smtp.zoho.in', 'smtppro.zoho.com', 'smtp.zoho.com', 'smtppro.zoho.eu', 'smtp.zoho.eu')
+
+
+def mail_hosts(c):
+    if c.get('host'):
+        return [c['host']]
+    return ['smtp.gmail.com'] if c['from'].rsplit('@', 1)[1].lower() in GMAIL else list(ZOHO)
+
+
 def send_mail(c, subject, text):
-    """Sends through the Gmail account NGF chose. MAIL_TEST is a local stand-in for Gmail, used by the tests."""
+    """Sends through the Gmail or Zoho Mail account NGF chose, and records in c['host'] the server that took it.
+    MAIL_TEST is a local stand-in for the mail service, used by the tests."""
     m = EmailMessage()
     m['Subject'], m['From'], m['To'], m['Auto-Submitted'] = subject, f'NGF website <{c["from"]}>', ', '.join(c['to']), 'auto-generated'
     m.set_content(text)
     test = os.environ.get('MAIL_TEST')
-    try:
-        with smtplib.SMTP('127.0.0.1', int(test), timeout=20) if test else smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=20, context=ssl.create_default_context()) as s:
-            s.login(c['from'], c['password'])
-            refused = s.send_message(m)
-    except smtplib.SMTPAuthenticationError:
-        raise Bad('mail-login')
-    except smtplib.SMTPRecipientsRefused:
-        raise Bad('mail-to')
-    except (OSError, smtplib.SMTPException) as e:
-        print('email alert:', type(e).__name__, flush=True)
-        raise Bad('mail-fail')
-    return bool(refused)  # some of the addresses did not get it
+    login_refused = False
+    for host in ['127.0.0.1'] if test else mail_hosts(c):
+        try:
+            with smtplib.SMTP(host, int(test), timeout=20) if test else smtplib.SMTP_SSL(host, 465, timeout=20, context=ssl.create_default_context()) as s:
+                try:
+                    s.login(c['from'], c['password'])
+                except smtplib.SMTPAuthenticationError:
+                    login_refused = True
+                    continue  # this account may live on another of Zoho's servers
+                refused = s.send_message(m)
+        except smtplib.SMTPRecipientsRefused:
+            raise Bad('mail-to')
+        except (OSError, smtplib.SMTPException) as e:
+            print('email alert:', host, type(e).__name__, flush=True)
+            continue
+        if not test:
+            c['host'] = host
+        return bool(refused)  # some of the addresses did not get it
+    raise Bad('mail-login' if login_refused else 'mail-fail')
 
 
 def send_alerts():
@@ -340,7 +360,7 @@ def send_alerts():
     try:
         room = 'The list is nearly full. Please delete old entries in the panel.\nபட்டியல் கிட்டத்தட்ட நிரம்பிவிட்டது. பலகத்தில் பழையவற்றை நீக்குங்கள்.\n\n' if full else ''
         refused = send_mail(c, 'NGF website: ' + ', '.join(en), f'{" and ".join(en)} on the NGF website.\n{", ".join(ta)}\n\n{room}Sign in to read / படிக்க உள்நுழைக:\n{SITE}/console/\n')
-        done = {'last': upto, 'problem': 'mail-to' if refused else ''}  # those who got it must not get the same alert again
+        done = {'last': upto, 'problem': 'mail-to' if refused else '', **({'host': c['host']} if c.get('host') else {})}  # those who got it must not get the same alert again
     except Bad as e:
         done = {'problem': e.code}
     with LOCK:
