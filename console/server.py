@@ -14,7 +14,7 @@ from pathlib import Path
 DATA = Path(os.environ.get('DATA_DIR', '/var/lib/ngf'))
 MAIL = Path(os.environ.get('MAIL_DIR', DATA)) / 'alerts.json'  # holds an email password, so on the server it is outside DATA and the nightly backup
 PORT = int(os.environ.get('PORT', '4200'))
-SITE = os.environ.get('SITE_URL', 'https://ngf.euvantage.co.in').rstrip('/')
+SITE = os.environ.get('SITE_URL', 'https://www.nammagramam.org').rstrip('/')
 ORIGINS = {SITE, SITE.replace('://www.', '://') if '://www.' in SITE else SITE.replace('://', '://www.')}  # the address with and without www
 WEB = Path(__file__).resolve().parent / 'web'
 PUBLIC = DATA / 'public' / 'content'

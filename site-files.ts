@@ -7,7 +7,7 @@ import { en } from './src/i18n/content.en';
 import { ta } from './src/i18n/content.ta';
 
 /** The public address of the website, used by search engines. Change it here when the site moves. */
-const SITE = 'https://ngf.euvantage.co.in';
+const SITE = 'https://www.nammagramam.org';
 
 const PAGES: [address: string, title: string, description: string][] = [
   ['/', en.pageTitles.home, en.home.hero.desc],

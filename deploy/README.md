@@ -2,8 +2,8 @@
 
 Every push to `main` runs `.github/workflows/deploy-oracle.yml`: it builds the site for the domain
 root (`BASE_PATH=/`) and copies `dist/` to `/var/www/nammagramam/` on the Oracle VM with rsync.
-nginx serves that folder using `deploy/nginx-nammagramam.conf` at **https://ngf.euvantage.co.in**,
-a public preview address until the site moves to its own domain.
+nginx serves that folder using `deploy/nginx-nammagramam.conf` at **https://www.nammagramam.org**.
+Until 30 December 2026 the site was at ngf.euvantage.co.in, a preview address.
 
 Make corrections in this repository, not on the server: each deploy replaces the server folder.
 
@@ -21,13 +21,10 @@ ssh wcc 'command -v rrsync || sudo apt-get install -y rsync; sudo useradd --crea
 ssh wcc 'echo "restrict,command=\"$(command -v rrsync) -wo /var/www/nammagramam\" $(cat)" | sudo tee /home/ngf-deploy/.ssh/authorized_keys >/dev/null; sudo chown ngf-deploy: /home/ngf-deploy/.ssh/authorized_keys; sudo chmod 600 /home/ngf-deploy/.ssh/authorized_keys' < ~/.ssh/ngf_deploy.pub
 ```
 
-**2. Create the web folder and the nginx site** (only on a new server: on the live one this would remove the HTTPS and control panel lines)
+**2. Create the web folder** (only on a new server)
 
 ```bash
-ssh wcc 'sudo mkdir -p /var/www/nammagramam && sudo chown -R ngf-deploy: /var/www/nammagramam && command -v rsync || sudo apt-get install -y rsync'
-# run the next line from a clone of this repository, so deploy/nginx-nammagramam.conf exists
-ssh wcc 'sudo tee /etc/nginx/sites-available/nammagramam >/dev/null' < deploy/nginx-nammagramam.conf
-ssh wcc 'sudo ln -sf /etc/nginx/sites-available/nammagramam /etc/nginx/sites-enabled/nammagramam && sudo nginx -t && sudo systemctl reload nginx'
+ssh wcc 'sudo mkdir -p /var/www/nammagramam /var/www/letsencrypt && sudo chown -R ngf-deploy: /var/www/nammagramam && command -v rsync || sudo apt-get install -y rsync'
 ```
 
 **3. Add the GitHub secrets** (repo → Settings → Secrets and variables → Actions → New repository secret)
@@ -43,17 +40,26 @@ On the **Variables** tab next to it, add `ORACLE_PATH` with the value `/`. The k
 
 Then run **Actions → Deploy to Oracle server → Run workflow**.
 
-**4. Point the address at the server** (Cloudflare → euvantage.co.in → DNS → Add record)
+**4. Point the address at the server** (GoDaddy → nammagramam.org → DNS)
 
-`A` record, name `ngf`, IPv4 `140.245.240.141`, proxy status **DNS only** (grey cloud).
+`A` record, name `@`, value `140.245.240.141`. `www` is a `CNAME` to `nammagramam.org`. Leave the `MX` and `TXT` records alone: they
+belong to NGF's email at Zoho.
 
-**5. Switch nginx to the address and turn on HTTPS** (on the server)
+**5. Get the certificate, then install the nginx site**
+
+The site file names the certificate, so nginx refuses it before the certificate exists. For the first certificate, let port 80 serve
+`/.well-known/acme-challenge/` from `/var/www/letsencrypt` for both names, as the first block of the site file does. Install the
+control panel first on a new server (`console/README.md`), because the site file includes its nginx part.
 
 ```bash
-sudo sed -i 's/^\(\s*server_name\).*/\1 ngf.euvantage.co.in;/' /etc/nginx/sites-available/nammagramam
-sudo nginx -t && sudo systemctl reload nginx
-command -v certbot || sudo apt-get install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d ngf.euvantage.co.in --redirect
+sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name nammagramam.org -d www.nammagramam.org -d nammagramam.org --deploy-hook 'systemctl reload nginx'
+```
+
+Then, from a clone of this repository:
+
+```bash
+ssh wcc 'sudo tee /etc/nginx/sites-available/nammagramam >/dev/null' < deploy/nginx-nammagramam.conf
+ssh wcc 'sudo ln -sf /etc/nginx/sites-available/nammagramam /etc/nginx/sites-enabled/nammagramam && sudo nginx -t && sudo systemctl reload nginx'
 ```
 
 **Changing a server that still deploys as `ubuntu`**
@@ -62,11 +68,7 @@ Do step 1 with a new key, then `sudo chown -R ngf-deploy: /var/www/nammagramam`,
 `ORACLE_SSH_KEY`, and add the variable `ORACLE_PATH`. Run the deploy once. When it works, delete the line ending in
 `ngf-github-deploy` from `/home/ubuntu/.ssh/authorized_keys`.
 
-**Later: move to the NGF domain**
+**If the address changes again**
 
-1. Change `server_name` here and on the server (with and without `www`), and point the domain's DNS `A` record at `140.245.240.141`.
-2. Reload nginx, then run `sudo certbot --nginx -d <domain> -d www.<domain> --redirect`.
-3. Change `SITE_URL` in `console/deploy/ngf-console.service` and install the control panel again (`console/README.md`).
-   **The contact and volunteer forms refuse everything until this is done.** It accepts the address with and without `www`.
-4. Change `SITE` in `site-files.ts`, so search engines get the new address, and deploy.
-5. Send one test message and one test registration, and look for them in the panel.
+Change it in `deploy/nginx-nammagramam.conf`, in `SITE_URL` in `console/deploy/ngf-console.service` and in `SITE` in `site-files.ts`.
+**The forms refuse everything while `SITE_URL` is not the address visitors use.** It accepts the address with and without `www`.
