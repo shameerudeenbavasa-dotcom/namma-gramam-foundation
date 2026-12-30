@@ -99,7 +99,7 @@ Also raised: the English menu might touch the language switcher at 1280px. Measu
 
 - A new **Events** page with Upcoming, Ongoing and Past Events. Events move between the three by themselves, by India's date.
 - **Join this event** on every event that is open, and **Join Events** on the home page while at least one is open.
-  All Join buttons are in the blue of the logo (`#586BB0`).
+  All Join buttons are in the blue of the logo (`#586BB0`). So are the partnership, volunteer and contact buttons on the home page (since 2026-12-30).
 - **Programs We Conducted** at the bottom of Flagship Initiatives.
 - Numbers that count up on the home page. Hidden until NGF enters some.
 - A **Partners** page. Nothing links to it until the first partner is added in `src/data/partners.ts`.
