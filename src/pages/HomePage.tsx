@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { OFFICIAL_ASSETS } from '../assets/assetPaths';
 import { ORGANISATION_DATA } from '../data/organisation';
 import { PARTNERS } from '../data/partners';
-import { anyToJoin, hasCustomHero, impactCounters, isShown } from '../data/siteContent';
+import { anyToJoin, heroLeaves, impactCounters, isShown } from '../data/siteContent';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { contactLink, PARTNERS_ROUTE } from '../i18n/routes';
@@ -185,11 +185,11 @@ function HeroNature() {
 }
 
 /** The hero photo's branches, cut out so they can sway in the wind. Mirrors the photo's cover sizing. */
-function HeroBranch() {
+function HeroBranch({ leaves }: { leaves: NonNullable<ReturnType<typeof heroLeaves>> }) {
   return (
-    <div className="hero-branch-frame" aria-hidden="true">
+    <div className="hero-branch-frame" style={{ '--pw': leaves.width, '--ph': leaves.height } as CSSProperties} aria-hidden="true">
       <div className="hero-photo-box">
-        {OFFICIAL_ASSETS.heroCanopy.map((piece, i) => (
+        {leaves.canopy.map((piece, i) => (
           <img
             key={piece.src}
             className={`hero-canopy c${i + 1}`}
@@ -197,11 +197,11 @@ function HeroBranch() {
             alt=""
             width={piece.width}
             height={piece.height}
-            style={{ left: `${(piece.x / 1024) * 100}%`, width: `${(piece.width / 1024) * 100}%` }}
+            style={{ top: `${(leaves.canopyTop / leaves.height) * 100}%`, left: `${(piece.x / leaves.width) * 100}%`, width: `${(piece.width / leaves.width) * 100}%` }}
           />
         ))}
-        <div className="hero-branch">
-          <img src={OFFICIAL_ASSETS.heroBranch.src} alt="" width={OFFICIAL_ASSETS.heroBranch.width} height={OFFICIAL_ASSETS.heroBranch.height} />
+        <div className="hero-branch" style={{ left: `${(leaves.branchLeft / leaves.width) * 100}%`, top: `${(leaves.branchTop / leaves.height) * 100}%`, width: `${(leaves.branch.width / leaves.width) * 100}%` }}>
+          <img src={leaves.branch.src} alt="" width={leaves.branch.width} height={leaves.branch.height} />
         </div>
       </div>
     </div>
@@ -221,7 +221,8 @@ export function HomePage() {
   useScrollReveal(pageRef, language);
 
   // The photo is shown exactly as uploaded. Never put a white layer over it: that made NGF's new picture look faded.
-  const heroImage = `url(${OFFICIAL_ASSETS.hero.src})`;
+  const leaves = heroLeaves();
+  const heroImage = `url(${leaves?.background ?? OFFICIAL_ASSETS.hero.src})`;
   const { nok, nol } = c.initiatives.flagship;
 
   return (
@@ -229,7 +230,7 @@ export function HomePage() {
       {/* ------------------------------------------------------------ Hero */}
       <section className="hero" style={{ backgroundImage: heroImage }}>
         <HeroNature />
-        {hasCustomHero() ? null : <HeroBranch />}
+        {leaves ? <HeroBranch leaves={leaves} /> : null}
         <div className="wrap">
           <p className="welcome fade" style={d(0.05)}>
             {h.hero.welcome}

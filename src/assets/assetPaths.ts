@@ -32,6 +32,23 @@ export const OFFICIAL_ASSETS = {
     width: 108,
     height: 165,
   },
+  /** The same for NGF's own hero photo of December 2026: the photo without its leaves, and the leaves cut out of it.
+   *  The cut-outs reach past the photo's left and top edge, so no straight edge shows while they swing. */
+  hero2Background: {
+    src: asset('ngf-hero2-background.webp'),
+    width: 1280,
+    height: 1024,
+  },
+  hero2Canopy: [
+    { src: asset('ngf-hero2-canopy-1.webp'), x: -24, width: 290, height: 280 },
+    { src: asset('ngf-hero2-canopy-2.webp'), x: 266, width: 126, height: 152 },
+    { src: asset('ngf-hero2-canopy-3.webp'), x: 392, width: 224, height: 110 },
+  ],
+  hero2Branch: {
+    src: asset('ngf-hero2-branch.webp'),
+    width: 170,
+    height: 275,
+  },
   beliefBackground: {
     src: asset('ngf-guiding-belief-bg.webp'),
     width: 1024,
