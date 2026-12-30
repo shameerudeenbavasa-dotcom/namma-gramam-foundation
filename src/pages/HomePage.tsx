@@ -490,7 +490,7 @@ export function HomePage() {
             <p className="muted" style={{ margin: 0, fontSize: 17 }}>
               {h.partners.intro}
             </p>
-            <Link className="btn btn-dark" style={{ alignSelf: 'flex-start' }} to={contactLink('partnership')}>
+            <Link className="btn btn-blue" style={{ alignSelf: 'flex-start' }} to={contactLink('partnership')}>
               {h.partners.button}
             </Link>
             {PARTNERS.length ? (
@@ -536,7 +536,7 @@ export function HomePage() {
               </Link>
             ))}
           </div>
-          <Link className="btn btn-line" style={{ alignSelf: 'flex-start' }} to="/volunteer">
+          <Link className="btn btn-blue" style={{ alignSelf: 'flex-start' }} to="/volunteer">
             {h.ways.button}
           </Link>
         </div>
@@ -554,7 +554,7 @@ export function HomePage() {
           <div
             style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px 20px', alignItems: 'center', maxWidth: '100%' }}
           >
-            <Link className="btn btn-dark" to="/contact">
+            <Link className="btn btn-blue" to="/contact">
               {h.cta.button}
             </Link>
             <a className="break" href={`mailto:${ORGANISATION_DATA.contact.email}`} style={{ fontWeight: 500 }}>
