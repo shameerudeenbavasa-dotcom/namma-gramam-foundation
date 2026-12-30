@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorScreen } from './components/ErrorScreen';
+import { isShown } from './data/siteContent';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { MainLayout } from './layouts/MainLayout';
 import { HomePage } from './pages/HomePage';
@@ -37,7 +38,7 @@ export function App() {
                   <Route path="/be-a-part-of-change" element={<ChangePage />} />
                   <Route path="/volunteer" element={<VolunteerPage />} />
                   <Route path="/events" element={<EventsPage />} />
-                  <Route path="/partners" element={<PartnersPage />} />
+                  <Route path="/partners" element={isShown('partners') ? <PartnersPage /> : <NotFoundPage />} />
                   <Route path="/stories" element={<StoriesPage />} />
                   <Route path="/contact" element={<ContactPage />} />
                   <Route path="/impact-and-transparency" element={<ImpactPage />} />

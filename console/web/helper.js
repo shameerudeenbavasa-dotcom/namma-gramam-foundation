@@ -76,6 +76,7 @@ function understand(text) {
   if (has(s, 'message', 'enquir', 'inbox', 'who wrote', 'செய்திகளை', 'விசாரணை')) return readMessages;
   if (has(s, 'volunteer', 'registration', 'registered', 'தன்னார்வ') && !has(s, 'word', 'text', 'change', 'picture', 'photo', 'story', 'உரை', 'மாற்ற', 'படம்', 'கதை')) return seeVolunteers;
   if (has(s, 'email', 'address', 'phone', 'contact', 'facebook', 'instagram', 'youtube', 'whatsapp', 'linkedin', 'social', 'மின்னஞ்சல்', 'முகவரி', 'தொடர்பு', 'சமூக ஊடக')) return changeInfo;
+  if (has(s, 'hide', 'show', 'switch', 'turn o', 'section', 'மறை', 'காட்டு', 'பகுதி') && has(s, 'leader', 'partner', 'section', 'தலைமை', 'கூட்டாள', 'பகுதி')) return () => { say(t('I opened the list of sections you can show or hide.', 'காட்டவோ மறைக்கவோ கூடிய பகுதிகளின் பட்டியலைத் திறந்துள்ளேன்.')); return go({ view: 'sections' }); };
   if (has(s, 'leader', 'director', 'founder', 'team', 'தலைமை', 'இயக்குந')) return () => { say(t('I opened the list of leaders for you. Choose “Change” next to a name.', 'தலைமைக் குழுப் பட்டியலைத் திறந்துள்ளேன். பெயருக்கு அருகே “மாற்று” என்பதைத் தேர்ந்தெடுங்கள்.')); return go({ view: 'leaders' }); };
   const story = has(s, 'story', 'stories', 'article', 'news', 'கதை', 'செய்தி', 'கட்டுரை'), pic = has(s, 'picture', 'photo', 'image', 'banner', 'background', 'படம்', 'படத்', 'புகைப்பட');
   if (has(s, 'add', 'new', 'write', 'create', 'publish', 'post', 'சேர்', 'புதிய', 'எழுத', 'வெளியிட') && (story || !pic)) return addStory;
